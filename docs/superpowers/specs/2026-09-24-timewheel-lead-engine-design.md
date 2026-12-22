@@ -8,12 +8,12 @@
 
 The existing pipeline (`gmaps/` + `leads.db` + `server.mjs`) scrapes Google Maps
 local businesses, enriches contact/website flags, scores, grades, exports, and
-serves an admin dashboard. It was tuned for **Book A Sloth** (an appointment /
+serves an admin dashboard. It was tuned for **appointment booking** (an appointment /
 booking-automation product) via `gmaps/grade.mjs` `DEFAULT_PROFILE`. That work is
 complete.
 
 New target: **Timewheel Internet** — a web development + digital marketing / SEO /
-social content agency. Their ideal prospect is the **inverse** of Book A Sloth's:
+social content agency. Their ideal prospect is the **inverse** of the booking product's:
 a real, cash-generating local business that is **weak or absent online** and
 **invisible to AI answer engines**. Big digital gap + can-pay + reachable = hot
 lead.
@@ -30,20 +30,20 @@ covering three sales fronts:
 3. **Social** — no or thin social presence.
 
 Deliverables: graded CSVs with per-lead gaps + a pitch line, a Timewheel admin
-view, and a seam for Claude-API-generated pitch emails (wired later).
+view, and a seam for AI-generated pitch emails (wired later).
 
 ## Non-Goals
 
-- Removing or altering the Book A Sloth track (kept intact, runs in parallel).
+- Removing or altering the appointment-fit track (kept intact, runs in parallel).
 - Widening geography beyond Nagpur (later).
 - Sending any outreach automatically.
-- Building the Claude-API email generator now — only the seam.
+- Building the AI email generator now — only the seam.
 
 ## Approach: parallel track, maximum reuse
 
 Reuse the whole scrape → dedup → enrich → export → dashboard scaffolding
 unchanged. Add only Timewheel-specific modules and **parallel `tw_*` columns** on
-`gmaps_leads`, so both products coexist over one row set. Book A Sloth grade
+`gmaps_leads`, so both products coexist over one row set. appointment-fit grade
 columns are untouched.
 
 Rejected alternative: generalizing `gmaps/grade.mjs` to a single profile-driven
@@ -70,7 +70,7 @@ assert `NO` without evidence (fetch fail / no site => `UNKNOWN`).
 
 **GEO / AEO block (`geo`):**
 - `no_schema` (no `LocalBusiness` / `Organization` / `Product` / `FAQ` JSON-LD)
-- `ai_crawlers_blocked` (robots.txt blocks `GPTBot`, `ClaudeBot`, `PerplexityBot`,
+- `ai_crawlers_blocked` (robots.txt blocks `GPTBot`, `PerplexityBot`,
   `Google-Extended`, or robots.txt absent)
 - `no_llms_txt` (`/llms.txt` 404)
 - `no_answer_content` (no FAQ / service pages to quote)
@@ -134,7 +134,7 @@ unchanged provider/runner/dedup path, then audit + tw-grade.
 - **`gmaps/export.mjs`** (extend): `tw_grade` A/B/C/D CSVs with gaps + `tw_pitch`.
 - **`server.mjs`** (extend): Timewheel admin view — product toggle, show
   tw_score / gaps / pitch, filter by gap type (e.g. "no website", "AI-blocked").
-- **`gmaps/pitch.mjs`** (new, seam only): builds the Claude-API request from
+- **`gmaps/pitch.mjs`** (new, seam only): builds the AI request from
   `audit_json` + `geo_json` + lead to draft a pitch email. Gated behind an API
   key env var; returns a stub/placeholder until the key is added.
 
@@ -180,10 +180,10 @@ pattern.
   schema vs. not, dead/parked, robots.txt allow vs. block. Assert each flag.
 - `grade-timewheel.mjs`: table test — rich business + no website => A / P1;
   poor business + good site => low grade; unknowns never penalize.
-- Keep the existing gmaps parity/test suite green (Book A Sloth untouched).
+- Keep the existing gmaps parity/test suite green (appointment-fit untouched).
 
 ## Open items (later, out of scope now)
 
-- Claude-API pitch email generation (seam built now, key + prompt later).
+- AI pitch email generation (seam built now, key + prompt later).
 - Widening beyond Nagpur.
 - Automated outreach.

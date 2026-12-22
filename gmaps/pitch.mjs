@@ -1,6 +1,5 @@
-// gmaps/pitch.mjs — deterministic pitch one-liner (composePitch, used by the grader)
-// + a Claude-API email seam (draftEmail). No network in composePitch. draftEmail
-// returns a stub until ANTHROPIC_API_KEY is wired.
+// gmaps/pitch.mjs — deterministic pitch one-liner (composePitch, used by the grader).
+// Pure, no network.
 import { classifyWeb } from './web-kind.mjs';
 
 // How to name a free_site stand-in in the pitch (falls back to the raw platform label).
@@ -55,17 +54,4 @@ export function composePitch(lead, gaps) {
   const aiInvisible = gapList.some(g => AI_GAPS.has(g) || g === 'no_website');
   const tail = aiInvisible ? ' Invisible on Google and ChatGPT.' : '';
   return `${value} — but ${phrases.join(', ')}.${tail}`.trim();
-}
-
-// Seam. Live branch documented but inert until a key is provided.
-export async function draftEmail(lead, { apiKey } = {}) {
-  const key = apiKey ?? process.env.ANTHROPIC_API_KEY ?? '';
-  const stub = `Subject: Quick note for ${lead.name}\n\n` +
-    `Hi ${lead.name} team,\n\n${lead.tw_pitch || ''}\n\n` +
-    `We help local businesses fix exactly this. Worth a 10-minute call?\n\n— Timewheel Internet`;
-  if (!key) return { status: 'stub', body: stub };
-  // ponytail: seam only. Wire the Claude API call here when the key lands:
-  // POST https://api.anthropic.com/v1/messages with model 'claude-opus-4-8',
-  // a prompt built from lead + audit_json + geo_json; return { status:'ok', body }.
-  return { status: 'stub', body: stub };
 }

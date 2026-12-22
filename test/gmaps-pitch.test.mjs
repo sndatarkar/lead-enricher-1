@@ -1,7 +1,7 @@
 // test/gmaps-pitch.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { composePitch, draftEmail } from '../gmaps/pitch.mjs';
+import { composePitch } from '../gmaps/pitch.mjs';
 
 test('composePitch: value + no website + AI-blocked', () => {
   const s = composePitch({ name: 'Sharma Dental', review_count: 450, rating: 4.6 },
@@ -29,10 +29,4 @@ test('composePitch: directory stand-in named', () => {
     { name: 'City Clinic', review_count: 120, website: 'https://www.justdial.com/Nagpur/city-clinic' },
     []);
   assert.match(s, /JustDial listing/);
-});
-
-test('draftEmail: no key => deterministic stub', async () => {
-  const r = await draftEmail({ name: 'Sharma Dental', tw_pitch: 'No website.' }, { apiKey: '' });
-  assert.equal(r.status, 'stub');
-  assert.match(r.body, /Sharma Dental/);
 });

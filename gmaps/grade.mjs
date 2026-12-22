@@ -1,4 +1,4 @@
-// gmaps/grade.mjs — STEP 3: product-fit grading for Book A Sloth.
+// gmaps/grade.mjs — STEP 3: appointment-fit grading (stored, not shown in the UI).
 // Faithful Node/ESM port of Leader's deterministic grader (D:/My Development/Leader
 // src/lib/score.ts + the classifyCategory/detectStatus/config bits it needs).
 // Pure, zero-dep, synchronous. Input maps 1:1 from a gmaps_leads row.
@@ -11,7 +11,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // ---- config (from Leader/src/lib/config.ts) ----
 export const DEFAULT_PROFILE = {
-  name: 'Book A Sloth — Nagpur',
+  name: 'Appointment fit — Nagpur',
   weights: {
     appointment_fit: 30, automation_opportunity: 20, business_activity: 15,
     customer_volume: 15, online_presence: 10, contactability: 10,

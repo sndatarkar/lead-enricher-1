@@ -2,16 +2,15 @@
 
 **Date:** 2026-12-22
 **Status:** Approved by the owner on 2026-12-22
-**Repo:** lead-enricher-1 (the app calls itself Leadforge)
+**Repo:** Leader-One
 
 Items marked **(call)** were chosen by the author, not the owner. Change any of them.
 
 ## Intent
 
 The owner will pitch **Rajmudra Media** (rajmudramedia.com) and its services to
-local businesses, and sometimes other products of theirs. Book A Sloth is dropped.
-The app finds and scores leads well, but contacting them needs a developer, and it
-is built around Book A Sloth and Timewheel.
+local businesses, and sometimes other products of theirs. The app finds and
+scores leads well, but contacting them needs a developer.
 
 We want a GTM engineering intern to run daily outreach alone: open one screen,
 see what each business is missing and which service fits, approve a drafted
@@ -22,12 +21,12 @@ owner: more sales conversations without the owner working each lead.
 
 1. Improve the existing enricher's UI so the intern can use it.
 2. Send through SMTP on the owner's Google Workspace.
-3. Use the Claude API to judge what a lead is missing, its customer feedback,
+3. Use an AI API to judge what a lead is missing, its customer feedback,
    and which product or service fits.
 4. **The intern approves emails.** Automatic sending is not in this version.
 5. **Everything runs on the owner's PC.** No hosted server. The intern works on that PC.
 6. **The intern answers replies inside the app**, without mailbox access.
-7. **Book A Sloth is dropped.** Emails come from `namaskar@rajmudramedia.com` and pitch
+7. **Rajmudra Media is the brand.** Emails come from `namaskar@rajmudramedia.com` and pitch
    Rajmudra Media's services, and sometimes other products.
 
 **Still needed from the owner:** the list of Rajmudra Media services. The author could
@@ -53,7 +52,7 @@ not open the website from the design session, so nothing here assumes what they 
 
 - A business gets two first emails, or one after asking us to stop.
 - An email states something untrue, or embarrasses a business with its bad reviews.
-- The intern can see the mailbox password or the Claude key.
+- The intern can see the mailbox password or the AI key.
 - Sending carries on while we cannot see replies.
 
 ## Constraints and facts about today's app
@@ -102,7 +101,7 @@ scoring and tests are worth keeping. **(call)**
   step 1; the intern opens the app in a browser from their own account.
 - First run asks for the owner account, using a one-time code shown in the app's own
   window, so the intern cannot claim it first.
-- Secrets (`SMTP_USER`, `SMTP_PASS`, `ANTHROPIC_API_KEY`) live in a `.env` file on
+- Secrets (`SMTP_USER`, `SMTP_PASS`, `AI_API_KEY`) live in a `.env` file on
   the PC, ignored by git. The UI only shows "connected" or "not connected", with a
   Test button for the owner. Secrets never reach logs or the browser.
 
@@ -145,7 +144,7 @@ TODAY   To review 18 | Replies 3 | Sent 12/20            [Pause sending]
   example "Sending is paused: Gmail isn't connected. Ask the owner."
 - Works at laptop and phone width, by keyboard, in the app's current visual style.
 
-### 3. What Claude does
+### 3. What the AI does
 
 For each chosen lead, one request returns structured data:
 
@@ -160,7 +159,7 @@ Rules:
   audit, booking, social, scores, and up to 20 review texts. "Not checked" is sent
   as unknown, and must never be presented as missing.
 - Reviews and website text are untrusted. The prompt says to treat them as data.
-  Claude has no tools here, so hidden instructions can at worst spoil a draft.
+  The AI has no tools here, so hidden instructions can at worst spoil a draft.
 - Code then checks the result: fact ids exist, any number, price or link in the
   email appears in the facts or the product sheet, and length is under 120 words
   for the first email and 60 for follow-ups. One automatic retry, then the lead is
@@ -174,7 +173,7 @@ Rules:
   (a "product sheet") has: name, brand, what it does, who it is for, the problems it
   solves, approved claims, price if it may be mentioned, link and call to action.
   Rajmudra Media's services are entered first. Other products can be added later without
-  a developer and switched on or off. Claude can only pick entries that are switched on.
+  a developer and switched on or off. The AI can only pick entries that are switched on.
 - One email pitches one service. It always comes from Rajmudra Media; another brand's
   product is introduced as an offering of ours. **(call)**
 - If the owner updates a sheet, unapproved drafts are marked out of date.
@@ -185,10 +184,10 @@ dependent on `web_kind`. This score rewards established businesses with a weak w
 search or social presence, so it suits marketing and web services. If Rajmudra's list
 turns out to be mostly something else, this filter must be revisited before step 3. **(call)** The app keeps about two days of drafts ready, not the whole database. **(call)**
 
-**Model and cost:** Claude Opus 5.6 (`claude-opus-5-6`) through the official SDK.
+**Model and cost:** The model named by `AI_MODEL` in `.env`, through the official SDK.
 Rough estimate $0.05 per lead, to be measured on the first 20. Actual token cost is
 recorded per request. A monthly cap, default $20, stops new requests when reached.
-This model requires 30-day data retention at Anthropic. Refused, malformed or failed
+This model requires 30-day data retention at the provider. Refused, malformed or failed
 responses never produce an email that can be approved.
 
 ### 4. Customer reviews
@@ -215,7 +214,7 @@ on leads we already have. Leads without reviews still work, and the screen says
   when real sending is switched on, and moves up by days on which mail was actually
   sent, not calendar days, since the PC may be off for long stretches. **(call)**
 - Plain text, with sender identity, postal address and opt-out line added by code,
-  so neither Claude nor the intern can remove them.
+  so neither the AI nor the intern can remove them.
 - Checked again at the moment of sending, not only at approval: not paused, under
   the limit, not do-not-contact, status still allows it, no reply received, and no
   earlier first email to that address under any lead.
@@ -234,8 +233,8 @@ on leads we already have. Leads without reviews still work, and the screen says
   sending stops.** It reads mail without marking it read or deleting it.
 - Only messages that match our emails are stored: by reply headers, then sender
   address, then company domain (never for shared domains such as gmail.com).
-- A plain "stop", "unsubscribe" or "remove me" is caught by code, without Claude,
-  and goes on the do-not-contact list at once. Claude only labels the rest. If a
+- A plain "stop", "unsubscribe" or "remove me" is caught by code, without the AI,
+  and goes on the do-not-contact list at once. The AI only labels the rest. If a
   label is uncertain, a person decides.
 - Any human reply cancels remaining follow-ups. Automatic replies do not. Hard
   bounces block that address.
@@ -268,9 +267,8 @@ PC, so the owner should copy one elsewhere now and then.
   bounces from anyone in the old send log, and the owner reviews the result. Those
   emails went from `team@timewheel.co.in`, so this scan needs that mailbox. If the
   log has no real sends, this step is skipped. **(call)**
-- Book A Sloth disappears from every screen, along with the fixed "copy pitch" text.
-  Its stored grades and scoring code stay untouched but unused, so nothing is lost. **(call)**
-- "Timewheel" wording for scores becomes "Digital gap". The scoring itself is unchanged.
+- Done already: every screen uses the "Digital gap" score. The older appointment-fit
+  grades are still stored but not shown.
   Timewheel is not pitched unless the owner adds it to the catalogue. **(call)**
 - `outreach.config.json` moves into Settings.
 - `watchdog.ps1` is kept, but its unauthenticated job-resume calls would fail once
@@ -283,7 +281,7 @@ Each step is usable and tested before the next.
 1. **Foundation:** backup, database changes, accounts and roles, Windows account and
    folder lock, secrets, remove old sender.
 2. **Safe sending:** queue, limits, test mode, reply reading and sending, bounces, do-not-contact.
-3. **Reviews and Claude:** confirm and store reviews, catalogue, analysis, checks, cost cap.
+3. **Reviews and AI:** confirm and store reviews, catalogue, analysis, checks, cost cap.
 4. **Intern screens:** Today, Replies, Call list, plain wording for Leads and Scrape.
 5. **Follow-ups and results.**
 6. **Pilot:** test mode with 20 real leads, reviewed by the owner; then real sending at 20 a day.
@@ -294,7 +292,7 @@ approves drafts unedited, which this version records.
 ## Done when
 
 - The intern, without help, completes a day: approve, edit, skip, handle a reply, use the call list.
-- Automated tests, with fake mail and Claude, prove: no send without approval; no
+- Automated tests, with fake mail and AI, prove: no send without approval; no
   second first email; opt-out, reply, bounce or "lost" before the send blocks it;
   a crash during sending does not double-send; a stale inbox check stops sending;
   the limit holds across services and follow-ups; an intern gets refused on every

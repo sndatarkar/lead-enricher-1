@@ -1,5 +1,5 @@
 // gmaps/grade-timewheel.mjs — digital-gap opportunity grader for Timewheel.
-// Parallel to gmaps/grade.mjs (Book A Sloth). Pure. High business_value + big
+// Parallel to gmaps/grade.mjs (appointment fit). Pure. High business_value + big
 // gaps + reachable => A/P1. Gaps flagged only from evidence (true), never from
 // null/UNKNOWN. Weights in timewheel-scoring.json.
 import fs from 'node:fs';

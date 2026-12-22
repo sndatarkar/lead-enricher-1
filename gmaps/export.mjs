@@ -14,7 +14,7 @@ export const TW_SALES_COLS = ['tw_grade', 'tw_priority', 'tw_score', 'tw_pitch',
   'name', 'category', 'locality', 'address', 'phone', 'whatsapp', 'email', 'website',
   'rating', 'review_count', 'has_website', 'has_social', 'audit_summary', 'maps_url'];
 
-export function flatten(lead, includeRaw = false, product = 'sloth') {
+export function flatten(lead, includeRaw = false, product = 'booking') {
   const reasons = (() => { try { return JSON.parse(lead.score_reasons_json || '[]').join('; '); } catch { return ''; } })();
   const gradeReasons = (() => { try { return (JSON.parse(lead.grade_json || '{}').reasons || []).join('; '); } catch { return ''; } })();
   const twGaps = (() => { try { return JSON.parse(lead.tw_gap_json || '[]').join('; '); } catch { return ''; } })();
@@ -27,9 +27,9 @@ export function flatten(lead, includeRaw = false, product = 'sloth') {
   return row;
 }
 
-export function exportRows(leads, includeRaw = false, product = 'sloth') { return leads.map(l => flatten(l, includeRaw, product)); }
+export function exportRows(leads, includeRaw = false, product = 'booking') { return leads.map(l => flatten(l, includeRaw, product)); }
 
-export function toCSV(leads, includeRaw = false, product = 'sloth') {
+export function toCSV(leads, includeRaw = false, product = 'booking') {
   const base = product === 'timewheel' ? TW_SALES_COLS : SALES_COLS;
   const cols = includeRaw ? [...base, ...RAW_COLS] : base;
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -37,6 +37,6 @@ export function toCSV(leads, includeRaw = false, product = 'sloth') {
   return cols.join(',') + '\n' + rows.map(r => cols.map(c => esc(r[c])).join(',')).join('\n');
 }
 
-export function toJSON(leads, includeRaw = false, product = 'sloth') {
+export function toJSON(leads, includeRaw = false, product = 'booking') {
   return JSON.stringify(exportRows(leads, includeRaw, product), null, 2);
 }

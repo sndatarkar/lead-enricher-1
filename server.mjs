@@ -492,7 +492,8 @@ async function handleGmaps(req, res, url) {
   if (req.method === 'GET' && p === '/api/gmaps/stats') {
     const grp = (col) => db.prepare(`SELECT ${col} k, COUNT(*) n FROM gmaps_leads GROUP BY ${col}`).all()
       .reduce((o, r) => (o[r.k || '?'] = r.n, o), {});
-    const total = db.prepare('SELECT COUNT(*) n FROM gmaps_leads').get().n;
+    const count = (cond) => db.prepare(`SELECT COUNT(*) n FROM gmaps_leads WHERE ${cond}`).get().n;
+    const total = count('1=1');
     const cats = db.prepare('SELECT category k, COUNT(*) n FROM gmaps_leads GROUP BY category ORDER BY n DESC LIMIT 12').all();
     const jobs = G.listJobs.all().map(j => {
       let label = ''; try { label = (JSON.parse(j.params_json).queries || [])[0] || ''; } catch { /* */ }
@@ -500,7 +501,8 @@ async function handleGmaps(req, res, url) {
         total: j.total_cells, uniq: j.unique_leads, errors: j.errors, started_at: j.started_at };
     });
     return send(res, 200, 'application/json', JSON.stringify({
-      total, grade: grp('grade'), priority: grp('priority'), eligible: grp('marketing_eligible'),
+      total, grade: grp('tw_grade'), priority: grp('tw_priority'), eligible: grp('marketing_eligible'),
+      with_email: count("email!=''"), no_website: count("COALESCE(website,'')=''"),
       outreach: grp('outreach_status'), top_categories: cats, jobs, running: [...gmapsRunning],
     }));
   }
@@ -549,6 +551,7 @@ async function handleGmaps(req, res, url) {
     const args = {}; const where = [];
     const jid = Number(url.searchParams.get('job_id')) || 0;
     if (jid) { where.push('job_id=@jid'); args.jid = jid; }
+    const outreach = url.searchParams.get('outreach'); if (outreach) { where.push('outreach_status=@outreach'); args.outreach = outreach; }
     const g = url.searchParams.get('tw_grade'); if (g) { where.push('tw_grade=@g'); args.g = g; }
     const pr = url.searchParams.get('tw_priority'); if (pr) { where.push('tw_priority=@pr'); args.pr = pr; }
     const gap = url.searchParams.get('gap'); if (gap) { where.push('tw_gap_json LIKE @gap'); args.gap = '%"' + gap + '"%'; }
@@ -556,7 +559,7 @@ async function handleGmaps(req, res, url) {
     const wg = url.searchParams.get('web_group'); if (wg) { where.push('web_group=@wg'); args.wg = wg; }
     const wp = url.searchParams.get('web_platform'); if (wp) { where.push('web_platform=@wp'); args.wp = wp; }
     const qs = (url.searchParams.get('q') || '').trim();
-    if (qs) { where.push('(name LIKE @q OR category LIKE @q OR locality LIKE @q)'); args.q = '%' + qs + '%'; }
+    if (qs) { where.push('(name LIKE @q OR category LIKE @q OR locality LIKE @q OR phone LIKE @q OR email LIKE @q)'); args.q = '%' + qs + '%'; }
     const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
     const limit = Math.min(2000, Number(url.searchParams.get('limit')) || 500);
     const offset = Number(url.searchParams.get('offset')) || 0;
@@ -567,6 +570,11 @@ async function handleGmaps(req, res, url) {
   if (req.method === 'GET' && (p === '/api/gmaps/tw-export.csv' || p === '/api/gmaps/tw-export.json')) {
     const raw = url.searchParams.get('raw') === '1';
     const args = {}; const where = [];
+    const jid = Number(url.searchParams.get('job_id')) || 0;
+    if (jid) { where.push('job_id=@jid'); args.jid = jid; }
+    const qs = (url.searchParams.get('q') || '').trim();
+    if (qs) { where.push('(name LIKE @q OR category LIKE @q OR locality LIKE @q OR phone LIKE @q OR email LIKE @q)'); args.q = '%' + qs + '%'; }
+    const outreach = url.searchParams.get('outreach'); if (outreach) { where.push('outreach_status=@outreach'); args.outreach = outreach; }
     const g = url.searchParams.get('tw_grade'); if (g) { where.push('tw_grade=@g'); args.g = g; }
     const pr = url.searchParams.get('tw_priority'); if (pr) { where.push('tw_priority=@pr'); args.pr = pr; }
     const gap = url.searchParams.get('gap'); if (gap) { where.push('tw_gap_json LIKE @gap'); args.gap = '%"' + gap + '"%'; }
@@ -587,14 +595,14 @@ async function handleGmaps(req, res, url) {
   // ---------- contact enrichment: re-enrich leads missing email ----------
   if (req.method === 'POST' && p === '/api/gmaps/enrich') {
     const body = JSON.parse((await readBody(req)) || '{}');
-    const grade = body.grade || '';   // e.g. 'A+' or '' for all
+    const grade = body.grade || '';   // e.g. 'A' or '' for all
     const priority = body.priority || '';
     const limit = Math.min(500, Number(body.limit) || 100);
     const where = ["enrich_status IN ('pending','no_contact','error')"];
     const args = {};
-    if (grade) { where.push('grade=@grade'); args.grade = grade; }
-    if (priority) { where.push('priority=@priority'); args.priority = priority; }
-    const leads = db.prepare(`SELECT * FROM gmaps_leads WHERE ${where.join(' AND ')} ORDER BY fit_score DESC LIMIT @limit`).all({ ...args, limit });
+    if (grade) { where.push('tw_grade=@grade'); args.grade = grade; }
+    if (priority) { where.push('tw_priority=@priority'); args.priority = priority; }
+    const leads = db.prepare(`SELECT * FROM gmaps_leads WHERE ${where.join(' AND ')} ORDER BY tw_score DESC LIMIT @limit`).all({ ...args, limit });
     let enriched = 0, found = 0;
     for (const row of leads) {
       if (!row.website) continue;
@@ -667,7 +675,7 @@ function bearerOk(req) {
   return h === 'Bearer ' + SYNC_TOKEN;
 }
 const loginPage = (err) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Leadforge — sign in</title><style>
+<title>Leader-One — sign in</title><style>
 :root{--bg:#0e0f0d;--card:#1a1c18;--txt:#ececdf;--dim:#8a8a7e;--accent:#5b8f6f;--line:#2a2d26}
 *{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:var(--bg);color:var(--txt);display:grid;place-items:center;min-height:100vh;margin:0}
 form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px;width:min(340px,90vw);display:flex;flex-direction:column;gap:14px}
@@ -675,7 +683,7 @@ h1{margin:0 0 4px;font-size:20px}p{margin:0;color:var(--dim);font-size:13px}
 input{background:#0e0f0d;border:1px solid var(--line);border-radius:8px;padding:11px 13px;color:var(--txt);font-size:15px}
 button{background:var(--accent);border:0;border-radius:8px;padding:11px;color:#fff;font-weight:600;font-size:15px;cursor:pointer}
 .err{color:#e08a8a;font-size:13px;${err ? '' : 'display:none'}}</style>
-<form method=POST action=/api/login><h1>Leadforge</h1><p>Enter password to continue.</p>
+<form method=POST action=/api/login><h1>Leader-One</h1><p>Enter password to continue.</p>
 <input type=password name=password placeholder=Password autofocus required>
 <div class=err>Wrong password.</div><button>Sign in</button></form>`;
 
@@ -805,7 +813,7 @@ const server = http.createServer(async (req, res) => {
 export { deriveSignals, classifyEmail, pickPrimary, isPlatform, intentOf, fetchText, extract };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  server.listen(PORT, () => console.log(`Lead Enricher → http://localhost:${PORT}`));
+  server.listen(PORT, () => console.log(`Leader-One → http://localhost:${PORT}`));
 
   // schedule ticker — check every 60s for due schedules
   setInterval(() => {

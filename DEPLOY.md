@@ -1,4 +1,4 @@
-# Taking Leadforge online
+# Taking Leader-One online
 
 **Architecture:** the app (browse / CRM / export) runs on Render. Scraping stays on
 your home machine (residential IP, avoids Google blocks) and pushes results up.

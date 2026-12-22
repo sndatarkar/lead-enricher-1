@@ -3,9 +3,8 @@
 // heuristic). brandMentions: entity/citation strength off-site — a gated seam
 // (needs a search API key) that returns 'skipped' until wired.
 //
-// NOTE: The richer Claude geo-* skills (geo-citability, geo-brand-mentions) remain
-// a MANUAL deep-dive for building the final per-lead pitch deck; they run in a
-// Claude session, not in this autonomous pipeline.
+// NOTE: A richer citability and brand-mention review remains a MANUAL deep-dive for
+// building the final per-lead pitch deck; it is not part of this pipeline.
 
 const stripText = (html) => String(html || '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')

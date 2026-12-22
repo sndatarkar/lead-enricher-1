@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let an intern run Rajmudra Media outreach from one screen: Claude studies a lead and drafts an email, the intern approves it, the app sends it and handles replies.
+**Goal:** Let an intern run Rajmudra Media outreach from one screen: the AI studies a lead and drafts an email, the intern approves it, the app sends it and handles replies.
 
-**Architecture:** A new `outreach/` folder holds small modules with injected dependencies (database, clock, mail, Claude), the pattern `gmaps/` already uses. `server.mjs` gains login and mounts `outreach/routes.mjs`; one in-process worker sends and polls. The UI stays plain HTML/JS, with new screens in `public/workspace.js`.
+**Architecture:** A new `outreach/` folder holds small modules with injected dependencies (database, clock, mail, AI), the pattern `gmaps/` already uses. `server.mjs` gains login and mounts `outreach/routes.mjs`; one in-process worker sends and polls. The UI stays plain HTML/JS, with new screens in `public/workspace.js`.
 
-**Tech Stack:** Node >= 22.9, `node:sqlite`, `node:test`, nodemailer ^10 (present), imapflow ^2.15, mailparser ^3.15, @anthropic-ai/sdk ^1.25, zod ^4.6.
+**Tech Stack:** Node >= 22.9, `node:sqlite`, `node:test`, nodemailer ^10 (present), imapflow ^2.15, mailparser ^3.15, the AI provider's official SDK, zod ^4.6.
 
 **Spec:** `docs/superpowers/specs/2026-12-22-intern-outreach-workspace-design.md`
 
@@ -14,15 +14,15 @@
 
 - Nothing is sent without a named person's approval, follow-ups and replies included.
 - Listen on `127.0.0.1` only. Login always required. Roles are enforced by the server.
-- Secrets only in `.env`: `SMTP_USER`, `SMTP_PASS`, `ANTHROPIC_API_KEY`. Never in responses, logs, the database or git.
+- Secrets only in `.env`: `SMTP_USER`, `SMTP_PASS`, `AI_API_KEY`. Never in responses, logs, the database or git.
 - Sender `namaskar@rajmudramedia.com`. Hours Mon-Sat 10:00-18:00 `Asia/Kolkata`; 10 an hour; ramp 20/40/70/100.
 - Follow-ups: at most 2, due 3 then 7 working days (Mon-Sat) after the previous email, same thread.
 - Reply poll every 5 minutes; sending stops if the last good poll is over 15 minutes old.
 - First email under 120 words, follow-ups under 60. Emails never mention complaints.
-- Model `claude-opus-5-6`; monthly cap $20 by default.
+- Model id from `AI_MODEL` in `.env`; monthly cap $20 by default.
 - Existing gap values: "not checked" is unknown and is never presented as missing.
 - Database changes are additive. All 69 existing tests and `test-signals.mjs` keep passing (`npm test`), except tests of removed code.
-- Tests use `:memory:` databases, a fake clock, fake mail and fake Claude. No test touches the network.
+- Tests use `:memory:` databases, a fake clock, fake mail and fake AI. No test touches the network.
 - Real scraped data, reviews and email addresses are never committed.
 - UI text uses plain words. All lead, review and email text is inserted with `textContent`, or `esc()` where the page already uses it.
 
@@ -48,7 +48,7 @@
 | `outreach/worker.mjs` | Send queue, crash recovery, timers |
 | `outreach/inbox.mjs` | Match, store and label replies; bounces |
 | `outreach/facts.mjs` | Lead to numbered facts |
-| `outreach/claude.mjs` | SDK wrapper, cost log, cap |
+| `outreach/ai.mjs` | SDK wrapper, cost log, cap |
 | `outreach/analyze.mjs` | Prompt, schema, checks, drafts |
 | `outreach/offers.mjs` | Catalogue of services |
 | `outreach/results.mjs` | Counts for Results |
@@ -100,7 +100,7 @@ test('backup runs once a day and keeps 7')                    // 9 days -> 7 fil
 - Produces:
   - `makeAuth(O, { now }) -> { needsSetup(), setupCode, createOwner(code, {username,name,password}), createUser(actor, {username,name,password,role}), login(username, password) -> { token, user } | { error }, userFor(cookieHeader) -> user | null, logout(token) }`. `role`: `owner | intern`.
   - `canAccess(user, method, path) -> boolean`: an allow-list for interns; unknown paths are denied.
-  - `loadSecrets(file) -> { smtpUser, smtpPass, anthropicKey, status() }`; `status()` returns booleans only.
+  - `loadSecrets(file) -> { smtpUser, smtpPass, aiKey, status() }`; `status()` returns booleans only.
   - `makeRoutes(deps) -> async (req, res, url, user) => boolean`, handling `/api/outreach/*`.
   - `createApp({ dbFile, deps }) -> http.Server` exported from `server.mjs`, so tests can start it on port 0.
 
@@ -128,9 +128,9 @@ test('settings status shows booleans, never secret values')
 - [ ] **Step 6:** Commit: `require individual logins and lock the app to this PC`.
 - [ ] **Step 7 (owner, on the real PC):** Run `windows/setup.ps1`, create the intern's standard Windows account, choose Switch user, and confirm from that account that `http://localhost:5178` opens and `.env` and `leads.db` cannot be opened. **Stop and rethink section 1 of the spec if this fails.**
 
-### Task 3: Remove the old sender and Book A Sloth from view
+### Task 3: Remove the old sender
 
-**Files:** Delete `run-outreach.cmd`, `gmaps/send-outreach.mjs`, `run-sync.cmd`, `sync.mjs`, `render.yaml`, `DEPLOY.md`, `outreach.config.json`, `gmaps/outreach.mjs`, `test/gmaps-outreach.test.mjs`. Modify `gmaps/pitch.mjs` (remove `draftEmail`) and its test, `public/index.html`, `README.md`. Create `test/outreach-retired.test.mjs`.
+**Files:** Delete `run-outreach.cmd`, `gmaps/send-outreach.mjs`, `run-sync.cmd`, `sync.mjs`, `render.yaml`, `DEPLOY.md`, `outreach.config.json`, `gmaps/outreach.mjs`, `test/gmaps-outreach.test.mjs`. Modify `README.md`. Create `test/outreach-retired.test.mjs`.
 
 **Interfaces:** Produces `dailyCap(sentDays)` moved to `outreach/policy.mjs`: `0-2 -> 20, 3-6 -> 40, 7-10 -> 70, 11+ -> 100`. Keep `gmaps/db.mjs` statements and the `outreach_sends` table, because Task 11 reads them. Keep `syncUpsertLead` and `test/sync-upsert.test.mjs`.
 
@@ -138,14 +138,13 @@ test('settings status shows booleans, never secret values')
 
 ```js
 test('no tracked file outside outreach/mailer.mjs imports nodemailer')
-test('index.html shows no "Sloth" and no fixed copy-pitch text')
 test('dailyCap follows 20/40/70/100 by days sent')
 ```
 
 - [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement. The Leads screen uses `tw-leads` only, labelled "Digital gap". README: replace Render and SMTP sections with the new setup, and tell the owner to delete the old Windows scheduled tasks.
+- [ ] **Step 3:** Implement. README: replace Render and SMTP sections with the new setup, and tell the owner to delete the old Windows scheduled tasks.
 - [ ] **Step 4:** Run `npm test`. Expected: pass.
-- [ ] **Step 5:** Commit: `retire the unapproved sender, online sync and Book A Sloth screens`.
+- [ ] **Step 5:** Commit: `retire the unapproved sender, and online sync`.
 
 ---
 
@@ -210,7 +209,7 @@ test('approve records who and when; undo works until sending starts')
 - Produces:
   - `makeMailer(secrets) -> { send, findSent, fetchNew(sinceState) -> { messages, state }, check() }`. `check()` returns `{ smtp, imap, spf, dkim, dmarc }`, each `{ ok, detail }`. DKIM uses selector `google`.
   - `processIncoming(O, parsedMail, { now }) -> { matched, leadKey, label }`; `pollInbox({ O, mailer, now })`; `stripQuoted(text) -> string`; `isStop(text) -> boolean`.
-  - `label`: `interested | not_now | no | stop | auto | unsure`. Until Task 8 adds Claude, non-stop human replies get `unsure`.
+  - `label`: `interested | not_now | no | stop | auto | unsure`. Until Task 8 adds AI, non-stop human replies get `unsure`.
 - Gmail: `smtp.gmail.com:465`, `imap.gmail.com:993`. Read with IMAP `BODY.PEEK`, INBOX and Spam, never changing flags.
 
 - [ ] **Step 1: Write failing tests**
@@ -238,7 +237,7 @@ test('failed poll leaves lastOkAt unchanged')
 
 ---
 
-## Phase 3: Reviews and Claude
+## Phase 3: Reviews and AI
 
 ### Task 6: Keep customer reviews
 
@@ -277,18 +276,18 @@ test('only the owner can edit services')
 - [ ] **Step 5:** Commit: `add catalogue of services`.
 - [ ] **Step 6 (owner):** Supply Rajmudra Media's services. If most are not web, search or social services, revisit the `tw_priority` filter in Task 8 before continuing.
 
-### Task 8: Claude analysis, drafts and reply labels
+### Task 8: AI analysis, drafts and reply labels
 
-**Files:** Create `outreach/facts.mjs`, `outreach/claude.mjs`, `outreach/analyze.mjs`, `test/outreach-analyze.test.mjs`. Modify `outreach/inbox.mjs`, `outreach/routes.mjs`, `server.mjs`, `package.json`.
+**Files:** Create `outreach/facts.mjs`, `outreach/ai.mjs`, `outreach/analyze.mjs`, `test/outreach-analyze.test.mjs`. Modify `outreach/inbox.mjs`, `outreach/routes.mjs`, `server.mjs`, `package.json`.
 
 **Interfaces:**
 - Consumes: `listOffers`, `isUsableEmail`, `isDnc`, `reviews_json`.
 - Produces:
   - `buildFacts(lead) -> [{ id: 'F1', text, state: 'known' | 'unknown' }]`.
-  - `makeClaude({ client, O, now }) -> { ask({ purpose, system, content, schema }) -> { ok, data } | { ok: false, reason } }`. `reason`: `cap | refusal | invalid | error`.
-  - `analyzeLead({ O, q, claude, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`.
+  - `makeAi({ client, O, now }) -> { ask({ purpose, system, content, schema }) -> { ok, data } | { ok: false, reason } }`. `reason`: `cap | refusal | invalid | error`.
+  - `analyzeLead({ O, q, ai, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`.
   - `checkEmail({ subject, body, kind, facts, offer }) -> string[]` (empty means clean).
-  - `rewrite({ claude, O, messageId, instruction })` (max 3), `suggestReply({ claude, O, replyId })`, `labelReply({ claude, reply })`.
+  - `rewrite({ ai, O, messageId, instruction })` (max 3), `suggestReply({ ai, O, replyId })`, `labelReply({ ai, reply })`.
   - `pickLeads(O, q, limit) -> leads`; `topUp({ ... })` keeps drafts at twice today's cap.
 - Request: `client.beta.messages.parse` with `betaZodOutputFormat(schema)` inside `output_config`, `effort: 'medium'`, `max_tokens: 16000`, `betas: ['server-side-fallback-2026-07-01']`, `fallbacks: 'default'`, and `cache_control` on the system prompt with the catalogue. Accept only `stop_reason === 'end_turn'` with a non-null `parsed_output`. Rely on the SDK's own retries.
 - Schema: `missing[{ what, fact_ids }]`, `praise[{ point, review_ids }]`, `complaints[{ point, review_ids }]`, `offer_id` (nullable), `second_offer_id` (nullable), `strength: strong|possible|weak`, `reason`, `emails: { first, followup1, followup2 }` each `{ subject, body }`.
@@ -316,7 +315,7 @@ test('an uncertain reply label becomes unsure')
 
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. `analyzeLead` stores the analysis and all three emails: `first` as `draft`, follow-ups as `draft` with `due_at` null until the previous email is sent.
 - [ ] **Step 4:** `npm test` passes.
-- [ ] **Step 5:** Commit: `study leads and draft emails with Claude`.
+- [ ] **Step 5:** Commit: `study leads and draft emails with AI`.
 - [ ] **Step 6 (owner approves the spend first, about $1):** Run on 20 real leads in test mode. Record average cost and list every untrue or awkward sentence. Tune the prompt until there are none.
 
 ---
@@ -338,7 +337,7 @@ test('an uncertain reply label becomes unsure')
 | `POST /api/outreach/pause`, `/resume` (owner) | sending state |
 | `GET /api/outreach/replies`, `POST /replies/:id/(label, suggest, send, handled, to-owner)` | thread or updated reply |
 
-- [ ] **Step 1: Write a failing browser test** (Playwright, seeded database, fake mail and Claude) that signs in as the intern and checks:
+- [ ] **Step 1: Write a failing browser test** (Playwright, seeded database, fake mail and AI) that signs in as the intern and checks:
 
 ```
 - lands on Today, laid out as in the spec's sketch
