@@ -67,11 +67,11 @@ The first must show `v22.13` or higher. If either says "not recognized" or "not 
 **With Git:**
 
 ```bash
-git clone https://github.com/sndatarkar/leader-1.git
+git clone https://github.com/sndatarkar/Leader-One.git
 ```
 
 ```bash
-cd leader-1
+cd Leader-One
 ```
 
 ### 5. Download the Google Maps scraper
