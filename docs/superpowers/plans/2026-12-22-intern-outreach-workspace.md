@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let an intern run Rajmudra Media outreach from one screen: AI studies a lead and drafts an email, the intern approves it, the app sends it and handles replies.
+**Goal:** Let an intern run Rajmudra Media outreach from one screen: the AI studies a lead and drafts an email, the intern approves it, the app sends it and handles replies.
 
 **Architecture:** A new `outreach/` folder holds small modules with injected dependencies (database, clock, mail, AI), the pattern `gmaps/` already uses. `server.mjs` gains login and mounts `outreach/routes.mjs`; one in-process worker sends and polls. The UI stays plain HTML/JS, with new screens in `public/workspace.js`.
 
-**Tech Stack:** Node >= 22.9, `node:sqlite`, `node:test`, nodemailer ^10 (present), imapflow ^2.15, mailparser ^3.15, the AI provider's SDK ^1.25, zod ^4.6.
+**Tech Stack:** Node >= 22.9, `node:sqlite`, `node:test`, nodemailer ^10 (present), imapflow ^2.15, mailparser ^3.15, the AI provider's official SDK, zod ^4.6.
 
 **Spec:** `docs/superpowers/specs/2026-12-22-intern-outreach-workspace-design.md`
 
@@ -19,7 +19,7 @@
 - Follow-ups: at most 2, due 3 then 7 working days (Mon-Sat) after the previous email, same thread.
 - Reply poll every 5 minutes; sending stops if the last good poll is over 15 minutes old.
 - First email under 120 words, follow-ups under 60. Emails never mention complaints.
-- Model `AI_MODEL`; monthly cap $20 by default.
+- Model id from `AI_MODEL` in `.env`; monthly cap $20 by default.
 - Existing gap values: "not checked" is unknown and is never presented as missing.
 - Database changes are additive. All 69 existing tests and `test-signals.mjs` keep passing (`npm test`), except tests of removed code.
 - Tests use `:memory:` databases, a fake clock, fake mail and fake AI. No test touches the network.
@@ -128,9 +128,9 @@ test('settings status shows booleans, never secret values')
 - [ ] **Step 6:** Commit: `require individual logins and lock the app to this PC`.
 - [ ] **Step 7 (owner, on the real PC):** Run `windows/setup.ps1`, create the intern's standard Windows account, choose Switch user, and confirm from that account that `http://localhost:5178` opens and `.env` and `leads.db` cannot be opened. **Stop and rethink section 1 of the spec if this fails.**
 
-### Task 3: Remove the old sender and appointment booking from view
+### Task 3: Remove the old sender
 
-**Files:** Delete `run-outreach.cmd`, `gmaps/send-outreach.mjs`, `run-sync.cmd`, `sync.mjs`, `render.yaml`, `DEPLOY.md`, `outreach.config.json`, `gmaps/outreach.mjs`, `test/gmaps-outreach.test.mjs`. Modify `gmaps/pitch.mjs` (remove `draftEmail`) and its test, `public/index.html`, `README.md`. Create `test/outreach-retired.test.mjs`.
+**Files:** Delete `run-outreach.cmd`, `gmaps/send-outreach.mjs`, `run-sync.cmd`, `sync.mjs`, `render.yaml`, `DEPLOY.md`, `outreach.config.json`, `gmaps/outreach.mjs`, `test/gmaps-outreach.test.mjs`. Modify `README.md`. Create `test/outreach-retired.test.mjs`.
 
 **Interfaces:** Produces `dailyCap(sentDays)` moved to `outreach/policy.mjs`: `0-2 -> 20, 3-6 -> 40, 7-10 -> 70, 11+ -> 100`. Keep `gmaps/db.mjs` statements and the `outreach_sends` table, because Task 11 reads them. Keep `syncUpsertLead` and `test/sync-upsert.test.mjs`.
 
@@ -138,14 +138,13 @@ test('settings status shows booleans, never secret values')
 
 ```js
 test('no tracked file outside outreach/mailer.mjs imports nodemailer')
-test('index.html shows no "Booking" and no fixed copy-pitch text')
 test('dailyCap follows 20/40/70/100 by days sent')
 ```
 
 - [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement. The Leads screen uses `tw-leads` only, labelled "Digital gap". README: replace Render and SMTP sections with the new setup, and tell the owner to delete the old Windows scheduled tasks.
+- [ ] **Step 3:** Implement. README: replace Render and SMTP sections with the new setup, and tell the owner to delete the old Windows scheduled tasks.
 - [ ] **Step 4:** Run `npm test`. Expected: pass.
-- [ ] **Step 5:** Commit: `retire the unapproved sender, online sync and appointment booking screens`.
+- [ ] **Step 5:** Commit: `retire the unapproved sender, and online sync`.
 
 ---
 

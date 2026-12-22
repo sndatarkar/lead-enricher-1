@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Leadforge — lead scraping & grading</title>
+<title>Leader-One — lead scraping & grading</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root {
@@ -168,7 +168,7 @@
 <div id="loadbar"></div>
 
 <aside>
-  <div class="brand"><span class="logo">◆</span> <span>Leadforge</span></div>
+  <div class="brand"><span class="logo">◆</span> <span>Leader-One</span></div>
   <nav id="nav">
     <a href="#dashboard" data-v="dashboard" class="on"><span class="ic">▚</span><span>Dashboard</span></a>
     <a href="#leads" data-v="leads"><span class="ic">☰</span><span>Leads</span><span class="badge" id="nav-leads">0</span></a>
@@ -183,7 +183,6 @@
     <h2 id="viewTitle">Dashboard</h2>
     <div class="spacer"></div>
     <button class="ghost" id="regradeBtn" title="Re-grade all stored leads">Re-grade all</button>
-    <button class="ghost hidden" id="regradeTwBtn" title="Re-grade all leads for Timewheel">Regrade Timewheel</button>
     <button class="ghost" id="exportBtn">Export CSV</button>
   </div>
 
@@ -222,14 +221,13 @@
   <!-- ============ LEADS ============ -->
   <section class="view hidden" id="v-leads">
     <div class="filters">
-      <select id="fProduct"><option value="booking" selected>appointment booking</option><option value="timewheel">Timewheel</option></select>
       <input type="search" id="q" placeholder="search name / category / phone…">
-      <select id="fGrade"><option value="">All grades</option><option>A+</option><option>A</option><option>B</option><option>C</option><option>D</option><option>X</option></select>
-      <select id="fPrio"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option><option>EXCLUDE</option></select>
+      <select id="fGrade"><option value="">All grades</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+      <select id="fPrio"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select>
       <select id="fOut"><option value="">Any status</option><option>new</option><option>contacted</option><option>replied</option><option>won</option><option>lost</option></select>
-      <select id="fGap" class="hidden"><option value="">All gaps</option><option value="no_website">No website</option><option value="ai_crawlers_blocked">AI crawlers blocked</option><option value="no_schema">No schema</option><option value="not_mobile">Not mobile</option><option value="weak_seo">Weak SEO</option><option value="no_social">No social</option></select>
-      <select id="fWebKind" class="hidden"><option value="">Any web</option><option value="none">No website</option><option value="free_site">Free/social site</option><option value="own">Own website</option></select>
-      <select id="fWebGroup" class="hidden"><option value="">Any platform</option><option value="social">Social only</option><option value="free_builder">Free builder</option><option value="directory">Directory listing</option></select>
+      <select id="fGap"><option value="">All gaps</option><option value="no_website">No website</option><option value="ai_crawlers_blocked">AI crawlers blocked</option><option value="no_schema">No schema</option><option value="not_mobile">Not mobile</option><option value="weak_seo">Weak SEO</option><option value="no_social">No social</option></select>
+      <select id="fWebKind"><option value="">Any web</option><option value="none">No website</option><option value="free_site">Free/social site</option><option value="own">Own website</option></select>
+      <select id="fWebGroup"><option value="">Any platform</option><option value="social">Social only</option><option value="free_builder">Free builder</option><option value="directory">Directory listing</option></select>
       <select id="fJob"><option value="">All jobs</option></select>
       <span class="count" id="leadCount"></span>
     </div>
@@ -303,7 +301,7 @@ Orthodontist</textarea></div>
       <div class="panel-b">
         <p class="dim" style="margin:0 0 10px">Re-scrape websites of high-priority leads missing email/phone.</p>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <select id="enrGrade"><option value="">Any grade</option><option>A+</option><option>A</option><option>B</option></select>
+          <select id="enrGrade"><option value="">Any grade</option><option>A</option><option>B</option><option>C</option></select>
           <select id="enrPrio"><option value="">Any priority</option><option>P1</option><option>P2</option><option>P3</option></select>
           <input id="enrLimit" type="number" value="100" min="1" max="500" style="width:70px" title="Max leads to process">
           <button id="enrBtn">Enrich contacts</button>
@@ -366,25 +364,15 @@ function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); 
 const OUTREACH=['new','contacted','replied','won','lost'];
 const OSTAT_COL={new:'--dim2',contacted:'--accent',replied:'--warn',won:'--ok',lost:'--err'};
 const statusDot=s=>`<span title="outreach: ${s||'new'}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${cssv(OSTAT_COL[s||'new']||'--dim2')};margin-right:7px;vertical-align:middle"></span>`;
-function pitchFor(r){
-  let d={}; try{ d=JSON.parse(r.grade_json||'{}'); }catch{}
-  const cat=(r.category||'business').toLowerCase();
-  const noBooking = d.booking==='NOT_DETECTED' || r.opportunity==='High';
-  return `Hi ${r.name||'there'} team,\n\n`+
-    `I came across your ${cat} in ${r.locality||'Nagpur'} on Google. `+
-    (noBooking?`I noticed you don't seem to offer online appointment booking yet. `:``)+
-    `We built appointment booking to help ${cat}s in Nagpur cut no-shows and let clients book + get reminders automatically — no more phone tag.\n\n`+
-    `Could I show you a quick 2-minute demo this week?\n\n— appointment booking`;
-}
-function copyPitch(key){ const r=LEADCACHE[key]; if(!r)return; navigator.clipboard.writeText(pitchFor(r)); toast('pitch copied'); }
+function copyPitch(key){ const r=LEADCACHE[key]; if(!r)return; navigator.clipboard.writeText(r.tw_pitch||''); toast('pitch copied'); }
 async function saveOutreach(key){
   const status=$('#dwStatus').value, notes=$('#dwNotes').value;
   const j=await api(`/api/gmaps/leads/${encodeURIComponent(key)}/status`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,notes})});
   if(j&&j.ok){ const r=LEADCACHE[key]; if(r){ r.outreach_status=status; r.notes=notes; } toast('saved · '+status); closeDrawer(); }
   else toast('save failed');
 }
-const GRADE_ORDER=['A+','A','B','C','D','X'], GRADE_COL={'A+':'--gA1','A':'--gA','B':'--gB','C':'--gC','D':'--gD','X':'--gX'};
-const PRIO_ORDER=['P1','P2','P3','EXCLUDE'], PRIO_COL={P1:'--p1',P2:'--p2',P3:'--p3',EXCLUDE:'--pex'};
+const GRADE_ORDER=['A','B','C','D'], GRADE_COL={'A+':'--gA1','A':'--gA','B':'--gB','C':'--gC','D':'--gD','X':'--gX'};
+const PRIO_ORDER=['P1','P2','P3'], PRIO_COL={P1:'--p1',P2:'--p2',P3:'--p3',EXCLUDE:'--pex'};
 const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 // ---------- top loading bar + fetch wrapper ----------
@@ -424,14 +412,14 @@ async function loadDash(){
   if(first){ $('#dashCards').innerHTML = skCards(5); $('#jobsRows').innerHTML = skRows(4,8); }
   STATS = await api('/api/gmaps/stats');
   $('#nav-leads').textContent = STATS.total.toLocaleString();
-  const g=STATS.grade||{}, pr=STATS.priority||{}, el=STATS.eligible||{};
-  const p1=pr.P1||0, aplus=g['A+']||0, yes=el.YES||0, ex=pr.EXCLUDE||0;
+  const g=STATS.grade||{}, pr=STATS.priority||{};
+  const p1=pr.P1||0, a=g.A||0, email=STATS.with_email||0, none=STATS.no_website||0;
   $('#dashCards').innerHTML = [
     ['Total leads', STATS.total, '', ''],
     ['P1 — hot', p1, `${pct(p1)} of all`, 'accent'],
-    ['A+ graded', aplus, pct(aplus), ''],
-    ['Marketing eligible', yes, pct(yes), ''],
-    ['Excluded', ex, pct(ex), ''],
+    ['A graded', a, pct(a), ''],
+    ['With email', email, pct(email), ''],
+    ['No website', none, pct(none), ''],
   ].map(([l,b,s,cls])=>`<div class="card ${cls}"><div class="stat-b" data-to="${b}">0</div><div class="stat-l">${l}</div><div class="stat-sub dim">${s}</div></div>`).join('');
   $$('#dashCards .stat-b').forEach(e=>countUp(e,e.dataset.to));
   renderDist('#gradeDist','#gradeLegend',GRADE_ORDER,GRADE_COL,g);
@@ -469,52 +457,36 @@ async function stopJob(id){ await fetch(`/api/gmaps/jobs/${id}/stop`,{method:'PO
 
 // ---------- leads (skeleton + lazy infinite scroll) ----------
 const PAGE=100;
-let PRODUCT='booking'; // ponytail: two known products, hardcoded branch beats a plugin registry for now
-let leadSort='fit_score', leadDir=-1, leadTimer=0, leadOffset=0, leadTotal=0, leadLoading=false, leadClientSort=false;
+let leadSort='tw_score', leadDir=-1, leadTimer=0, leadOffset=0, leadTotal=0, leadLoading=false, leadClientSort=false;
 let LEADCACHE={}, LEADROWS=[];
 function leadFilters(){ clearTimeout(leadTimer); leadTimer=setTimeout(()=>loadLeads(true),180); }
 function leadQuery(){
   const p=new URLSearchParams();
   if($('#q').value.trim()) p.set('q',$('#q').value.trim());
-  if(PRODUCT==='timewheel'){
-    if($('#fGrade').value) p.set('tw_grade',$('#fGrade').value);
-    if($('#fPrio').value) p.set('tw_priority',$('#fPrio').value);
-    if($('#fGap').value) p.set('gap',$('#fGap').value);
-    if($('#fWebKind').value) p.set('web_kind',$('#fWebKind').value);
-    if($('#fWebGroup').value) p.set('web_group',$('#fWebGroup').value);
-  } else {
-    if($('#fGrade').value) p.set('grade',$('#fGrade').value);
-    if($('#fPrio').value) p.set('priority',$('#fPrio').value);
-    if($('#fOut').value) p.set('outreach',$('#fOut').value);
-  }
+  if($('#fGrade').value) p.set('tw_grade',$('#fGrade').value);
+  if($('#fPrio').value) p.set('tw_priority',$('#fPrio').value);
+  if($('#fOut').value) p.set('outreach',$('#fOut').value);
+  if($('#fGap').value) p.set('gap',$('#fGap').value);
+  if($('#fWebKind').value) p.set('web_kind',$('#fWebKind').value);
+  if($('#fWebGroup').value) p.set('web_group',$('#fWebGroup').value);
   if($('#fJob').value) p.set('job_id',$('#fJob').value);
   return p;
 }
-const LEAD_COLS = 12, TW_COLS = 7;
+const LEAD_COLS = 12;
+const gapLabels = r => { try{ return (JSON.parse(r.tw_gap_json||'[]')||[]).map(g=>g.replace(/_/g,' ')); }catch{ return []; } };
 function leadRowHtml(r){
-  if(PRODUCT==='timewheel'){
-    let gaps=''; try{ gaps=(JSON.parse(r.tw_gap_json||'[]')||[]).join(', '); }catch{}
-    return `<tr class="in" onclick="openLead('${esc(r.key).replace(/'/g,"\\'")}')">
-      <td>${gradeBadge(r.tw_grade)}</td><td>${prioBadge(r.tw_priority)}</td><td>${scoreCell(r.tw_score)}</td>
-      <td><span class="name">${statusDot(r.outreach_status)}${link(r.maps_url,esc(r.name))||esc(r.name)}</span></td>
-      <td>${copyable(r.phone)}</td><td class="why">${esc(r.tw_pitch||'')}</td><td class="why">${esc(gaps)}</td></tr>`;
-  }
-  let why=''; try{ why=(JSON.parse(r.grade_json||'{}').reasons||[]).slice(0,2).join(' · '); }catch{}
   return `<tr class="in" onclick="openLead('${esc(r.key).replace(/'/g,"\\'")}')">
-    <td>${gradeBadge(r.grade)}</td><td>${prioBadge(r.priority)}</td><td>${scoreCell(r.fit_score)}</td>
+    <td>${gradeBadge(r.tw_grade)}</td><td>${prioBadge(r.tw_priority)}</td><td>${scoreCell(r.tw_score)}</td>
     <td><span class="name">${statusDot(r.outreach_status)}${link(r.maps_url,esc(r.name))||esc(r.name)}</span></td>
     <td>${esc(r.category)}</td><td>${esc(r.locality)}</td>
     <td>${copyable(r.phone)}</td><td>${copyable(r.email)}</td><td>${link(r.website,'site')}</td>
-    <td>${r.rating||''}</td><td>${r.review_count||0}</td><td class="why">${esc(why)}</td></tr>`;
+    <td>${r.rating||''}</td><td>${r.review_count||0}</td><td class="why">${esc(gapLabels(r).join(' · '))}</td></tr>`;
 }
 function renderLeadHead(){
-  $('#leadTbl thead tr').innerHTML = PRODUCT==='timewheel'
-    ? `<th data-k="tw_grade">Grade</th><th data-k="tw_priority">Priority</th><th data-k="tw_score">Score</th>
-       <th data-k="name">Name</th><th data-k="phone">Phone</th><th>Pitch</th><th>Gaps</th>`
-    : `<th data-k="grade">Grade</th><th data-k="priority">Priority</th><th data-k="fit_score">Fit</th>
+  $('#leadTbl thead tr').innerHTML = `<th data-k="tw_grade">Grade</th><th data-k="tw_priority">Priority</th><th data-k="tw_score">Score</th>
        <th data-k="name">Name</th><th data-k="category">Category</th><th data-k="locality">Locality</th>
        <th data-k="phone">Phone</th><th data-k="email">Email</th><th>Site</th><th data-k="rating">Rating</th>
-       <th data-k="review_count">Reviews</th><th>Why</th>`;
+       <th data-k="review_count">Reviews</th><th>Gaps</th>`;
   // clicking a column sorts the ALREADY-loaded set (disables lazy append to keep order stable)
   $$('#leadTbl th[data-k]').forEach(th=>th.onclick=()=>{
     const k=th.dataset.k; if(leadSort===k)leadDir*=-1; else{leadSort=k;leadDir=(k==='name'||k==='category'||k==='locality')?1:-1;}
@@ -525,12 +497,12 @@ function renderLeadHead(){
 }
 async function loadLeads(reset=true){
   if(leadLoading) return;
-  const cols = PRODUCT==='timewheel'?TW_COLS:LEAD_COLS;
+  const cols = LEAD_COLS;
   if(reset){ leadOffset=0; leadTotal=0; LEADROWS=[]; LEADCACHE={}; leadClientSort=false; $('#leadRows').innerHTML=skRows(10,cols); }
   else if(leadOffset>=leadTotal) return;
   leadLoading=true;
   const p=leadQuery(); p.set('limit',PAGE); p.set('offset',leadOffset);
-  const j=await api('/api/gmaps/'+(PRODUCT==='timewheel'?'tw-leads':'leads')+'?'+p);
+  const j=await api('/api/gmaps/tw-leads?'+p);
   leadTotal=j.total; const rows=j.rows||[]; leadOffset+=rows.length;
   rows.forEach(r=>{ LEADCACHE[r.key]=r; LEADROWS.push(r); });
   if(reset){
@@ -547,53 +519,34 @@ new IntersectionObserver((entries)=>{
   if(entries[0].isIntersecting && !$('#v-leads').classList.contains('hidden') && !leadClientSort) loadLeads(false);
 },{ root:$('main'), rootMargin:'0px 0px 500px 0px' }).observe($('#leadSentinel'));
 ['#q','#fGrade','#fPrio','#fOut','#fGap','#fWebKind','#fWebGroup','#fJob'].forEach(s=>$(s).addEventListener('input',leadFilters));
-$('#fProduct').addEventListener('change',()=>{
-  PRODUCT=$('#fProduct').value; const isTw=PRODUCT==='timewheel';
-  $('#fGap').classList.toggle('hidden',!isTw);
-  $('#fWebKind').classList.toggle('hidden',!isTw);
-  $('#fWebGroup').classList.toggle('hidden',!isTw);
-  $('#fOut').classList.toggle('hidden',isTw);
-  $('#regradeTwBtn').classList.toggle('hidden',!isTw);
-  leadSort=isTw?'tw_score':'fit_score'; leadDir=-1;
-  renderLeadHead(); loadLeads(true);
-});
 renderLeadHead();
 
 // ---------- lead drawer ----------
 function openLead(key){
   const r=LEADCACHE[key]; if(!r) return;
-  let d={}; try{ d=JSON.parse(r.grade_json||'{}'); }catch{}
-  const bd=d.breakdown||{};
-  const bdMax={appointment_fit:30,automation_opportunity:20,business_activity:15,customer_volume:15,online_presence:10,contactability:10};
-  const bdRows=Object.entries(bd).map(([k,v])=>`<div class="bd-row"><span class="dim">${k.replace(/_/g,' ')}</span><div class="bar"><i style="width:${Math.round(100*v/(bdMax[k]||30))}%"></i></div><b>${v}</b></div>`).join('');
-  const reasons=(d.reasons||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('');
-  const concerns=(d.concerns||[]).map(x=>`<span class="tag warn">${esc(x)}</span>`).join('');
+  const gaps=gapLabels(r).map(x=>`<span class="tag warn">${esc(x)}</span>`).join('');
   const kv=(k,v)=>v?`<div class="kv"><span class="k">${k}</span><span>${v}</span></div>`:'';
   $('#drawer').innerHTML = `<div class="drawer-h">
       <span class="close-x" onclick="closeDrawer()">✕</span>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">${gradeBadge(r.grade)}${prioBadge(r.priority)}<span class="st">${esc(r.marketing_eligible||'')}</span></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">${gradeBadge(r.tw_grade)}${prioBadge(r.tw_priority)}</div>
       <div style="font-size:18px;font-weight:700">${esc(r.name)}</div>
       <div class="dim">${esc(r.category)} · ${esc(r.locality||r.address||'')}</div>
     </div>
     <div class="drawer-b">
-      <div>
-        <div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Fit ${r.fit_score}/100 · ${esc(d.normalized_category||'')} · ${esc(d.appt_tier||'')}</div>
-        <div class="bd">${bdRows}</div>
-      </div>
-      ${reasons?`<div><div class="dim" style="margin-bottom:4px">Why</div>${reasons}</div>`:''}
-      ${concerns?`<div><div class="dim" style="margin-bottom:4px">Concerns</div>${concerns}</div>`:''}
+      <div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em">Digital gap ${r.tw_score||0}/100</div>
+      ${gaps?`<div><div class="dim" style="margin-bottom:4px">What's missing</div>${gaps}</div>`:''}
+      ${r.tw_pitch?`<div><div class="dim" style="margin-bottom:4px">Pitch</div>${esc(r.tw_pitch)}</div>`:''}
       <div>
         ${kv('Phone',copyable(r.phone))}${kv('Email',copyable(r.email))}
-        ${kv('Website',link(r.website,r.website))}${kv('Booking',r.booking_link?link(r.booking_link,d.booking_platform||'link'):(d.booking||''))}
+        ${kv('Website',link(r.website,r.website))}${kv('Booking',r.booking_link?link(r.booking_link,'link'):'')}
         ${kv('WhatsApp',link(r.whatsapp,'wa'))}${kv('Rating',r.rating?`${r.rating}★ (${r.review_count||0} reviews)`:'')}
-        ${kv('Signal score',r.score)}${kv('Opportunity',r.opportunity)}
-        ${kv('Data quality',d.data_quality!=null?d.data_quality+'/100':'')}${kv('Maps',link(r.maps_url,'open in Maps'))}
+        ${kv('Signal score',r.score)}${kv('Maps',link(r.maps_url,'open in Maps'))}
       </div>
       <div style="border-top:1px solid var(--line);padding-top:14px">
         <div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Outreach</div>
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
           <select id="dwStatus" style="flex:1">${OUTREACH.map(s=>`<option value="${s}" ${r.outreach_status===s?'selected':''}>${s}</option>`).join('')}</select>
-          <button class="ghost" onclick="copyPitch('${esc(r.key).replace(/'/g,"\\'")}')">Copy pitch</button>
+          ${r.tw_pitch?`<button class="ghost" onclick="copyPitch('${esc(r.key).replace(/'/g,"\\'")}')">Copy pitch</button>`:''}
         </div>
         <textarea id="dwNotes" placeholder="notes…" style="width:100%;min-height:64px;font:inherit">${esc(r.notes||'')}</textarea>
         <button onclick="saveOutreach('${esc(r.key).replace(/'/g,"\\'")}')" style="margin-top:8px;width:100%">Save outreach</button>
@@ -700,11 +653,9 @@ es.onmessage=ev=>{ let m; try{m=JSON.parse(ev.data);}catch{return;}
 function setLive(on){ $('#liveDot').classList.toggle('on',on); $('#liveTxt').textContent=on?'scraping…':'idle'; }
 
 // ---------- topbar actions ----------
-$('#exportBtn').onclick=()=>{ const p=leadQuery(); const ep=PRODUCT==='timewheel'?'/api/gmaps/tw-export.csv':'/api/gmaps/export.csv'; location.href=ep+(p.toString()?'?'+p:''); };
-$('#regradeBtn').onclick=async()=>{ if(!confirm('Re-grade all stored leads?'))return; $('#regradeBtn').disabled=true; $('#regradeBtn').textContent='Grading…';
-  const j=await (await fetch('/api/gmaps/grade-all',{method:'POST'})).json(); toast(`graded ${j.graded}`); $('#regradeBtn').disabled=false; $('#regradeBtn').textContent='Re-grade all'; loadDash(); };
-$('#regradeTwBtn').onclick=async()=>{ if(!confirm('Regrade all leads for Timewheel?'))return; $('#regradeTwBtn').disabled=true; $('#regradeTwBtn').textContent='Grading…';
-  const j=await (await fetch('/api/gmaps/tw-regrade-all',{method:'POST'})).json(); toast(`audited ${j.audited}, graded ${j.graded}, deep ${j.deep}`); $('#regradeTwBtn').disabled=false; $('#regradeTwBtn').textContent='Regrade Timewheel'; loadLeads(true); };
+$('#exportBtn').onclick=()=>{ const p=leadQuery(); const ep='/api/gmaps/tw-export.csv'; location.href=ep+(p.toString()?'?'+p:''); };
+$('#regradeBtn').onclick=async()=>{ if(!confirm('Re-grade all stored leads? This also re-checks websites and can take a while.'))return; $('#regradeBtn').disabled=true; $('#regradeBtn').textContent='Grading…';
+  const j=await (await fetch('/api/gmaps/tw-regrade-all',{method:'POST'})).json(); toast(`checked ${j.audited}, graded ${j.graded}`); $('#regradeBtn').disabled=false; $('#regradeBtn').textContent='Re-grade all'; route(); };
 
 // ---------- backlinks (Semrush) ----------
 let BL=[]; const blByKey=new Map(); let blSort='score',blDir=-1;

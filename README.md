@@ -1,6 +1,6 @@
 <div align="center">
 
-# ◆ Leadforge
+# ◆ Leader-One
 
 **Find local businesses on Google Maps, see which ones need your help, and build a contact list.**
 
@@ -12,7 +12,7 @@ Runs on your own PC · No API key needed · Your leads stay on your computer
 
 [Install](#-install-once) · [Start](#-start-the-app) · [First list](#-make-your-first-lead-list) · [Problems?](#-something-not-working) · [Technical reference](docs/REFERENCE.md)
 
-![Leadforge dashboard](docs/images/dashboard.png)
+![Leader-One dashboard](docs/images/dashboard.png)
 
 <sub>Screenshots use made-up businesses.</sub>
 
@@ -67,11 +67,11 @@ The first must show `v22.13` or higher. If either says "not recognized" or "not 
 **With Git:**
 
 ```bash
-git clone https://github.com/sndatarkar/lead-enricher-1.git
+git clone https://github.com/sndatarkar/Leader-One.git
 ```
 
 ```bash
-cd lead-enricher-1
+cd Leader-One
 ```
 
 ### 5. Download the Google Maps scraper
@@ -95,7 +95,7 @@ This is a large download, but you only do it once.
 node server.mjs
 ```
 
-3. When you see `Lead Enricher → http://localhost:5178`, open **<http://localhost:5178>** in your browser.
+3. When you see `Leader-One → http://localhost:5178`, open **<http://localhost:5178>** in your browser.
 
 > [!IMPORTANT]
 > Keep the terminal window open while you use the app. To stop the app, click that window and press `Ctrl` + `C`.
@@ -157,15 +157,12 @@ Start small, so you can see it work before running a big search.
 |---|---|
 | **P1** | Contact first |
 | **P2** | Good lead, contact next |
-| **P3** | Weak or uncertain, check by hand |
-| **EXCLUDE** | Not worth contacting |
-| **A+ to D, X** | Overall fit, best to worst. **X** is a poor match |
+| **P3** | Weak match, or no way to reach them |
+| **A to D** | How much help the business seems to need, and how able it is to pay. **A** is best |
+| **Gaps** | What is missing, such as no website or weak search setup |
 | **UNKNOWN** | The app could not check, which is *not* the same as "no" |
 
-The first dropdown on the Leads screen changes the scoring:
-
-- **appointment booking**: suits appointment booking software
-- **Timewheel**: finds businesses with a weak or missing website, search or social presence
+The score looks for established businesses with a weak or missing website, search or social presence. Use the filters above the table to narrow the list, for example to businesses with no website.
 
 Use the status and notes on each business to track who you contacted, who replied, and who said no.
 

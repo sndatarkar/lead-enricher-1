@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Grade Nagpur local businesses as Timewheel (web/SEO/AEO/GEO/social agency) prospects by scoring their digital gap, running in parallel to the existing appointment booking track over the same `gmaps_leads` rows.
+**Goal:** Grade Nagpur local businesses as Timewheel (web/SEO/AEO/GEO/social agency) prospects by scoring their digital gap, running in parallel to the existing appointment-fit track over the same `gmaps_leads` rows.
 
-**Architecture:** Reuse the scrape → dedup → enrich → export → dashboard scaffolding unchanged. Add a site+GEO/AEO audit, a digital-gap grader, a deterministic pitch composer (with a AI-API email seam), a re-grade CLI, and parallel `tw_*`/`audit_*`/`geo_*` columns. appointment booking's `gmaps/grade.mjs` and its columns are untouched.
+**Architecture:** Reuse the scrape → dedup → enrich → export → dashboard scaffolding unchanged. Add a site+GEO/AEO audit, a digital-gap grader, a deterministic pitch composer (with a AI email seam), a re-grade CLI, and parallel `tw_*`/`audit_*`/`geo_*` columns. the booking product's `gmaps/grade.mjs` and its columns are untouched.
 
 **Tech Stack:** Node.js ≥22.5, ESM, `better-sqlite3` (via existing `gmaps/db.mjs`), built-in `node:test`, no new dependencies.
 
@@ -15,7 +15,7 @@
 - Node ≥22.5, ESM (`"type":"module"`). No new npm dependencies.
 - Flags are `YES | NO | UNKNOWN`. Never assert a gap without evidence: audit not run / fetch failed => the flag is `null`/`UNKNOWN` and earns **no** score and produces **no** pitch claim.
 - All new logic modules are pure and dependency-injected (fetchers passed in) so tests need no network or Docker.
-- Additive DB migrations only (guarded `ALTER`), matching `gmaps/db.mjs`'s existing pattern. Never touch the `sources` table or appointment booking grade columns.
+- Additive DB migrations only (guarded `ALTER`), matching `gmaps/db.mjs`'s existing pattern. Never touch the `sources` table or appointment-fit grade columns.
 - Tests run via `npm test` (`node --test && node test-signals.mjs`). Test files live in `test/` named `*.test.mjs`.
 - Commit after every task with a `feat:`/`test:` message.
 
@@ -327,7 +327,7 @@ Expected: FAIL — cannot find module `../gmaps/audit.mjs`.
 // Every signal is boolean when observed, null when not. Never assert a gap without
 // evidence: fetch failure => dead=true, everything else null, status 'error'.
 
-const AI_BOTS = ['GPTBot', 'ClaudeBot', 'Claude-Web', 'PerplexityBot', 'Google-Extended', 'CCBot', 'anthropic-ai'];
+const AI_BOTS = ['GPTBot', 'PerplexityBot', 'Google-Extended', 'CCBot']; // shortened, see gmaps/audit.mjs
 const THIN_CHARS = 600;
 
 const stripText = (html) => String(html || '')
@@ -443,9 +443,9 @@ git commit -m "feat: add site + GEO/AEO audit (gmaps/audit.mjs)"
 
 ---
 
-### Task 4: Pitch composer + AI-API email seam (`gmaps/pitch.mjs`)
+### Task 4: Pitch composer + AI email seam (`gmaps/pitch.mjs`)
 
-`composePitch` is a pure, deterministic one-liner built from the ranked gap list — used by the grader. `draftEmail` is the async AI-API seam: returns a stub unless a key is present.
+`composePitch` is a pure, deterministic one-liner built from the ranked gap list — used by the grader. `draftEmail` is the async AI seam: returns a stub unless a key is present.
 
 **Files:**
 - Create: `gmaps/pitch.mjs`
@@ -493,7 +493,7 @@ Expected: FAIL — cannot find module `../gmaps/pitch.mjs`.
 
 ```javascript
 // gmaps/pitch.mjs — deterministic pitch one-liner (composePitch, used by the grader)
-// + a AI-API email seam (draftEmail). No network in composePitch. draftEmail
+// + a AI email seam (draftEmail). No network in composePitch. draftEmail
 // returns a stub until AI_API_KEY is wired.
 
 const GAP_PHRASES = {
@@ -533,8 +533,8 @@ export async function draftEmail(lead, { apiKey } = {}) {
     `Hi ${lead.name} team,\n\n${lead.tw_pitch || ''}\n\n` +
     `We help local businesses fix exactly this. Worth a 10-minute call?\n\n— Timewheel Internet`;
   if (!key) return { status: 'stub', body: stub };
-  // ponytail: seam only. Wire the AI API call here when the key lands:
-  // POST the AI provider with model 'AI_MODEL',
+  // ponytail: seam only. Wire the AI provider's API call here when the key lands:
+  // POST to the AI provider,
   // a prompt built from lead + audit_json + geo_json; return { status:'ok', body }.
   return { status: 'stub', body: stub };
 }
@@ -549,7 +549,7 @@ Expected: PASS.
 
 ```bash
 git add gmaps/pitch.mjs test/gmaps-pitch.test.mjs
-git commit -m "feat: add pitch composer + AI-API email seam (gmaps/pitch.mjs)"
+git commit -m "feat: add pitch composer + AI email seam (gmaps/pitch.mjs)"
 ```
 
 ---
@@ -640,7 +640,7 @@ Expected: FAIL — cannot find module.
 
 ```javascript
 // gmaps/grade-timewheel.mjs — digital-gap opportunity grader for Timewheel.
-// Parallel to gmaps/grade.mjs (appointment booking). Pure. High business_value + big
+// Parallel to gmaps/grade.mjs (appointment-fit). Pure. High business_value + big
 // gaps + reachable => A/P1. Gaps flagged only from evidence (true), never from
 // null/UNKNOWN. Weights in timewheel-scoring.json.
 import fs from 'node:fs';
@@ -809,9 +809,9 @@ Expected: FAIL — cannot find module.
 // heuristic). brandMentions: entity/citation strength off-site — a gated seam
 // (needs a search API key) that returns 'skipped' until wired.
 //
-// NOTE: The richer AI geo-* skills (geo-citability, geo-brand-mentions) remain
+// NOTE: The richer geo-* skills (geo-citability, geo-brand-mentions) remain
 // a MANUAL deep-dive for building the final per-lead pitch deck; they run in a
-// AI session, not in this autonomous pipeline.
+// manual session, not in this autonomous pipeline.
 
 const stripText = (html) => String(html || '')
   .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -994,7 +994,7 @@ git commit -m "feat: add Timewheel regrade CLI (audit + grade + deep GEO over ex
 
 ### Task 8: Wire audit + tw-grade into the runner (`gmaps/runner.mjs`)
 
-Fresh scrapes should populate `tw_*` too, not just appointment booking grades. Add audit + Timewheel grade to the per-lead loop, alongside the existing enrich/score/grade.
+Fresh scrapes should populate `tw_*` too, not just appointment-fit grades. Add audit + Timewheel grade to the per-lead loop, alongside the existing enrich/score/grade.
 
 **Files:**
 - Modify: `gmaps/runner.mjs:60-73` (per-lead enrich/score/grade loop)
@@ -1255,7 +1255,7 @@ After the existing `/api/gmaps/leads` handler (~server.mjs:539), add:
 
 - [ ] **Step 4: Add a product toggle to the admin UI**
 
-Locate the gmaps dashboard markup in `server.mjs` (the admin HTML template string served for the gmaps view — search for `/api/gmaps/leads` in the client JS). Add a product selector that, when set to "Timewheel", points the table fetch at `/api/gmaps/tw-leads`, shows columns `tw_grade | tw_priority | tw_score | name | phone | tw_pitch | gaps`, adds a gap-type filter dropdown (`no_website, ai_crawlers_blocked, no_schema, not_mobile, weak_seo, no_social`), and a "Regrade Timewheel" button POSTing `/api/gmaps/tw-regrade-all`. Reuse the existing table render + filter wiring; only swap the endpoint, columns, and filter params. Keep the default product "appointment booking" so the existing view is unchanged.
+Locate the gmaps dashboard markup in `server.mjs` (the admin HTML template string served for the gmaps view — search for `/api/gmaps/leads` in the client JS). Add a product selector that, when set to "Timewheel", points the table fetch at `/api/gmaps/tw-leads`, shows columns `tw_grade | tw_priority | tw_score | name | phone | tw_pitch | gaps`, adds a gap-type filter dropdown (`no_website, ai_crawlers_blocked, no_schema, not_mobile, weak_seo, no_social`), and a "Regrade Timewheel" button POSTing `/api/gmaps/tw-regrade-all`. Reuse the existing table render + filter wiring; only swap the endpoint, columns, and filter params. Keep the default product "appointment-fit" so the existing view is unchanged.
 
 (Implementation detail: mirror the existing leads-fetch function, parameterized by `product`. This is UI plumbing over the routes added above; no new data logic.)
 
@@ -1349,7 +1349,7 @@ git commit -m "feat: add Nagpur Timewheel verticals config + docs"
 - Regrade CLI (results today) → Task 7. ✓
 - New Nagpur verticals → Task 11. ✓
 - Export + dashboard + pitch-email seam → Tasks 9, 10, 4. ✓
-- Parallel columns, appointment booking untouched → Task 2 (additive), grade.mjs never modified. ✓
+- Parallel columns, appointment-fit untouched → Task 2 (additive), grade.mjs never modified. ✓
 - Home→cloud sync carries tw fields → Task 2 Step 5. ✓
 
 **Placeholder scan:** No TBD/TODO left; the only deferred items (PSI call, live `draftEmail`, live `brandMentions`) are explicit seams the spec designates as later work, each with a documented wire-up point.
