@@ -1,4 +1,4 @@
-# Watchdog: keep the Lead Enricher server alive and auto-resume running jobs after a crash.
+# Watchdog: keep the Leader-One server alive and auto-resume running jobs after a crash.
 # Stop it by creating a file named  watchdog.stop  in this folder (or closing the window).
 # ponytail: 30s poll + "resume up to 2 newest jobs still marked running" — fine for a single-box dev tool.
 
