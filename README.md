@@ -204,7 +204,7 @@ git pull
 > [!NOTE]
 > These features are **planned, not built yet**.
 
-- [ ] Individual logins for the owner and the intern
+- [ ] Individual logins for the owner and the GTM Engineer
 - [ ] AI explains what each business is missing and which service fits
 - [ ] Drafted emails that a person approves before sending
 - [ ] Replies, opt-outs and follow-ups in one screen
@@ -212,7 +212,7 @@ git pull
 
 **Working on the project?** Start with the [task overview](../../issues/3), which explains every task and who does it.
 
-Read the [design](docs/superpowers/specs/2026-12-22-intern-outreach-workspace-design.md) and the [build plan](docs/superpowers/plans/2026-12-22-intern-outreach-workspace.md).
+Read the [design](docs/superpowers/specs/2026-12-22-outreach-workspace-design.md) and the [build plan](docs/superpowers/plans/2026-12-22-outreach-workspace.md).
 
 > [!WARNING]
 > The repo still contains an older command-line email sender (`run-outreach.cmd`). It sends without approval and does not notice "STOP" replies. **Don't use it.** The new version removes it.

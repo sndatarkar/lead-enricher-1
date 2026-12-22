@@ -1,4 +1,4 @@
-# Intern outreach workspace: design
+# Outreach workspace: design
 
 **Date:** 2026-12-22
 **Status:** Approved by the owner on 2026-12-22
@@ -12,20 +12,20 @@ The owner will pitch **Rajmudra Media** (rajmudramedia.com) and its services to
 local businesses, and sometimes other products of theirs. The app finds and
 scores leads well, but contacting them needs a developer.
 
-We want a GTM engineering intern to run daily outreach alone: open one screen,
+We want a GTM Engineer to run daily outreach alone: open one screen,
 see what each business is missing and which service fits, approve a drafted
 email, and handle replies. Our reading of the why, not yet confirmed by the
 owner: more sales conversations without the owner working each lead.
 
 ## Decided by the owner
 
-1. Improve the existing enricher's UI so the intern can use it.
+1. Improve the existing enricher's UI so the GTM Engineer can use it.
 2. Send through SMTP on the owner's Google Workspace.
 3. Use an AI API to judge what a lead is missing, its customer feedback,
    and which product or service fits.
-4. **The intern approves emails.** Automatic sending is not in this version.
-5. **Everything runs on the owner's PC.** No hosted server. The intern works on that PC.
-6. **The intern answers replies inside the app**, without mailbox access.
+4. **The GTM Engineer approves emails.** Automatic sending is not in this version.
+5. **Everything runs on the owner's PC.** No hosted server. The GTM Engineer works on that PC.
+6. **The GTM Engineer answers replies inside the app**, without mailbox access.
 7. **Rajmudra Media is the brand.** Emails come from `namaskar@rajmudramedia.com` and pitch
    Rajmudra Media's services, and sometimes other products.
 
@@ -52,7 +52,7 @@ not open the website from the design session, so nothing here assumes what they 
 
 - A business gets two first emails, or one after asking us to stop.
 - An email states something untrue, or embarrasses a business with its bad reviews.
-- The intern can see the mailbox password or the AI key.
+- The GTM Engineer can see the mailbox password or the AI key.
 - Sending carries on while we cannot see replies.
 
 ## Constraints and facts about today's app
@@ -76,7 +76,7 @@ not open the website from the design session, so nothing here assumes what they 
 | | Trade-off |
 |---|---|
 | A. Paid Render server | Works anywhere, always on; monthly fee. Recommended by the author |
-| **B. Owner's PC only (picked by the owner)** | No hosting fee, one copy of the data; stops when the PC sleeps, and the intern must be at the PC |
+| **B. Owner's PC only (picked by the owner)** | No hosting fee, one copy of the data; stops when the PC sleeps, and the GTM Engineer must be at the PC |
 | C. Online screen, PC sends | Closest to today; two copies of the data can disagree about who may be emailed |
 
 Within B, we extend the current app instead of rebuilding it: the scraping,
@@ -86,28 +86,28 @@ scoring and tests are worth keeping. **(call)**
 
 ### 1. Access
 
-- Two roles. **Owner:** everything. **Intern:** Today, Replies, Call list, Leads,
-  Scrape and Results. The intern can pause sending but not resume it, and cannot
+- Two roles. **Owner:** everything. **GTM Engineer:** Today, Replies, Call list, Leads,
+  Scrape and Results. The GTM Engineer can pause sending but not resume it, and cannot
   see Settings, users, limits or bulk export. The server enforces this, not just the UI.
 - Individual accounts with salted, slow-hashed passwords, plus sign-in rate limiting.
   Every approval, edit, skip and status change records who did it and when.
 - The app answers only on the PC itself (`localhost`), and login is always required.
-- **The intern gets a separate, non-administrator Windows account.** App logins alone
+- **The GTM Engineer gets a separate, non-administrator Windows account.** App logins alone
   cannot protect files on a shared PC. The app runs under the owner's account, and its
   folder, including `.env`, `leads.db` and backups, is locked to that account. Setup
   includes a script that applies these permissions and checks them.
-- The owner stays signed in while the intern uses "Switch user", because Docker Desktop
+- The owner stays signed in while the GTM Engineer uses "Switch user", because Docker Desktop
   and the app run in the owner's session. The builder must prove this on the real PC in
-  step 1; the intern opens the app in a browser from their own account.
+  step 1; the GTM Engineer opens the app in a browser from their own account.
 - First run asks for the owner account, using a one-time code shown in the app's own
-  window, so the intern cannot claim it first.
+  window, so the GTM Engineer cannot claim it first.
 - Secrets (`SMTP_USER`, `SMTP_PASS`, `AI_API_KEY`) live in a `.env` file on
   the PC, ignored by git. The UI only shows "connected" or "not connected", with a
   Test button for the owner. Secrets never reach logs or the browser.
 
-### 2. The intern's screens
+### 2. The GTM Engineer's screens
 
-Today is the landing page for the intern.
+Today is the landing page for the GTM Engineer.
 
 ```
 TODAY   To review 18 | Replies 3 | Sent 12/20            [Pause sending]
@@ -132,7 +132,7 @@ TODAY   To review 18 | Replies 3 | Sent 12/20            [Pause sending]
   automatic reply), the whole thread, status buttons and a reply box. "Suggest a reply"
   drafts an answer from the thread, the fact list and the product sheet. Replies are
   sent by the same worker straight away, outside the cold-email limit and hours, but
-  never to a do-not-contact address. A "Pass to owner" button flags questions the intern
+  never to a do-not-contact address. A "Pass to owner" button flags questions the GTM Engineer
   cannot answer, such as custom pricing, and **emails the owner at once** with the
   business name, phone and what they wrote.
 - **Call list:** good leads with no email, with phone, an AI-written WhatsApp message
@@ -170,7 +170,7 @@ Rules:
   for the first email and 60 for follow-ups. One automatic retry, then the lead is
   marked "needs a manual email".
 - Text a person writes or edits gets the same number, price and link check, but it
-  **warns** instead of blocking: the intern sees what could not be verified and must
+  **warns** instead of blocking: the GTM Engineer sees what could not be verified and must
   tick "I checked this", which is recorded. **(call)**
 - Emails never quote or mention complaints. Complaints only guide the angle. **(call)**
 - Reviewer names are removed before storing reviews.
@@ -190,9 +190,9 @@ email, so requiring them would leave the queue nearly empty. The AI may answer t
 service fits, and then nothing is drafted. The app keeps about two days of drafts
 ready, not the whole database. **(call)**
 
-**WhatsApp messages:** for P1 and P2 leads without a usable email, the intern can click
+**WhatsApp messages:** for P1 and P2 leads without a usable email, the GTM Engineer can click
 "Write WhatsApp message". The AI drafts under 60 words by the same rules as an email.
-The app opens WhatsApp with the text filled in, and **the intern sends it by hand**.
+The app opens WhatsApp with the text filled in, and **the GTM Engineer sends it by hand**.
 Only Indian mobile numbers, one first message per number, with an opt-out line, and
 never to a do-not-contact number.
 
@@ -226,7 +226,7 @@ on leads we already have. Leads without reviews still work, and the screen says
   when real sending is switched on, and moves up by days on which mail was actually
   sent, not calendar days, since the PC may be off for long stretches. **(call)**
 - Plain text, with sender identity, postal address and opt-out line added by code,
-  so neither the AI nor the intern can remove them.
+  so neither the AI nor the GTM Engineer can remove them.
 - Checked again at the moment of sending, not only at approval: not paused, under
   the limit, not do-not-contact, status still allows it, no reply received, and no
   earlier first email to that address under any lead.
@@ -305,22 +305,22 @@ Each step is usable and tested before the next.
    folder lock, secrets, remove old sender.
 2. **Safe sending:** queue, limits, test mode, reply reading and sending, bounces, do-not-contact.
 3. **Reviews and AI:** confirm and store reviews, catalogue, analysis, checks, cost cap.
-4. **Intern screens:** Today, Replies, Call list, plain wording for Leads and Scrape.
+4. **GTM Engineer screens:** Today, Replies, Call list, plain wording for Leads and Scrape.
 5. **Follow-ups and results.**
 6. **Pilot:** test mode with 20 real leads, reviewed by the owner; then real sending at 20 a day.
 
-Automatic sending is a later, separate decision based on how often the intern
+Automatic sending is a later, separate decision based on how often the GTM Engineer
 approves drafts unedited, which this version records.
 
 ## Done when
 
-- The intern, without help, completes a day: approve, edit, skip, handle a reply, use the call list.
+- The GTM Engineer, without help, completes a day: approve, edit, skip, handle a reply, use the call list.
 - Automated tests, with fake mail and AI, prove: no send without approval; no
   second first email; opt-out, reply, bounce or "lost" before the send blocks it;
   a crash during sending does not double-send; a stale inbox check stops sending;
-  the limit holds across services and follow-ups; an intern gets refused on every
+  the limit holds across services and follow-ups; a GTM Engineer gets refused on every
   owner-only route; a made-up number or fact id is rejected.
-- From the intern's Windows account, the app opens in a browser but `.env` and `leads.db` cannot be read.
+- From the GTM Engineer's Windows account, the app opens in a browser but `.env` and `leads.db` cannot be read.
 - All existing scraping, scoring and export tests still pass.
 - On 20 pilot leads, the owner finds no false statement in an approved email.
 

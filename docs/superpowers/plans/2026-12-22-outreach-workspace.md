@@ -1,14 +1,14 @@
-# Intern Outreach Workspace Implementation Plan
+# Outreach workspace Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Let an intern run Rajmudra Media outreach from one screen: the AI studies a lead and drafts an email, the intern approves it, the app sends it and handles replies.
+**Goal:** Let a GTM Engineer run Rajmudra Media outreach from one screen: the AI studies a lead and drafts an email, the GTM Engineer approves it, the app sends it and handles replies.
 
 **Architecture:** A new `outreach/` folder holds small modules with injected dependencies (database, clock, mail, AI), the pattern `gmaps/` already uses. `server.mjs` gains login and mounts `outreach/routes.mjs`; one in-process worker sends and polls. The UI stays plain HTML/JS, with new screens in `public/workspace.js`.
 
 **Tech Stack:** Node >= 22.9, `node:sqlite`, `node:test`, nodemailer ^10 (present), imapflow ^2.15, mailparser ^3.15, the AI provider's official SDK, zod ^4.6.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-intern-outreach-workspace-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-22-outreach-workspace-design.md`
 
 ## Global Constraints
 
@@ -81,7 +81,7 @@ Tests go in `test/outreach-<module>.test.mjs`. Shared fakes go in `test/helpers/
   - `initOutreach(db) -> O`, where `O.db` is the database, `O.getSetting(key, fallback)`, `O.setSetting(key, value)` (JSON), `O.log({ userId, action, leadKey, detail })`.
   - `backupNow(db, dir, now) -> path`; `backupIfDue(db, dir, now) -> path | null` (once per India date).
   - Tables: `users(id, username UNIQUE, name, pass_hash, role, active)`, `sessions(token_hash PK, user_id, expires_at)`, `settings(key PK, value_json)`, `offers(id, name, brand, what, who, problems, claims, price, price_public, link, cta, active, version)`, `analyses(id, lead_key, offer_id, second_offer_id, strength, reason, missing_json, praise_json, complaints_json, facts_json, offer_version, status, created_at)`, `messages(id, lead_key, analysis_id, offer_id, kind, to_email, subject, body, status, test, message_id, in_reply_to, due_at, approved_by, approved_at, sent_at, attempts, next_try_at, error, edited, rewrites, warnings_ack, skip_reason)`, `replies(id, lead_key, message_id UNIQUE, in_reply_to, from_email, subject, body, received_at, label, label_source, handled_at, for_owner)`, `dnc(id, email, phone, reason, added_by, ts)`, `next_steps(id, lead_key, type, note, due_at, user_id, done_at, created_by)`, `mail_domains(domain PK, result, checked_at)`, `erased(key_hash PK, ts)`, `activity(id, user_id, action, lead_key, detail_json, ts)`, `api_usage(id, purpose, model, input_tokens, output_tokens, cost_usd, ts)`.
-  - `messages.kind`: `first | followup1 | followup2 | reply | whatsapp`. The worker never sends `whatsapp`; status `sent` means the intern marked it sent. `next_steps.type`: `call | meeting | quote | other`. `messages.status`: `draft | manual | approved | sending | sent | unsure | failed | cancelled | skipped`.
+  - `messages.kind`: `first | followup1 | followup2 | reply | whatsapp`. The worker never sends `whatsapp`; status `sent` means the GTM Engineer marked it sent. `next_steps.type`: `call | meeting | quote | other`. `messages.status`: `draft | manual | approved | sending | sent | unsure | failed | cancelled | skipped`.
   - Unique index `one_first_per_address` on `messages(to_email)` where `kind='first' AND test=0 AND status IN ('sending','sent','unsure')`.
   - `test/helpers/outreach.mjs`: `makeWorld({ now }) -> { db, q, O, clock }`, `seedLead(world, overrides) -> key`.
 
@@ -106,8 +106,8 @@ test('backup runs once a day and keeps 7')                    // 9 days -> 7 fil
 **Interfaces:**
 - Consumes: `O` from Task 1.
 - Produces:
-  - `makeAuth(O, { now }) -> { needsSetup(), setupCode, createOwner(code, {username,name,password}), createUser(actor, {username,name,password,role}), login(username, password) -> { token, user } | { error }, userFor(cookieHeader) -> user | null, logout(token) }`. `role`: `owner | intern`.
-  - `canAccess(user, method, path) -> boolean`: an allow-list for interns; unknown paths are denied.
+  - `makeAuth(O, { now }) -> { needsSetup(), setupCode, createOwner(code, {username,name,password}), createUser(actor, {username,name,password,role}), login(username, password) -> { token, user } | { error }, userFor(cookieHeader) -> user | null, logout(token) }`. `role`: `owner | gtm_engineer`.
+  - `canAccess(user, method, path) -> boolean`: an allow-list for GTM Engineers; unknown paths are denied.
   - `loadSecrets(file) -> { smtpUser, smtpPass, aiKey, status() }`; `status()` returns booleans only.
   - `makeRoutes(deps) -> async (req, res, url, user) => boolean`, handling `/api/outreach/*`.
   - `createApp({ dbFile, deps }) -> http.Server` exported from `server.mjs`, so tests can start it on port 0.
@@ -121,9 +121,9 @@ test('five wrong passwords lock that username for 15 minutes') // clock +15m -> 
 test('disabled users lose their session at once')
 test('session cookie is HttpOnly and SameSite=Strict')
 test('every /api route returns 401 without login')
-test('intern gets 403 on owner routes')  // settings, users, offers PUT, resume sending, dnc DELETE,
+test('GTM Engineer gets 403 on owner routes')  // settings, users, offers PUT, resume sending, dnc DELETE,
                                          // gmaps export csv/json, tw-export, regrade-all, /admin/lists, backlink export/reset
-test('intern can read leads and start a scrape')
+test('GTM Engineer can read leads and start a scrape')
 test('POST from another Origin is refused')
 test('server listens on 127.0.0.1')
 test('settings status shows booleans, never secret values')
@@ -131,10 +131,10 @@ test('settings status shows booleans, never secret values')
 
 - [ ] **Step 2:** Run both test files. Expected: FAIL.
 - [ ] **Step 3:** Implement. Sessions last 30 days; store only a SHA-256 of the token. Remove `APP_PASSWORD`, `SYNC_TOKEN` and `/api/sync/leads`. Load `.env` with `process.loadEnvFile`. On start, resume jobs whose status is `running` through `startGmapsJob`. Print the setup code to the console only.
-- [ ] **Step 4:** Write `windows/setup.ps1`: check Node >= 22.9 and Docker, run `npm install`, create `.env` from the example, remove inherited permissions on the app folder and grant only the current user, SYSTEM and Administrators (`icacls`), register `start.cmd` to run when the owner signs in, then print the resulting permissions. It warns if the intern's account is an administrator.
+- [ ] **Step 4:** Write `windows/setup.ps1`: check Node >= 22.9 and Docker, run `npm install`, create `.env` from the example, remove inherited permissions on the app folder and grant only the current user, SYSTEM and Administrators (`icacls`), register `start.cmd` to run when the owner signs in, then print the resulting permissions. It warns if the GTM Engineer's account is an administrator.
 - [ ] **Step 5:** Run `npm test`. Expected: pass.
 - [ ] **Step 6:** Commit: `require individual logins and lock the app to this PC`.
-- [ ] **Step 7 (owner, on the real PC):** Run `windows/setup.ps1`, create the intern's standard Windows account, choose Switch user, and confirm from that account that `http://localhost:5178` opens and `.env` and `leads.db` cannot be opened. **Stop and rethink section 1 of the spec if this fails.**
+- [ ] **Step 7 (owner, on the real PC):** Run `windows/setup.ps1`, create the GTM Engineer's standard Windows account, choose Switch user, and confirm from that account that `http://localhost:5178` opens and `.env` and `leads.db` cannot be opened. **Stop and rethink section 1 of the spec if this fails.**
 
 ### Task 3: Remove the old sender
 
@@ -298,7 +298,7 @@ test('only the owner can edit services')
   - `analyzeLead({ O, q, ai, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`.
   - `checkEmail({ subject, body, kind, facts, offer }) -> string[]` (empty means clean).
   - `rewrite({ ai, O, messageId, instruction })` (max 3), `suggestReply({ ai, O, replyId })`, `labelReply({ ai, reply })`.
-  - `draftWhatsApp({ O, q, ai, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`, only when the intern asks; one analysis plus one message under 60 words with an opt-out line added by code.
+  - `draftWhatsApp({ O, q, ai, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`, only when the GTM Engineer asks; one analysis plus one message under 60 words with an opt-out line added by code.
   - `pickLeads(O, q, limit) -> leads`, **no minimum priority**; `topUp({ ... })` keeps drafts at twice today's cap.
 - Request: `client.beta.messages.parse` with `betaZodOutputFormat(schema)` inside `output_config`, `effort: 'medium'`, `max_tokens: 16000`, `betas: ['server-side-fallback-2026-07-01']`, `fallbacks: 'default'`, and `cache_control` on the system prompt with the catalogue. Accept only `stop_reason === 'end_turn'` with a non-null `parsed_output`. Rely on the SDK's own retries.
 - Schema: `missing[{ what, fact_ids }]`, `praise[{ point, review_ids }]`, `complaints[{ point, review_ids }]`, `offer_id` (nullable), `second_offer_id` (nullable), `strength: strong|possible|weak`, `reason`, `emails: { first, followup1, followup2 }` each `{ subject, body }`.
@@ -352,7 +352,7 @@ test('an uncertain reply label becomes unsure')
 | `POST /api/outreach/leads/:key/interested` | needs `{ type, due, userId, note }`; saves the next step |
 | `POST /api/outreach/next-steps/:id/done` | closes it |
 
-- [ ] **Step 1: Write a failing browser test** (Playwright, seeded database, fake mail and AI) that signs in as the intern and checks:
+- [ ] **Step 1: Write a failing browser test** (Playwright, seeded database, fake mail and AI) that signs in as the GTM Engineer and checks:
 
 ```
 - lands on Today, laid out as in the spec's sketch
@@ -366,7 +366,7 @@ test('an uncertain reply label becomes unsure')
 - with Gmail disconnected: "Sending is paused: Gmail isn't connected. Ask the owner."
 - A, E, S shortcuts work, but not while typing in a field
 - at 390px wide nothing scrolls sideways
-- no Settings link, and #settings shows nothing to the intern
+- no Settings link, and #settings shows nothing to the GTM Engineer
 ```
 
 - [ ] **Step 2:** FAIL. **Step 3:** Implement in the page's current visual style.
@@ -446,13 +446,13 @@ test('only the owner can erase')
 
 ## Phase 6: Pilot
 
-### Task 12: Intern guide and go-live
+### Task 12: GTM Engineer guide and go-live
 
-**Files:** Create `docs/intern-guide.md` (one page: start the day, approve well, replies, calls, what to do when blocked). Modify `README.md` (owner setup, backup copy, what stops when the PC sleeps).
+**Files:** Create `docs/gtm-engineer-guide.md` (one page: start the day, approve well, replies, calls, what to do when blocked). Modify `README.md` (owner setup, backup copy, what stops when the PC sleeps).
 
 - [ ] **Step 1:** Run `npm test` and the browser test. Expected: all pass.
 - [ ] **Step 2 (owner):** Get the outreach and data handling checked by a local adviser. Set both targets. Do the old-data import and scan. Turn off the Render site. Delete the old scheduled tasks.
-- [ ] **Step 3 (intern):** In test mode, complete a full day unaided using only the guide. Fix whatever confused them.
+- [ ] **Step 3 (GTM Engineer):** In test mode, complete a full day unaided using only the guide. Fix whatever confused them.
 - [ ] **Step 4 (owner):** Read all 20 test emails. Any false statement blocks going live.
 - [ ] **Step 5 (owner):** Go live at 20 a day. Review replies, bounces and opt-outs daily for the first week.
-- [ ] **Step 6:** Commit: `add intern guide and owner setup`.
+- [ ] **Step 6:** Commit: `add GTM Engineer guide and owner setup`.
