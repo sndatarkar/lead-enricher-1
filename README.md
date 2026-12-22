@@ -67,11 +67,11 @@ The first must show `v22.13` or higher. If either says "not recognized" or "not 
 **With Git:**
 
 ```bash
-git clone https://github.com/sndatarkar/Leader-One.git
+git clone https://github.com/sndatarkar/leader-1.git
 ```
 
 ```bash
-cd Leader-One
+cd leader-1
 ```
 
 ### 5. Download the Google Maps scraper
@@ -209,6 +209,8 @@ git pull
 - [ ] Drafted emails that a person approves before sending
 - [ ] Replies, opt-outs and follow-ups in one screen
 - [ ] A call list for businesses without an email address
+
+**Working on the project?** Start with the [task overview](../../issues/3), which explains every task and who does it.
 
 Read the [design](docs/superpowers/specs/2026-12-22-intern-outreach-workspace-design.md) and the [build plan](docs/superpowers/plans/2026-12-22-intern-outreach-workspace.md).
 
