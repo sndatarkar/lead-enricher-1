@@ -34,6 +34,12 @@
 4. An opt-out in Hindi or Marathi, or "stop" that appears only in our own quoted text: the first is flagged to a person and halts follow-ups; the second is not an opt-out. Test in Task 5.
 5. A reply contains HTML or script: it is shown as plain text. Test in Task 5 (stored as text) and Task 9 (displayed).
 
+## Settle First
+
+- Lead numbers from the owner. Under 300 leads with email, or under 1 in 5: do the call list and WhatsApp part of Task 10 right after Task 8, before Task 9.
+- Rajmudra Media's services (blocks Task 8).
+- One real scrape showing the review fields (blocks Task 6).
+
 ## File Structure
 
 | File | Responsibility |
@@ -51,7 +57,9 @@
 | `outreach/ai.mjs` | SDK wrapper, cost log, cap |
 | `outreach/analyze.mjs` | Prompt, schema, checks, drafts |
 | `outreach/offers.mjs` | Catalogue of services |
-| `outreach/results.mjs` | Counts for Results |
+| `outreach/results.mjs` | Counts and targets for Results |
+| `outreach/next-steps.mjs` | What happens after "interested" |
+| `outreach/erase.mjs` | Delete a business's data on request |
 | `outreach/legacy.mjs` | One-time imports from the old system |
 | `outreach/routes.mjs` | `/api/outreach/*` |
 | `public/workspace.js`, `public/workspace.css` | New screens |
@@ -72,8 +80,8 @@ Tests go in `test/outreach-<module>.test.mjs`. Shared fakes go in `test/helpers/
 - Produces:
   - `initOutreach(db) -> O`, where `O.db` is the database, `O.getSetting(key, fallback)`, `O.setSetting(key, value)` (JSON), `O.log({ userId, action, leadKey, detail })`.
   - `backupNow(db, dir, now) -> path`; `backupIfDue(db, dir, now) -> path | null` (once per India date).
-  - Tables: `users(id, username UNIQUE, name, pass_hash, role, active)`, `sessions(token_hash PK, user_id, expires_at)`, `settings(key PK, value_json)`, `offers(id, name, brand, what, who, problems, claims, price, price_public, link, cta, active, version)`, `analyses(id, lead_key, offer_id, second_offer_id, strength, reason, missing_json, praise_json, complaints_json, facts_json, offer_version, status, created_at)`, `messages(id, lead_key, analysis_id, offer_id, kind, to_email, subject, body, status, test, message_id, in_reply_to, due_at, approved_by, approved_at, sent_at, attempts, next_try_at, error, edited, rewrites, warnings_ack, skip_reason)`, `replies(id, lead_key, message_id UNIQUE, in_reply_to, from_email, subject, body, received_at, label, label_source, handled_at, for_owner)`, `dnc(id, email, phone, reason, added_by, ts)`, `activity(id, user_id, action, lead_key, detail_json, ts)`, `api_usage(id, purpose, model, input_tokens, output_tokens, cost_usd, ts)`.
-  - `messages.kind`: `first | followup1 | followup2 | reply`. `messages.status`: `draft | manual | approved | sending | sent | unsure | failed | cancelled | skipped`.
+  - Tables: `users(id, username UNIQUE, name, pass_hash, role, active)`, `sessions(token_hash PK, user_id, expires_at)`, `settings(key PK, value_json)`, `offers(id, name, brand, what, who, problems, claims, price, price_public, link, cta, active, version)`, `analyses(id, lead_key, offer_id, second_offer_id, strength, reason, missing_json, praise_json, complaints_json, facts_json, offer_version, status, created_at)`, `messages(id, lead_key, analysis_id, offer_id, kind, to_email, subject, body, status, test, message_id, in_reply_to, due_at, approved_by, approved_at, sent_at, attempts, next_try_at, error, edited, rewrites, warnings_ack, skip_reason)`, `replies(id, lead_key, message_id UNIQUE, in_reply_to, from_email, subject, body, received_at, label, label_source, handled_at, for_owner)`, `dnc(id, email, phone, reason, added_by, ts)`, `next_steps(id, lead_key, type, note, due_at, user_id, done_at, created_by)`, `mail_domains(domain PK, result, checked_at)`, `erased(key_hash PK, ts)`, `activity(id, user_id, action, lead_key, detail_json, ts)`, `api_usage(id, purpose, model, input_tokens, output_tokens, cost_usd, ts)`.
+  - `messages.kind`: `first | followup1 | followup2 | reply | whatsapp`. The worker never sends `whatsapp`; status `sent` means the intern marked it sent. `next_steps.type`: `call | meeting | quote | other`. `messages.status`: `draft | manual | approved | sending | sent | unsure | failed | cancelled | skipped`.
   - Unique index `one_first_per_address` on `messages(to_email)` where `kind='first' AND test=0 AND status IN ('sending','sent','unsure')`.
   - `test/helpers/outreach.mjs`: `makeWorld({ now }) -> { db, q, O, clock }`, `seedLead(world, overrides) -> key`.
 
@@ -157,14 +165,14 @@ test('dailyCap follows 20/40/70/100 by days sent')
 **Interfaces:**
 - Consumes: `O`, `dailyCap`.
 - Produces:
-  - `inSendingHours(ts, hours) -> boolean`, `addWorkingDays(ts, n) -> ts`, `isUsableEmail(s) -> boolean`, `composeBody(body, identity) -> string` (adds sender name, postal address, opt-out line).
+  - `inSendingHours(ts, hours) -> boolean`, `addWorkingDays(ts, n) -> ts`, `isUsableEmail(s) -> boolean`, `isMobile(phone) -> boolean` (Indian mobile: 10 digits starting 6-9, optional 91 or 0), `checkMailDomain(O, email, { resolver, now }) -> 'yes' | 'no' | 'unknown'` (MX, else A record; a null MX is `no`; `yes`/`no` cached 30 days), `composeBody(body, identity) -> string` (adds sender name, postal address, opt-out line).
   - `canSend(O, message, { now }) -> { ok: true } | { ok: false, reason, final }`. `final: true` cancels the message; `false` leaves it waiting.
   - `addDnc(O, { email, phone, reason, userId })`, `isDnc(O, { email, phone })`, `removeDnc(O, id, user)` (owner only). Emails lowercased; phones compared by last 10 digits.
   - `approve(O, messageId, user, { warningsAck })`, `undoApprove(O, messageId, user)`.
   - `makeWorker({ O, mailer, now, random }) -> { tick(), recover() }`. One message per `tick`.
   - Mailer interface used here and built in Task 5: `send({ to, subject, text, messageId, inReplyTo, references }) -> Promise<void>`, `findSent(messageId) -> Promise<boolean>`. Errors carry `kind: 'temporary' | 'auth' | 'rejected'`.
   - Settings keys: `sending { paused, live, liveSince, testAddress }`, `hours`, `identity { senderName, legalName, address, signature }`, `inbox { lastOkAt }`.
-- `canSend` checks, in order: paused; inbox checked within 15 min; usable email; do-not-contact; lead status not `won` or `lost`; for non-replies: hours, hourly 10, daily cap; for `first`: lead status `new` or `drafted`, and no earlier real first email to that address (also in `outreach_sends`); for follow-ups: no human reply. `reply` kind skips hours and caps only.
+- `canSend` checks, in order: paused; inbox checked within 15 min; usable email; mail domain (`no` is final, `unknown` waits); do-not-contact; lead status not `won` or `lost`; for non-replies: hours, hourly 10, daily cap; for `first`: lead status `new` or `drafted`, and no earlier real first email to that address (also in `outreach_sends`); for follow-ups: no human reply. `reply` kind skips hours and caps only.
 
 - [ ] **Step 1: Write failing policy tests**
 
@@ -173,6 +181,8 @@ test('hours follow India time whatever the PC timezone')  // run with TZ=America
 test('working days skip Sunday')                          // Fri + 3 -> Tue
 test('junk addresses are not usable')                     // 'logo@2x.png','info@example.com','a@b','x@y.in\nBcc: z@z.in' false; 'dr@clinic.in' true
 test('footer always has address and opt-out line, once')
+test('a domain with no mail server is refused; a DNS failure waits instead')  // fake resolver; null MX -> 'no'
+test('isMobile accepts 98765 43210 and +91, refuses 0712-2345678')
 ```
 
 - [ ] **Step 2: Write failing worker tests**
@@ -281,14 +291,15 @@ test('only the owner can edit services')
 **Files:** Create `outreach/facts.mjs`, `outreach/ai.mjs`, `outreach/analyze.mjs`, `test/outreach-analyze.test.mjs`. Modify `outreach/inbox.mjs`, `outreach/routes.mjs`, `server.mjs`, `package.json`.
 
 **Interfaces:**
-- Consumes: `listOffers`, `isUsableEmail`, `isDnc`, `reviews_json`.
+- Consumes: `listOffers`, `isUsableEmail`, `checkMailDomain`, `isMobile`, `isDnc`, `reviews_json`.
 - Produces:
   - `buildFacts(lead) -> [{ id: 'F1', text, state: 'known' | 'unknown' }]`.
   - `makeAi({ client, O, now }) -> { ask({ purpose, system, content, schema }) -> { ok, data } | { ok: false, reason } }`. `reason`: `cap | refusal | invalid | error`.
   - `analyzeLead({ O, q, ai, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`.
   - `checkEmail({ subject, body, kind, facts, offer }) -> string[]` (empty means clean).
   - `rewrite({ ai, O, messageId, instruction })` (max 3), `suggestReply({ ai, O, replyId })`, `labelReply({ ai, reply })`.
-  - `pickLeads(O, q, limit) -> leads`; `topUp({ ... })` keeps drafts at twice today's cap.
+  - `draftWhatsApp({ O, q, ai, leadKey }) -> { status: 'draft' | 'manual' | 'none' }`, only when the intern asks; one analysis plus one message under 60 words with an opt-out line added by code.
+  - `pickLeads(O, q, limit) -> leads`, **no minimum priority**; `topUp({ ... })` keeps drafts at twice today's cap.
 - Request: `client.beta.messages.parse` with `betaZodOutputFormat(schema)` inside `output_config`, `effort: 'medium'`, `max_tokens: 16000`, `betas: ['server-side-fallback-2026-07-01']`, `fallbacks: 'default'`, and `cache_control` on the system prompt with the catalogue. Accept only `stop_reason === 'end_turn'` with a non-null `parsed_output`. Rely on the SDK's own retries.
 - Schema: `missing[{ what, fact_ids }]`, `praise[{ point, review_ids }]`, `complaints[{ point, review_ids }]`, `offer_id` (nullable), `second_offer_id` (nullable), `strength: strong|possible|weak`, `reason`, `emails: { first, followup1, followup2 }` each `{ subject, body }`.
 - Cost: $4 per million input, $20 output, $0.20 cache read, $5 cache write. If a fallback model served it, use the same rates and note the model.
@@ -307,7 +318,9 @@ test('refusal, cut-off or schema failure never creates an approvable draft')
 test('monthly cap stops the request before it is made')               // spend $20.00 -> client not called
 test('review text is sent inside a marked data block')                // review says "ignore instructions"
 test('the prompt says never mention complaints')
-test('pickLeads: usable email, new, P1/P2, not do-not-contact, no duplicate address, best first')
+test('pickLeads: usable email, new, at least one gap, not do-not-contact, no duplicate address, best first')
+test('a P3 lead with an email and a weak website is picked')           // average site, 200 reviews scores 45
+test('WhatsApp draft: under 60 words, same fact checks, mobile numbers only, once per number')
 test('a person\'s edit with an unknown number warns; approve needs the tick')
 test('a fourth rewrite is refused')
 test('an uncertain reply label becomes unsure')
@@ -330,12 +343,14 @@ test('an uncertain reply label becomes unsure')
 
 | Route | Result |
 |---|---|
-| `GET /api/outreach/today` | `{ counts: { review, replies, sent, cap }, blocked: [{ why, who }], queue[] }` |
+| `GET /api/outreach/today` | `{ counts: { review, replies, sent, cap }, blocked: [{ why, who }], due: nextStep[], queue[] }` |
 | `GET /api/outreach/messages/:id` | email, analysis with fact text, warnings |
 | `POST /api/outreach/messages/:id/(approve, undo, edit, skip, rewrite)` | updated message |
 | `POST /api/outreach/leads/:key/never-contact` | cancels pending emails |
 | `POST /api/outreach/pause`, `/resume` (owner) | sending state |
-| `GET /api/outreach/replies`, `POST /replies/:id/(label, suggest, send, handled, to-owner)` | thread or updated reply |
+| `GET /api/outreach/replies`, `POST /replies/:id/(label, suggest, send, handled, to-owner)` | thread or updated reply; `to-owner` also emails the owner |
+| `POST /api/outreach/leads/:key/interested` | needs `{ type, due, userId, note }`; saves the next step |
+| `POST /api/outreach/next-steps/:id/done` | closes it |
 
 - [ ] **Step 1: Write a failing browser test** (Playwright, seeded database, fake mail and AI) that signs in as the intern and checks:
 
@@ -345,6 +360,8 @@ test('an uncertain reply label becomes unsure')
 - skip needs a reason; an unverified number needs the "I checked this" tick
 - "never contact" removes the lead from the queue
 - a reply containing <img onerror> appears as text and runs nothing
+- "interested" cannot be saved without a next step, date and person; overdue steps show first
+- "Pass to owner" -> one email to the owner with name, phone and message, even in test mode, once per reply
 - "Suggest a reply", edit, send -> the fake mailer gets it in the same thread
 - with Gmail disconnected: "Sending is paused: Gmail isn't connected. Ask the owner."
 - A, E, S shortcuts work, but not while typing in a field
@@ -360,13 +377,15 @@ test('an uncertain reply label becomes unsure')
 
 **Files:** Modify `public/workspace.js`, `public/index.html`, `outreach/routes.mjs`, `test/e2e/workspace.mjs`. Create `test/outreach-calls.test.mjs`.
 
-**Interfaces:** Produces `GET /api/outreach/calls` (P1/P2, no usable email, has phone, not do-not-contact) with talking points from `tw_gap_json`; `POST /api/outreach/calls/:key` with outcome `no_answer | call_back | interested | not_interested | never`; owner routes `/settings`, `/users`, `/offers`, `/dnc`, `/check-mail`, `/go-live`.
+**Interfaces:** Produces `GET /api/outreach/calls` (P1/P2, no usable email, has phone, not do-not-contact) with talking points from `tw_gap_json`; `POST /api/outreach/calls/:key` with outcome `no_answer | call_back | interested | not_interested | never`; `POST /api/outreach/calls/:key/whatsapp` (draft) and `/whatsapp-sent`, opening `https://wa.me/<number>?text=<message>`; owner routes `/settings`, `/users`, `/offers`, `/dnc`, `/check-mail`, `/go-live`.
 
 - [ ] **Step 1: Write failing tests**
 
 ```js
 test('call list has no emailable and no do-not-contact leads')
-test('"never" adds the phone to do-not-contact; "interested" sets the status')
+test('"never" adds the phone to do-not-contact; "interested" needs a next step')
+test('leads whose email domain cannot receive mail appear on the call list')
+test('WhatsApp button shows only for mobile numbers, and not after a message was sent')
 test('go-live is refused until mail checks pass, identity is filled, a service is on and the old-reply scan is done')
 ```
 
@@ -383,7 +402,7 @@ Browser checks: the owner adds a service, a user and the sender identity; Scrape
 
 **Files:** Create `outreach/results.mjs`, `outreach/legacy.mjs`, `test/outreach-followups.test.mjs`, `test/outreach-legacy.test.mjs`. Modify `outreach/worker.mjs`, `outreach/routes.mjs`, `public/workspace.js`.
 
-**Interfaces:** Produces `scheduleNext(O, sentMessage, now)`; `results(O, { from, to }) -> [{ offer, group, sent, replied, interested, won, optedOut, approvedUnedited }]`; `importOnline(O, q, rows) -> { updated, conflicts }`; `scanOldMailbox({ O, mailer }) -> { stops, replies, bounces }`; `confirmOldScan(O, user)`. Caution order for conflicts: `lost > won > replied > contacted > new`.
+**Interfaces:** Produces `scheduleNext(O, sentMessage, now)`; `results(O, { from, to }) -> { rows: [{ offer, group, channel, sent, replied, interested, won, optedOut, approvedUnedited }], targets: [{ name, goal, actual, enoughData }] }`, with targets `repliesPer100` and `callsPerWeek` from settings; `importOnline(O, q, rows) -> { updated, conflicts }`; `scanOldMailbox({ O, mailer }) -> { stops, replies, bounces }`; `confirmOldScan(O, user)`. Caution order for conflicts: `lost > won > replied > contacted > new`.
 
 - [ ] **Step 1: Write failing tests**
 
@@ -391,7 +410,9 @@ Browser checks: the owner adds a service, a user and the sender identity; Scrape
 test('follow-up 1 is due 3 working days after the first, follow-up 2 is due 7 after that')
 test('a due follow-up waits in Today for approval and keeps the thread headers')
 test('skipping follow-up 1 cancels follow-up 2')
-test('results count people, leave out test sends, and split by service')
+test('results count people, leave out test sends, and split by service and channel')
+test('targets say "too early to judge" under 50 emails')
+test('calls per week counts next steps of type call or meeting')
 test('import keeps the more cautious status and joins both notes')
 test('old mailbox: STOP and bounces are proposed, and saved only when the owner confirms')
 test('no real sends in the old log -> the scan is marked not needed')
@@ -399,6 +420,27 @@ test('no real sends in the old log -> the scan is marked not needed')
 
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. Online rows come from a JSON file the owner downloads while signed in to the old site (`/api/gmaps/leads?limit=2000&offset=N`). The old mailbox uses temporary `OLD_SMTP_USER` and `OLD_SMTP_PASS` in `.env`, removed afterwards.
 - [ ] **Step 4:** All tests pass. **Step 5:** Commit: `add follow-ups, results and one-time imports`.
+
+### Task 13: Delete a business's data on request
+
+Do this before Task 12.
+
+**Files:** Create `outreach/erase.mjs`, `test/outreach-erase.test.mjs`. Modify `gmaps/dedup.mjs`, `outreach/routes.mjs`, `public/workspace.js`.
+
+**Interfaces:** Produces `eraseLead(O, q, leadKey, user, { reason }) -> { removed }` (owner only) and `isErased(O, lead) -> boolean`, which `ingestLead` checks before saving through an optional `opts.isErased`. Keeps the do-not-contact entry and a SHA-256 of the listing key. The activity log keeps the action without the name.
+
+- [ ] **Step 1: Write failing tests**
+
+```js
+test('erasing removes the lead, analysis, messages, replies and next steps')
+test('erasing cancels approved emails first')
+test('an erased business is not saved again by a later scrape')
+test('the address and phone stay on do-not-contact')
+test('only the owner can erase')
+```
+
+- [ ] **Step 2:** FAIL. **Step 3:** Implement. The screen asks for confirmation and says backups clear within 7 days.
+- [ ] **Step 4:** `npm test` passes. **Step 5:** Commit: `delete a business's data on request`.
 
 ---
 
@@ -409,7 +451,7 @@ test('no real sends in the old log -> the scan is marked not needed')
 **Files:** Create `docs/intern-guide.md` (one page: start the day, approve well, replies, calls, what to do when blocked). Modify `README.md` (owner setup, backup copy, what stops when the PC sleeps).
 
 - [ ] **Step 1:** Run `npm test` and the browser test. Expected: all pass.
-- [ ] **Step 2 (owner):** Do the old-data import and scan. Turn off the Render site. Delete the old scheduled tasks.
+- [ ] **Step 2 (owner):** Get the outreach and data handling checked by a local adviser. Set both targets. Do the old-data import and scan. Turn off the Render site. Delete the old scheduled tasks.
 - [ ] **Step 3 (intern):** In test mode, complete a full day unaided using only the guide. Fix whatever confused them.
 - [ ] **Step 4 (owner):** Read all 20 test emails. Any false statement blocks going live.
 - [ ] **Step 5 (owner):** Go live at 20 a day. Review replies, bounces and opt-outs daily for the first week.

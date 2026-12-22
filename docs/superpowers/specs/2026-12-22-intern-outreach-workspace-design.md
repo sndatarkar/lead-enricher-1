@@ -42,7 +42,7 @@ not open the website from the design session, so nothing here assumes what they 
 ## Non-goals
 
 - Sending without approval, including follow-ups.
-- Sending WhatsApp messages or placing calls from the app.
+- Sending WhatsApp messages automatically, or placing calls from the app.
 - Using the app from other computers or remotely.
 - A separate mailbox per product. Everything goes from the one address. **(call)**
 - Changing the scoring formulas, the backlink mode or the Laya service.
@@ -133,11 +133,16 @@ TODAY   To review 18 | Replies 3 | Sent 12/20            [Pause sending]
   drafts an answer from the thread, the fact list and the product sheet. Replies are
   sent by the same worker straight away, outside the cold-email limit and hours, but
   never to a do-not-contact address. A "Pass to owner" button flags questions the intern
-  cannot answer, such as custom pricing.
-- **Call list:** good leads with no email, with phone, WhatsApp link, talking
-  points from known gaps, and call outcome buttons.
+  cannot answer, such as custom pricing, and **emails the owner at once** with the
+  business name, phone and what they wrote.
+- **Call list:** good leads with no email, with phone, an AI-written WhatsApp message
+  to send by hand, talking points from known gaps, and outcome buttons.
+- **Next steps:** marking a lead "interested" asks for what happens next (call, meeting,
+  quote or other), a date and who does it. Due and overdue steps show at the top of Today.
 - **Results:** sent, replied, interested, won, and opt-outs, by service and
-  business type. Shows counts, not only percentages.
+  business type. Shows counts, not only percentages, next to two targets the owner sets:
+  replies per 100 emails and calls booked per week. Under 50 emails it says "too early
+  to judge".
 - **Leads and Scrape** stay, in plainer words: "Areas to search", "Types of
   business". Jargon such as P1 gets a plain label ("Contact first") and a tooltip.
 - Every empty or blocked screen says what is wrong and who can fix it, for
@@ -178,11 +183,18 @@ Rules:
   product is introduced as an offering of ours. **(call)**
 - If the owner updates a sheet, unapproved drafts are marked out of date.
 
-**Which leads:** has an email, status `new`, not on the do-not-contact list, and
-the existing digital-gap priority (`tw_priority`) is P1 or P2. Best first. Not
-dependent on `web_kind`. This score rewards established businesses with a weak website,
-search or social presence, so it suits marketing and web services. If Rajmudra's list
-turns out to be mostly something else, this filter must be revisited before step 3. **(call)** The app keeps about two days of drafts ready, not the whole database. **(call)**
+**Which leads get an email draft:** a usable email, status `new`, at least one known
+gap, not on the do-not-contact list. Best `tw_score` first, with **no minimum
+priority**. P1 and P2 mostly go to businesses without a website, which rarely have an
+email, so requiring them would leave the queue nearly empty. The AI may answer that no
+service fits, and then nothing is drafted. The app keeps about two days of drafts
+ready, not the whole database. **(call)**
+
+**WhatsApp messages:** for P1 and P2 leads without a usable email, the intern can click
+"Write WhatsApp message". The AI drafts under 60 words by the same rules as an email.
+The app opens WhatsApp with the text filled in, and **the intern sends it by hand**.
+Only Indian mobile numbers, one first message per number, with an opt-out line, and
+never to a do-not-contact number.
 
 **Model and cost:** The model named by `AI_MODEL` in `.env`, through the official SDK.
 Rough estimate $0.05 per lead, to be measured on the first 20. Actual token cost is
@@ -222,6 +234,9 @@ on leads we already have. Leads without reviews still work, and the screen says
   never resent blindly: the app looks for its Message-ID in Gmail's Sent folder,
   and if unsure asks a person.
 - Temporary errors retry with delays. A login error pauses all sending.
+- Before drafting and again before sending, the app checks that the address's domain can
+  receive mail. If not, the lead moves to the call list. If the check itself fails, the
+  email waits.
 - Five bounces in the last 50 sends pauses sending for the owner to look at. **(call)**
 - Sending starts in **test mode**: approved emails go to the owner's address. The
   owner turns on real sending. Test sends do not change lead status or the ramp.
@@ -255,6 +270,14 @@ keep their meaning.
 
 A backup of `leads.db` is made nightly and the last 7 are kept. They sit on the same
 PC, so the owner should copy one elsewhere now and then.
+
+**Deleting someone's data:** the owner can erase a business on request. This removes the
+lead, analysis, messages, replies and next steps. Only what is needed to avoid contacting
+or collecting them again is kept: the do-not-contact entry and a scrambled listing id.
+Backups holding the old data expire within 7 days, and the screen says so.
+
+Before real sending, the owner has a local adviser check the outreach and data handling
+against Indian data protection and anti-spam rules. This document is not legal advice.
 
 ### 8. Retiring the old paths
 
@@ -300,6 +323,14 @@ approves drafts unedited, which this version records.
 - From the intern's Windows account, the app opens in a browser but `.env` and `leads.db` cannot be read.
 - All existing scraping, scoring and export tests still pass.
 - On 20 pilot leads, the owner finds no false statement in an approved email.
+
+## To settle first
+
+1. **How many leads have an email?** The owner reads Total leads and With email from the
+   Dashboard. If fewer than 300 leads or fewer than 1 in 5 have one, build the call list and
+   WhatsApp part before the email screens. **(call)**
+2. **Rajmudra Media's services.** The quality of every message depends on this list.
+3. **Does review text come through from the scraper?** One real search answers it.
 
 ## Left to the builder
 
