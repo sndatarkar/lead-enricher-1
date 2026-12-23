@@ -276,6 +276,14 @@ Claude gets the business's name, type, area, rating and website text, plus those
 
 ---
 
+### Answer replies
+
+Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. If your email offered the three notes, **Put in the three notes** adds them for you. Anyone who asks to stop is blocked at once.
+
+**What works** compares the replies to emails that offer the notes with those that only ask a question.
+
+---
+
 ## 🗺 What's coming
 
 > [!NOTE]
@@ -283,7 +291,8 @@ Claude gets the business's name, type, area, rating and website text, plus those
 
 - [x] Claude reads a business's website and drafts a personal email
 - [x] Emails that a person checks and approves before sending
-- [ ] Replies, opt-outs and follow-ups in one screen
+- [x] Replies and opt-outs in one screen
+- [ ] Follow-up emails
 - [ ] A call list for businesses without an email address
 
 **Working on the project?** Start with the [task overview](../../issues/3), which explains every task and who does it.

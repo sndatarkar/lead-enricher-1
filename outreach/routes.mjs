@@ -3,6 +3,7 @@ import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSen
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
 import { isUsableEmail } from './policy.mjs';
 import { POPPINS, composeEmail } from './letter.mjs';
+import { labelReply, listReplies, openReplies, readThread, results, sendReply } from './replies.mjs';
 import { listEmails, neverContact, openDraft, readEmail, saveDraft, skipDraft } from './drafts.mjs';
 
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true; };
@@ -51,10 +52,15 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
       if (typeof b.active === 'boolean') return answer(auth.setActive(user, one[1], b.active));
       return json(res, 400, { error: 'Nothing to change.' });
     }
-    if (at === 'GET /sending') { const { paused, pausedReason, live } = sendingState(O); return json(res, 200, { paused, pausedReason, live, sent: sentToday(O, now()), cap: todaysCap(O, now()) }); }
+    if (at === 'GET /sending') { const { paused, pausedReason, live } = sendingState(O); return json(res, 200, { replies: openReplies(O), paused, pausedReason, live, sent: sentToday(O, now()), cap: todaysCap(O, now()) }); }
     if (at === 'POST /pause') return answer(pause(O, { userId: user.id, now: now() }));
     if (at === 'POST /resume') return answer(resume(O, user, now()));
     if (at === 'GET /emails') { const r = listEmails(O, url.searchParams.get('tab') || 'write', url.searchParams.get('q') || '', now()); return r ? json(res, 200, r) : json(res, 400, { error: 'No such list.' }); }
+    if (at === 'GET /replies') { const r = listReplies(O, url.searchParams.get('tab') || 'open'); return r ? json(res, 200, { ...r, checked: O.getSetting('inbox')?.lastOkAt ?? null, problem: O.getSetting('inbox')?.error ?? null }) : json(res, 400, { error: 'No such list.' }); }
+    if (at === 'GET /results') return json(res, 200, results(O));
+    const thread = p.match(/^\/replies\/(\d+)(?:\/(send|label))?$/);
+    if (thread && at.startsWith('GET') && !thread[2]) { const t = readThread(O, thread[1]); return t ? json(res, 200, t) : json(res, 404, { error: "Can't find that reply." }); }
+    if (thread && at.startsWith('POST') && thread[2]) { const b = await body(); return answer(thread[2] === 'send' ? sendReply(O, thread[1], b.body, user, now()) : labelReply(O, thread[1], b.label, user, now())); }
     if (at === 'POST /drafts') return answer(openDraft(O, (await body()).leadKey, user));
     if (at === 'POST /preview') return json(res, 200, { html: preview(O, (await body()).body) });
     const read = req.method === 'GET' && p.match(/^\/messages\/(\d+)$/);

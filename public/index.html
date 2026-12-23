@@ -133,6 +133,14 @@
   label.check { display:flex; gap:10px; align-items:center; margin:8px 0; } label.check input { width:18px; height:18px; flex:none; accent-color:var(--gold); }
   .back { display:none; margin-bottom:16px; }
 
+  /* replies */
+  #v-replies { padding:0; overflow:hidden; display:flex; flex-direction:column; } #v-replies .split { grid-template-columns:330px minmax(0,1fr); }
+  #rpList { overflow:auto; border-right:1px solid var(--line); } .rp-when { margin-top:4px; } #rpList .st { display:inline-block; margin-left:4px; font-size:14px; }
+  #rp { overflow:auto; padding:22px 26px 50px; } #rp > * { max-width:760px; } #rp h2 { font-size:25px; font-weight:700; font-stretch:106%; overflow-wrap:anywhere; } #rp h3 { font-size:17px; font-weight:600; margin-top:24px; }
+  .rp-links { display:flex; gap:6px 20px; flex-wrap:wrap; margin-top:8px; } .rp-thread { margin-top:18px; display:grid; gap:14px; }
+  .rp-msg { background:var(--panel); border-radius:8px; padding:12px 16px 14px; max-width:92%; } .rp-msg.us { justify-self:end; background:var(--mute); } .rp-msg p { white-space:pre-line; overflow-wrap:anywhere; margin-top:4px; }
+  .rp-labels { flex-wrap:wrap; margin-top:10px; } .rp-labels > * { flex:0 1 auto; } #rpForm { margin-top:22px; } #rpBody { width:100%; min-height:190px; resize:vertical; line-height:1.5; } #rpResults { overflow:auto; padding:24px 26px 60px; }
+
   /* search form */
   .gm-form { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .gm-form .full { grid-column:1/-1; } .gm-form input,.gm-form textarea { width:100%; } .gm-form textarea { min-height:190px; resize:vertical; }
   .row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
@@ -152,6 +160,7 @@
     .topbar { padding:14px 16px; } .topbar h2 { font-size:26px; } .view { padding:16px 16px 50px; } .grid2,.gm-form { grid-template-columns:1fr; } .facts { grid-template-columns:1fr 1fr; gap:18px 0; } .facts div:nth-child(3) { border:0; }
     .filters { padding:12px 16px; } .filters input { width:100%; } .split { grid-template-columns:1fr; } .lead { padding:12px 16px; gap:12px; }
     #lead { display:none; } #lead.open { display:block; position:fixed; inset:0; z-index:20; border:0; padding:18px 16px 40px; } #back,.back { display:inline-block; }
+    #v-replies .split { grid-template-columns:1fr; } #rpList { border:0; } #rp { display:none; } #rp.open { display:block; position:fixed; inset:0; z-index:20; background:var(--bg); padding:18px 16px 40px; } #rpResults { padding:16px; }
     #v-emails .split { grid-template-columns:1fr; } #emList { border:0; } .em-row { padding:12px 16px; } #em { display:none; } #em.open { display:block; position:fixed; inset:0; z-index:20; background:var(--bg); padding:18px 16px 40px; } #v-emails .filters input { width:100%; } .em-send { margin:0; } .em-cols { grid-template-columns:minmax(0,1fr); }
   }
   @media (max-width:520px) { .lead .meta { display:none; } }
@@ -167,6 +176,7 @@
     <a href="#dashboard" data-v="dashboard"><span>Dashboard</span></a>
     <a href="#leads" data-v="leads"><span>Leads</span><span class="nums" id="nav-leads"></span></a>
     <a href="#emails" data-v="emails"><span>Emails</span><span class="nums" id="nav-emails"></span></a>
+    <a href="#replies" data-v="replies"><span>Replies</span><span class="nums" id="nav-replies"></span></a>
     <a href="#scrape" data-v="scrape"><span>Search</span></a>
     <a href="#backlinks" data-v="backlinks" class="owner-only"><span>Backlinks</span></a>
     <a href="#people" data-v="people" class="owner-only"><span>People</span></a>
@@ -226,7 +236,7 @@
       <span class="count" id="leadCount" aria-live="polite"></span>
       <div class="more hidden" id="more">
         <label>Sort by<select id="fSort"><option value="">Best match</option><option value="reviews">Most reviews</option><option value="rating">Highest rated</option><option value="name">Name</option></select></label>
-        <label>Status<select id="fOut"><option value="">Any</option><option value="new">Not contacted</option><option value="contacted">Contacted</option><option value="replied">Replied</option><option value="won">Won</option><option value="lost">Lost</option></select></label>
+        <label>Status<select id="fOut"><option value="">Any</option><option value="new">Not contacted</option><option value="contacted">Contacted</option><option value="replied">Replied</option><option value="interested">Interested</option><option value="won">Won</option><option value="lost">Lost</option></select></label>
         <label>Priority<select id="fPrio"><option value="">Any</option><option value="P1">Contact first</option><option value="P2">Contact next</option><option value="P3">Check by hand</option></select></label>
         <label>Grade<select id="fGrade"><option value="">Any</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
         <label>What's missing<select id="fGap"><option value="">Anything</option><option value="no_website">Website</option><option value="no_social">Social media</option><option value="not_mobile">Mobile-friendly website</option><option value="weak_seo">Search basics</option><option value="no_schema">Details for search engines</option><option value="ai_crawlers_blocked">AI search blocked</option></select></label>
@@ -254,6 +264,16 @@
       <div id="emList"></div>
       <section id="em" aria-label="Email"><p class="dim">Choose a business on the left.</p></section>
     </div>
+  </section>
+
+  <!-- ============ REPLIES ============ -->
+  <section class="view hidden" id="v-replies">
+    <div class="filters">
+      <div class="quick" id="rpTabs"><button class="ghost on" data-t="open">To answer</button><button class="ghost" data-t="done">Done</button><button class="ghost" data-t="results">What works</button></div>
+      <div class="em-send"><span class="dim" id="rpState" role="status"></span></div>
+    </div>
+    <div class="split"><div id="rpList"></div><section id="rp" aria-label="Conversation"><p class="dim">Choose a reply on the left.</p></section></div>
+    <div id="rpResults" class="hidden"></div>
   </section>
 
   <!-- ============ SEARCH ============ -->
@@ -352,8 +372,8 @@ const link = (u,l) => /^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_
 const copyable = t => t?`<button class="copy nums" title="Copy" data-copy="${esc(t)}">${esc(t)}</button>`:'';
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); if(b){ navigator.clipboard.writeText(b.dataset.copy); toast('Copied'); } });
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200); }
-const STATUS={new:'Not contacted',contacted:'Contacted',replied:'Replied',won:'Won',lost:'Lost'};
-const ST_CLS={contacted:'st-running',replied:'st-stopped',won:'st-done',lost:'st-error'};
+const STATUS={new:'Not contacted',contacted:'Contacted',replied:'Replied',interested:'Interested',won:'Won',lost:'Lost'};
+const ST_CLS={contacted:'st-running',replied:'st-stopped',interested:'st-done',won:'st-done',lost:'st-error'};
 const JOB_ST={queued:'Waiting',running:'Running',done:'Done',stopped:'Stopped',error:'Failed'};
 const PRIO={P1:'Contact first',P2:'Contact next',P3:'Check by hand'};
 
@@ -367,9 +387,9 @@ function loadEnd(){ _loads=Math.max(0,_loads-1); if(_loads)return; const b=$('#l
 async function api(url,opts){ loadStart(); try{ return await (await fetch(url,opts)).json(); } finally{ loadEnd(); } }
 
 // ---------- routing ----------
-const VIEWS=['dashboard','leads','emails','scrape','backlinks','people'];
+const VIEWS=['dashboard','leads','emails','replies','scrape','backlinks','people'];
 let ME={}; const isOwner=()=>ME.role==='owner';
-const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
+const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
 function route(){
   let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&(v==='backlinks'||v==='people'))) v='dashboard';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v));
@@ -379,6 +399,7 @@ function route(){
   if(v==='dashboard') loadDash();
   if(v==='leads') loadLeads();
   if(v==='emails') loadEmails(); else emSave();
+  if(v==='replies') loadReplies();
   if(v==='scrape') loadSchedules();
   if(v==='backlinks') loadBacklinks();
   if(v==='people') loadPeople();
@@ -553,7 +574,7 @@ async function emApi(path,body){
   catch{ return {failed:true,error:'Something went wrong. Check that the app is still running, then try again.'}; }
 }
 async function loadSending(){
-  const s=await emApi('/sending'); if(s.failed) return; SEND=s;
+  const s=await emApi('/sending'); if(s.failed) return; SEND=s; $('#nav-replies').textContent=s.replies||'';
   $('#emState').textContent=s.paused?'Sending is paused. '+(s.pausedReason||''):s.live?`${s.sent} of ${s.cap} sent today`:'Test mode: emails go to the owner only';
   $('#emState').style.color=s.paused?'var(--warn)':'';
   $('#emPause').textContent=s.paused?'Resume sending':'Pause sending'; $('#emPause').disabled=s.paused&&!isOwner(); $('#emPause').title=s.paused&&!isOwner()?'Only the owner can resume sending':'';
@@ -630,6 +651,59 @@ let emQT=0; $('#emQ').oninput=()=>{ clearTimeout(emQT); emQT=setTimeout(loadEmai
 $('#emPause').onclick=async()=>{ const r=await emApi(SEND.paused?'/resume':'/pause',{}); if(r.failed) toast(r.error); loadEmails(); };
 window.addEventListener('beforeunload',e=>{ if(emDirty){ emSave(); e.preventDefault(); } });
 setInterval(()=>{ if(!$('#v-emails').classList.contains('hidden')&&!document.hidden&&(EMTAB==='queue'||EMTAB==='sent')) loadEmails(); },20_000);
+
+// ---------- replies (read, answer, and which emails work) ----------
+const RP_LABEL={unsure:'',interested:'Interested',later:'Not now',no:'Not interested',stop:'Asked to stop',auto:'Automatic reply'};
+const RP_CLS={interested:'st-done',later:'st-running',no:'st-stopped',stop:'st-error',auto:''};
+const RP_KIND={offer_notes:'Offers the three notes',question:'Only asks a question',other:'Written another way'};
+let RPTAB='open', RPID=0, RPT=null, rpReq=0, rpText={};
+const rpTag = r => (r.test?' <span class="st">Test</span>':'')+(RP_LABEL[r.label]?` <span class="st ${RP_CLS[r.label]}">${RP_LABEL[r.label]}</span>`:'');
+const rpMark = () => $$('#rpList .em-row').forEach(b=>{ const on=String(RPID)===b.dataset.id; b.classList.toggle('on',on); b.setAttribute('aria-current',on); });
+async function loadReplies(){
+  const req=++rpReq, t=RPTAB, res=t==='results'; loadSending();
+  $$('#rpTabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  $('#v-replies .split').classList.toggle('hidden',res); $('#rpResults').classList.toggle('hidden',!res);
+  if(res) return loadResults();
+  const j=await emApi('/replies?tab='+t); if(req!==rpReq) return;
+  if(j.failed){ $('#rpList').innerHTML=`<p class="empty">${esc(j.error)}</p>`; return; }
+  $('#rpState').textContent=j.problem||(j.checked?'Mail last checked '+when(j.checked):'Mail has not been checked yet'); $('#rpState').style.color=j.problem?'var(--err)':'';
+  $('#rpTabs [data-t=open]').textContent='To answer'+(j.open?' '+j.open:'');
+  $('#rpList').innerHTML=j.rows.map(r=>`<button class="em-row" data-id="${r.id}"><strong>${esc(r.name||r.from_email)}</strong><span class="dim">${esc(r.start||r.subject)}</span><span class="rp-when">${esc(cap(when(r.received_at)))}${rpTag(r)}</span></button>`).join('')||`<p class="empty">${t==='open'?'No replies to answer. New ones show here within 5 minutes of arriving.':'Nothing here yet.'}</p>`; rpMark();
+}
+async function rpShow(id){ rpKeep(); const t=await emApi('/replies/'+id); if(t.failed){ toast(t.error); return; } RPID=t.reply.id; RPT=t; renderThread(); rpMark(); $('#rp').classList.add('open'); }
+const rpKeep = () => { if($('#rpBody')) rpText[RPID]=$('#rpBody').value; }; // a half-written answer is kept while you look at another
+function rpClear(){ RPID=0; RPT=null; $('#rp').classList.remove('open'); $('#rp').innerHTML='<p class="dim">Choose a reply on the left.</p>'; }
+const rpNotes = n => 'Hello,\n\nHere are the three notes.\n\n'+n.map((x,i)=>`${i+1}. ${x}`).join('\n\n');
+function renderThread(){
+  const {reply:r,items,lead:l,notes,ending,draft}=RPT, stopped=r.label==='stop', going=items.filter(i=>i.from==='us'&&(i.status==='approved'||i.status==='sending')).pop();
+  $('#rp').innerHTML=`<button class="ghost small back" id="rpBack">Back to the list</button>
+    <h2>${esc(l?.name||r.from_email)}</h2><span class="dim">${esc(l?place(l):'')}</span>${r.test?'<p class="dim" style="margin-top:8px">This is a test. Your answer comes to the owner, and nothing changes for the business.</p>':''}
+    ${l?`<p class="rp-links">${link(l.website,'Open website')} ${link(l.maps_url,'Open listing')} ${copyable(l.phone)}</p>`:''}
+    <div class="rp-thread">${items.map(i=>`<div class="rp-msg ${i.from}"><div class="dim">${i.from==='us'?'You':esc(i.email)}, ${esc(when(i.at))}${i.from==='us'&&i.status==='approved'?', leaving in a minute or two':i.status==='failed'||i.status==='cancelled'?`, <strong>not sent: ${esc(i.error||'cancelled')}</strong>`:i.status==='unsure'?', <strong>check Gmail to see if it was sent</strong>':''}</div><p>${esc(i.body)}</p></div>`).join('')}</div>
+    <h3>What did they mean?</h3><div class="act rp-labels">${[['interested','Interested'],['later','Not now'],['no','Not interested'],['stop','Asked to stop']].map(([k,t])=>`<button class="ghost${r.label===k?' on':''}" data-l="${k}" aria-pressed="${r.label===k}">${t}</button>`).join('')}</div>
+    ${stopped?'<p style="margin-top:18px">They asked us to stop, so nobody can email them from here.</p>':going?`<p style="margin-top:18px">Your answer is on its way.</p><div class="act"><button class="ghost" id="rpUndo" data-m="${going.id}">Take it back to change it</button></div>`:`
+    <form id="rpForm"><label for="rpBody">Your answer</label><textarea id="rpBody" maxlength="10000" placeholder="Hello,">${esc(rpText[r.id]??draft)}</textarea><p class="dim">Your signature is added at the end.</p>
+      <div class="act"><button id="rpSend">Send</button>${notes.length?'<button type="button" class="ghost" id="rpUse">Put in the three notes</button>':''}${r.handled_at?'':'<button type="button" class="ghost" id="rpDone">No answer needed</button>'}</div>
+      ${notes.length&&ending==='offer_notes'?'<p class="dim" style="margin-top:10px">Your email offered them three notes. Check them against the website before you send.</p>':''}</form>`}`;
+  $('#rp').scrollTop=$('#rp').scrollHeight; $('#rpBack').onclick=()=>{ rpKeep(); $('#rp').classList.remove('open'); };
+  const post=async(path,body,done)=>{ const x=await emApi(path,body); if(x.failed){ toast(x.error); return false; } toast(done); return true; };
+  $$('.rp-labels button').forEach(b=>b.onclick=async()=>{ const k=b.dataset.l; if(k==='stop'&&!confirm(`Never email ${l?.name||r.from_email} again? This also blocks their phone number.`)) return;
+    if(await post(`/replies/${r.id}/label`,{label:k},'Saved')){ if(k==='interested'){ await loadReplies(); rpShow(r.id); } else { delete rpText[r.id]; $('#rpBody')?.remove(); rpClear(); loadReplies(); } } });
+  if($('#rpUndo')) $('#rpUndo').onclick=async e=>{ if(await post(`/messages/${e.target.dataset.m}/undo`,{},'Taken back')){ delete rpText[r.id]; await loadReplies(); rpShow(r.id); } };
+  if($('#rpUse')) $('#rpUse').onclick=()=>{ const t=$('#rpBody'); if(t.value.trim()&&!confirm('Replace what you wrote with the three notes?')) return; t.value=rpNotes(notes); t.focus(); };
+  if($('#rpDone')) $('#rpDone').onclick=async()=>{ if(await post(`/replies/${r.id}/label`,{label:'done'},'Moved to Done')){ delete rpText[r.id]; $('#rpBody').remove(); rpClear(); loadReplies(); } };
+  if($('#rpForm')) $('#rpForm').onsubmit=async e=>{ e.preventDefault(); const b=$('#rpSend'); b.disabled=true; if(await post(`/replies/${r.id}/send`,{body:$('#rpBody').value},r.test?'Sending. It comes to the owner as a test.':'Sending')){ delete rpText[r.id]; $('#rpBody').remove(); await loadReplies(); rpShow(r.id); } else b.disabled=false; };
+}
+async function loadResults(){
+  $('#rpState').textContent=''; const j=await emApi('/results'), el=$('#rpResults'); if(j.failed){ el.innerHTML=`<p>${esc(j.error)}</p>`; return; }
+  const rows=j.rows.filter(r=>r.ending!=='other'||r.sent), of=(n,r)=>`${n}${r.sent?` <span class="dim">(${Math.round(100*n/r.sent)}%)</span>`:''}`;
+  el.innerHTML=`<div class="panel"><h3 class="panel-h">Which email gets more replies?</h3><div class="panel-b"><p>${j.enough?'You have sent enough of each to compare them.':`Too early to judge. Send ${j.need} of each kind to businesses before you decide.`}</p></div>
+    <div class="tbl-wrap"><table><thead><tr><th>How the email ends</th><th>Sent</th><th>Replied</th><th>Interested</th><th>Asked to stop</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${RP_KIND[r.ending]}</td><td class="nums">${r.sent}</td><td class="nums">${of(r.replied,r)}</td><td class="nums">${of(r.interested,r)}</td><td class="nums">${of(r.stopped,r)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="panel-b"><p class="dim">Each business counts once. Automatic replies are left out${j.tests?`, and so ${j.tests===1?'is your 1 test email':`are your ${j.tests} test emails`}`:''}. Mark replies as Interested so they count.</p></div></div>`;
+}
+$('#rpList').onclick=e=>{ const b=e.target.closest('.em-row'); if(b) rpShow(b.dataset.id); };
+$('#rpTabs').onclick=e=>{ const b=e.target.closest('button'); if(b){ rpKeep(); RPTAB=b.dataset.t; rpClear(); loadReplies(); } };
+setInterval(()=>{ if(document.hidden) return; if(!$('#v-replies').classList.contains('hidden')&&RPTAB!=='results') loadReplies(); else loadSending(); },60_000);
 
 // ---------- scrape ----------
 const lines = el => el.value.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -785,7 +859,7 @@ $('#signOut').onclick=async()=>{ await fetch('/api/logout',{method:'POST'}); loc
 // ---------- boot ----------
 (async function(){
   ME=await (await fetch('/api/me')).json(); document.body.classList.toggle('owner',isOwner()); $('#meName').textContent=ME.name;
-  gmEstimate(); route();
+  gmEstimate(); route(); loadSending();
   try{ const s=await (await fetch('/api/gmaps/stats')).json(); STATS=STATS||s; showTotal();
     $('#fJob').innerHTML='<option value="">Any</option>'+(s.jobs||[]).map(j=>`<option value="${j.id}">${esc(j.label||'Search')} (${j.id})</option>`).join('');
     setLive((s.running||[]).length>0);
