@@ -253,6 +253,8 @@ The Claude desktop app can read a business's website and write a personal draft.
 2. Quit the Claude app fully and open it again.
 3. In a new chat, ask: *Write emails for the next 5 dental clinics in Leader-One.*
 
+Claude first picks one thing worth mentioning and scores it out of 12. If nothing scores 7 or more, or the website won't open, it writes about a common problem in that line of business instead, without pretending it studied them. The email moves from what it noticed, to a likely problem, to what that costs, to one question, in 50 to 80 words.
+
 For each business Claude writes three versions in different styles, picks the one an owner would most likely answer, and saves all three. They appear under **Emails > Drafts**, with the lines from the website they are based on. Click **Use this one** to switch versions.
 
 In **Dashboard > Email** you can list what you offer, paste messages you wrote so Claude can copy your style, and add work you have really done. Claude also learns from the changes you make before approving, and from drafts you skip as "Nothing useful to say".

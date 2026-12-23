@@ -31,7 +31,7 @@ export function starter(lead, { legalName = '' } = {}) {
       `I came across ${name} on Google Maps while looking at businesses in ${lead.locality || 'Nagpur'}.${good ? ` You have a ${lead.rating} rating from ${lead.review_count} reviews.` : ''}`,
       saw,
       `We're ${legalName}, based in Nagpur. ${offer}`,
-      'Would you like me to send a free sample of how it could look? Just reply "yes" to this email.',
+      'Is this something you would want to change?',
     ].join('\n\n'),
   };
 }
