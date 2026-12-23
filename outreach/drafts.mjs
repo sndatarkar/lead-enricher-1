@@ -3,11 +3,12 @@ import { starter } from './compose.mjs';
 import { isUsableEmail } from './policy.mjs';
 import { addDnc, isDnc } from './dnc.mjs';
 import { canSend } from './queue.mjs';
+import { earlier, followupsDue, numberOf } from './followups.mjs';
 
 const LIMIT = 100;
 // 'manual' is a starter nobody has changed yet, so just looking at a business doesn't fill the drafts list
 const TABS = { draft: `'draft'`, queue: `'approved','sending'`, sent: `'sent'`, problem: `'failed','unsure','cancelled'` };
-const EMAIL = `kind IN ('first','followup1','followup2')`, kinds = (tab) => (tab === 'problem' ? `kind<>'whatsapp'` : EMAIL); // an answer that failed must be seen too
+const EMAIL = `kind IN ('first','followup1','followup2','followup3')`, kinds = (tab) => (tab === 'problem' ? `kind<>'whatsapp'` : EMAIL); // an answer that failed must be seen too
 const LEAD = 'key,name,category,locality,address,phone,email,website,maps_url,rating,review_count,outreach_status,tw_gap_json';
 
 const message = (O, id) => O.db.prepare('SELECT * FROM messages WHERE id=?').get(Number(id) || 0);
@@ -33,8 +34,10 @@ function toWrite(O, search) {
 }
 
 export function listEmails(O, tab, search = '', now = Date.now()) {
-  if (tab !== 'write' && !Object.hasOwn(TABS, tab)) return null;
+  if (!['write', 'follow'].includes(tab) && !Object.hasOwn(TABS, tab)) return null;
   const counts = Object.fromEntries(Object.entries(TABS).map(([k, s]) => [k, O.db.prepare(`SELECT COUNT(*) n FROM messages WHERE ${kinds(k)} AND status IN (${s})`).get().n]));
+  const due = followupsDue(O, now); counts.follow = due.length;
+  if (tab === 'follow') return { rows: due.slice(0, LIMIT).map(({ first, last, ...r }) => ({ ...r, key: r.lead_key })), counts };
   if (tab === 'write') return { rows: toWrite(O, String(search).trim()), counts };
   const rows = O.db.prepare(`SELECT m.*, l.name, l.locality, l.category FROM messages m LEFT JOIN gmaps_leads l ON l.key=m.lead_key WHERE ${kinds(tab)} AND m.status IN (${TABS[tab]})
     ORDER BY ${tab === 'sent' ? 'm.sent_at DESC' : tab === 'problem' ? 'm.id DESC' : tab === 'queue' ? 'm.approved_at' : 'm.id'} LIMIT ${LIMIT}`).all();
@@ -46,7 +49,7 @@ const noteOf = (O, m) => { const a = m.analysis_id && O.db.prepare('SELECT reaso
 
 export function readEmail(O, id) {
   const m = message(O, id); if (!m) return null; const n = noteOf(O, m);
-  return { email: m, lead: lead(O, m.lead_key) ?? null, claude: n && { quotes: n.quotes || [], why: n.why || '', critique: n.critique || '', versions: n.versions || [], tier: n.tier || '', insight: n.insight || '', score: n.score ?? null, alternate: n.alternate_subject || '', notes: n.notes || [], ending: n.ending || '' } };
+  return { email: m, number: numberOf(m.kind), earlier: m.kind.startsWith('followup') ? earlier(O, m) : [], lead: lead(O, m.lead_key) ?? null, claude: n && { quotes: n.quotes || [], why: n.why || '', critique: n.critique || '', versions: n.versions || [], tier: n.tier || '', insight: n.insight || '', score: n.score ?? null, alternate: n.alternate_subject || '', notes: n.notes || [], ending: n.ending || '' } };
 }
 
 export function openDraft(O, key, user) {

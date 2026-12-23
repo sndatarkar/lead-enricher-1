@@ -7,9 +7,9 @@ import { checkText } from './compose.mjs';
 const MIN = 60_000, HOUR = 60 * MIN;
 export const INBOX_FRESH = 15 * MIN;
 const BOUNCES = 5, BOUNCE_WINDOW = 50;
-const PREVIOUS = { followup1: 'first', followup2: 'followup1' };
+const PREVIOUS = { followup1: 'first', followup2: 'followup1', followup3: 'followup2' };
 // real outreach that left, or may have left. Replies and test sends don't count towards limits.
-const REAL = `test=0 AND sent_at IS NOT NULL AND kind IN ('first','followup1','followup2')`;
+const REAL = `test=0 AND sent_at IS NOT NULL AND kind IN ('first','followup1','followup2','followup3')`;
 
 const message = (O, id) => O.db.prepare('SELECT * FROM messages WHERE id=?').get(Number(id) || 0);
 const leadOf = (O, m) => O.db.prepare('SELECT key,email,phone,outreach_status,name,rating,review_count,address,locality,website FROM gmaps_leads WHERE key=?').get(m.lead_key);
@@ -99,7 +99,7 @@ export function canSend(O, m, { now = Date.now() } = {}) {
   }
   if (PREVIOUS[m.kind]) {
     if (db.prepare(`SELECT 1 FROM replies WHERE lead_key=? AND label IS NOT 'auto' AND test<=?`).get(m.lead_key, s.live ? 0 : 1) || ['replied', 'interested'].includes(status)) return never('they replied');
-    if (m.due_at && now < m.due_at) return wait('not due yet');
+    if (s.live && m.due_at && now < m.due_at) return wait('not due yet'); // a test need not wait days
     if (!db.prepare(`SELECT 1 FROM messages WHERE lead_key=? AND kind=? AND status='sent' AND test=?`).get(m.lead_key, PREVIOUS[m.kind], s.live ? 0 : 1)) return wait('the email before it has not been sent');
   }
   if (!reply && s.live) {

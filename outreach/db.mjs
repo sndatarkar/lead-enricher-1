@@ -1,7 +1,7 @@
 // outreach/db.mjs — tables for logins, drafts, replies, next steps and settings.
 // Additive: lives in the same leads.db and never changes the lead or backlink tables.
 
-const KINDS = ['first', 'followup1', 'followup2', 'reply', 'whatsapp'];
+const KINDS = ['first', 'followup1', 'followup2', 'followup3', 'reply', 'whatsapp'];
 const STATUSES = ['draft', 'manual', 'approved', 'sending', 'sent', 'unsure', 'failed', 'cancelled', 'skipped'];
 const list = (a) => a.map(x => `'${x}'`).join(',');
 
@@ -38,11 +38,28 @@ CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, user_id INTEGER, ac
 CREATE TABLE IF NOT EXISTS api_usage (id INTEGER PRIMARY KEY, purpose TEXT, model TEXT, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, ts INTEGER NOT NULL);
 `;
 
+// SQLite can't change a list of allowed values, so the table is copied into a new one. All or nothing.
+const KNOWS_ALL = (db) => db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'`).get().sql.includes(`'followup3'`);
+function allowFollowup3(db) {
+  if (KNOWS_ALL(db)) return;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!KNOWS_ALL(db)) { // the app and the Claude connector may both be starting
+      const { sql } = db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'`).get();
+      db.exec(sql.replace(/^CREATE TABLE "?messages"?/, 'CREATE TABLE messages_new').replace(`'followup2',`, `'followup2','followup3',`));
+      db.exec('INSERT INTO messages_new SELECT * FROM messages; DROP TABLE messages; ALTER TABLE messages_new RENAME TO messages');
+    }
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  db.exec(SCHEMA); // its indexes went with the old table
+}
+
 export function initOutreach(db, now = Date.now) {
   db.exec('PRAGMA busy_timeout=3000'); // the app and the Claude connector share this file
   db.exec(SCHEMA);
   // columns added after a table first shipped
   if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'bounced_at')) db.exec('ALTER TABLE messages ADD COLUMN bounced_at INTEGER');
+  allowFollowup3(db);
   if (!db.prepare('PRAGMA table_info(replies)').all().some(c => c.name === 'test')) db.exec('ALTER TABLE replies ADD COLUMN test INTEGER NOT NULL DEFAULT 0');
   // most leads have no email, so finding who to write to shouldn't read them all
   db.exec(`CREATE INDEX IF NOT EXISTS idx_gmaps_email ON gmaps_leads(email) WHERE email<>''`);

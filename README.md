@@ -280,6 +280,10 @@ Claude gets the business's name, type, area, rating and website text, plus those
 
 ---
 
+### Follow-ups
+
+A business that doesn't answer can get up to three more emails, 3, 7 and 7 working days after the one before. They show under **Emails > Follow-ups**. Write one yourself, or ask Claude: *Write the follow-ups that are due in Leader-One.* You approve each one, and it waits for its day. Any reply, opt-out, bounce or skip ends them. In test mode you can try them at once.
+
 ### Answer replies
 
 Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. If your email offered the three notes, **Put in the three notes** adds them for you. **Offer a call** adds a sentence that fits what you wrote, with a link to your booking page, which you set in **Dashboard > Email**. Anyone who asks to stop is blocked at once.
@@ -296,7 +300,7 @@ Replies show under **Replies** within 5 minutes. Say what they meant, write your
 - [x] Claude reads a business's website and drafts a personal email
 - [x] Emails that a person checks and approves before sending
 - [x] Replies and opt-outs in one screen
-- [ ] Follow-up emails
+- [x] Follow-up emails
 - [ ] A call list for businesses without an email address
 
 **Working on the project?** Start with the [task overview](../../issues/3), which explains every task and who does it.

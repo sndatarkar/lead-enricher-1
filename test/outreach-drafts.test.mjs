@@ -46,7 +46,7 @@ test('businesses to write to: usable address, never contacted, best score first'
   assert.deepEqual(listEmails(w.O, 'write').rows.map(r => r.key), [top, low]);
   const { id } = openDraft(w.O, top, OWNER); assert.deepEqual(listEmails(w.O, 'write').rows.map(r => r.key), [top, low]); // only looked at
   saveDraft(w.O, id, { to: 'a@clinic.in', subject: 'Hi', body: 'Mine' }, OWNER); assert.deepEqual(listEmails(w.O, 'write').rows.map(r => r.key), [low]); // now a draft
-  assert.equal(listEmails(w.O, 'draft').rows[0].lead_key, top); assert.deepEqual(listEmails(w.O, 'draft').counts, { draft: 1, queue: 0, sent: 0, problem: 0 });
+  assert.equal(listEmails(w.O, 'draft').rows[0].lead_key, top); assert.deepEqual(listEmails(w.O, 'draft').counts, { draft: 1, queue: 0, sent: 0, problem: 0, follow: 0 });
 });
 test('two businesses sharing an address are offered once', () => { const w = world(); seedLead(w, { email: 'a@web.in' }); seedLead(w, { email: 'A@Web.in' }); assert.equal(listEmails(w.O, 'write').rows.length, 1); });
 test('businesses can be found by name or area', () => {

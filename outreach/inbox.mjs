@@ -78,7 +78,7 @@ export function processIncoming(O, m, { now = Date.now(), self = '' } = {}) {
     if (!sent.test && label !== 'auto') {
       const lead = db.prepare('SELECT email, phone FROM gmaps_leads WHERE key=?').get(key);
       if (label === 'stop') for (const who of [{ email: sent.to_email, phone: lead?.phone }, { email: from }, { email: lead?.email }]) if (who.email) addDnc(O, { ...who, reason: 'Asked us to stop', now });
-      db.prepare(`UPDATE messages SET status='cancelled', error='they replied' WHERE lead_key=? AND kind IN ('followup1','followup2') AND status IN ('draft','manual','approved')`).run(key);
+      db.prepare(`UPDATE messages SET status='cancelled', error='they replied' WHERE lead_key=? AND kind IN ('followup1','followup2','followup3') AND status IN ('draft','manual','approved')`).run(key);
       db.prepare(`UPDATE gmaps_leads SET outreach_status='replied' WHERE key=? AND COALESCE(outreach_status,'new') IN ('new','drafted','contacted')`).run(key);
     }
     O.log({ action: sent.test ? 'test reply received' : 'reply received', leadKey: key, detail: { label } });

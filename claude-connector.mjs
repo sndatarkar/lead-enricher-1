@@ -17,7 +17,7 @@ const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const fail = (code, message) => { throw Object.assign(new Error(message), { code }); };
 async function answer(method, p = {}) {
   if (method === 'initialize') return { protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'leader-one', title: 'Leader-One', version: '1.0.0' },
-    instructions: 'Writes personal outreach emails as drafts in Leader-One. Start with businesses_to_write and follow its rules. A person approves every email.' };
+    instructions: 'Writes personal outreach emails as drafts in Leader-One. For new businesses start with businesses_to_write, for follow-ups with followups_to_write, and follow the rules they return. A person approves every email.' };
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: tools.list };
   if (method === 'tools/call') {
