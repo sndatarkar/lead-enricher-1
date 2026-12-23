@@ -72,7 +72,7 @@ test('words a person wrote are never overwritten, and approved or blocked busine
   saveDraft(w.O, id, { to: 'a@b.in', subject: 'Mine', body: 'My words' }, { id: 1 }); assert.ok((await w.call('save_draft', { id: w.key, ...GOOD })).error); assert.equal(msg(w).body, 'My words');
   approve(w.O, id, { id: 1 }); assert.ok((await w.call('save_draft', { id: w.key, ...GOOD })).error); assert.ok((await w.call('read_business', { id: 'nobody' })).error);
 });
-test('Claude has no way to approve or send', () => assert.deepEqual(world().tools.list.map(t => t.name), ['businesses_to_write', 'read_business', 'save_draft']));
+test('Claude has no way to approve or send', () => assert.deepEqual(world().tools.list.map(t => t.name), ['businesses_to_write', 'read_business', 'save_draft', 'followups_to_write', 'save_followup']));
 
 test('websites on this PC or the home network are never opened', async (t) => {
   let hits = 0; const s = http.createServer((q, r) => { hits++; r.setHeader('Content-Type', 'text/html'); r.end('<p>secret</p>'); }).listen(0, '127.0.0.1'); await new Promise(r => s.once('listening', r));
@@ -94,7 +94,7 @@ test('the connector speaks to Claude over its own input and output', async (t) =
   const ask = async (id, method, params) => { c.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); for (let i = 0; i < 120 && c.exitCode === null; i++) { const hit = out.split('\n').filter(Boolean).map(l => JSON.parse(l)).find(m => m.id === id); if (hit) return hit; await new Promise(r => setTimeout(r, 25)); } throw new Error('no answer'); };
   assert.equal((await ask(0, 'server/discover', {})).error.code, -32601); // newer clients then use the handshake below
   assert.equal((await ask(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).result.protocolVersion, '2025-06-18'); c.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\nnot json\n');
-  assert.equal((await ask(2, 'tools/list')).result.tools.length, 3); const r = (await ask(3, 'tools/call', { name: 'businesses_to_write', arguments: {} })).result; assert.match(r.content[0].text, /Ten Clinic/); assert.ok(!r.isError);
+  assert.equal((await ask(2, 'tools/list')).result.tools.length, 5); const r = (await ask(3, 'tools/call', { name: 'businesses_to_write', arguments: {} })).result; assert.match(r.content[0].text, /Ten Clinic/); assert.ok(!r.isError);
   assert.equal((await ask(4, 'tools/call', { name: 'read_business', arguments: { id: 'x' } })).result.isError, true); assert.equal((await ask(5, 'tools/call', { name: 'approve', arguments: {} })).error.code, -32602);
   const done = new Promise(r => c.once('exit', r)); c.stdin.end(); await done; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); // closes with the Claude app
 });

@@ -258,7 +258,7 @@
   <section class="view hidden" id="v-emails">
     <div class="filters">
       <div class="quick" id="emTabs">
-        <button class="ghost on" data-t="write">To write</button><button class="ghost" data-t="draft">Drafts</button><button class="ghost" data-t="queue">Waiting to send</button><button class="ghost" data-t="sent">Sent</button><button class="ghost" data-t="problem">Problems</button>
+        <button class="ghost on" data-t="write">To write</button><button class="ghost" data-t="follow">Follow-ups</button><button class="ghost" data-t="draft">Drafts</button><button class="ghost" data-t="queue">Waiting to send</button><button class="ghost" data-t="sent">Sent</button><button class="ghost" data-t="problem">Problems</button>
       </div>
       <input type="search" id="emQ" placeholder="Name, area or type" aria-label="Find a business to write to">
       <div class="em-send"><span class="dim" id="emState" role="status"></span><button class="ghost" id="emPause">Pause sending</button></div>
@@ -589,7 +589,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#lead').classLi
 // ---------- emails (write, preview, approve) ----------
 const EM_ST={sending:'Sending',sent:'Sent',failed:'Not sent',unsure:'Check Gmail',cancelled:'Cancelled'};
 const EM_CLS={sent:'st-done',failed:'st-error',unsure:'st-stopped',cancelled:'st-stopped',sending:'st-running'};
-const EM_NONE={write:'No businesses to write to. Try another search, or <a href="#scrape">find more businesses</a>.',draft:'No drafts. Choose a business under <b>To write</b>.',queue:'Nothing is waiting to send.',sent:'Nothing sent yet.',problem:'No problems.'};
+const EM_NONE={write:'No businesses to write to. Try another search, or <a href="#scrape">find more businesses</a>.',follow:'No follow-ups to write. They show here when a business has not answered.',draft:'No drafts. Choose a business under <b>To write</b>.',queue:'Nothing is waiting to send.',sent:'Nothing sent yet.',problem:'No problems.'};
 let EMTAB='write', EMID=0, EMOPEN=null, emReq=0, emTimer=0, emSaving=Promise.resolve(true), emDirty=false, SEND={};
 async function emApi(path,body){
   try{ const r=await fetch('/api/outreach'+path,body&&{method:'POST',body:JSON.stringify(body)}), j=await r.json(); return r.ok?j:{...j,failed:true}; }
@@ -601,10 +601,12 @@ async function loadSending(){
   $('#emState').style.color=s.paused||s.live?'var(--warn)':'';
   $('#emPause').textContent=s.paused?'Resume sending':'Pause sending'; $('#emPause').disabled=s.paused&&!isOwner(); $('#emPause').title=s.paused&&!isOwner()?'Only the owner can resume sending':'';
 }
-const emRow = r => { const w=EMTAB==='write', id=w?r.key:r.id;
-  const note=w?place(r)+(r.rating?`, ${r.rating} ★ from ${(r.review_count||0).toLocaleString()}`:''):EMTAB==='queue'?(r.waiting?'Waiting: '+r.waiting:'Sends within a minute or two'):EMTAB==='sent'?(r.test?'Test, sent to the owner ':'Sent ')+when(r.sent_at):EMTAB==='problem'?cap(r.error||EM_ST[r.status]):r.subject;
+const byKey = () => EMTAB==='write'||EMTAB==='follow';
+const dayOf = t => new Date(t).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
+const emRow = r => { const w=EMTAB==='write', id=byKey()?r.key:r.id, nth={followup1:'Email 2',followup2:'Email 3',followup3:'Email 4'}[r.kind];
+  const note=EMTAB==='follow'?`Email ${r.number} of 4. ${SEND.live?(r.due_at>Date.now()?'Due '+dayOf(r.due_at):'Due now'):'Try it now, as a test'}`:w?place(r)+(r.rating?`, ${r.rating} ★ from ${(r.review_count||0).toLocaleString()}`:''):EMTAB==='queue'?(r.waiting?'Waiting: '+r.waiting+(r.waiting==='not due yet'?`, goes on ${dayOf(r.due_at)}`:''):'Sends within a minute or two'):EMTAB==='sent'?(r.test?'Test, sent to the owner ':'Sent ')+when(r.sent_at):EMTAB==='problem'?cap(r.error||EM_ST[r.status]):(nth?nth+': ':'')+r.subject;
   return `<button class="em-row" data-id="${esc(id)}"><strong>${esc(r.name||'Deleted business')}</strong><span class="dim">${esc(note)}</span></button>`; };
-const emMark = () => $$('.em-row').forEach(b=>{ const on=EMTAB==='write'?EMOPEN?.lead?.key===b.dataset.id:String(EMID)===b.dataset.id; b.classList.toggle('on',on); b.setAttribute('aria-current',on); });
+const emMark = () => $$('.em-row').forEach(b=>{ const on=byKey()?EMOPEN?.lead?.key===b.dataset.id:String(EMID)===b.dataset.id; b.classList.toggle('on',on); b.setAttribute('aria-current',on); });
 async function loadEmails(){
   const req=++emReq, t=EMTAB; loadSending(); $('#emQ').classList.toggle('hidden',t!=='write');
   const j=await emApi(`/emails?tab=${t}&q=${encodeURIComponent(t==='write'?$('#emQ').value.trim():'')}`); if(req!==emReq) return [];
@@ -622,16 +624,17 @@ async function emShow(id){
   if(!await emSave()) return; const r=await emApi('/messages/'+id); if(r.failed){ toast(r.error); return; }
   EMID=r.email.id; EMOPEN=r; emDirty=false; emSaving=Promise.resolve(true); renderEmail(); emMark(); $('#em').classList.add('open'); $('#em').scrollTop=0;
 }
-async function emWrite(key){ const r=await emApi('/drafts',{leadKey:key}); if(r.failed){ toast(r.error); loadEmails(); return; } await emShow(r.id); }
+async function emWrite(key){ const r=await emApi(EMTAB==='follow'?'/followups':'/drafts',{leadKey:key}); if(r.failed){ toast(r.error); loadEmails(); return; } await emShow(r.id); }
 function emClear(){ EMID=0; EMOPEN=null; emDirty=false; $('#em').classList.remove('open'); $('#em').innerHTML='<p class="dim">Choose a business on the left.</p>'; }
 function renderEmail(){
-  const m=EMOPEN.email, l=EMOPEN.lead||{}, c=EMOPEN.claude, edit=m.status==='draft'||m.status==='manual', kv=(k,v)=>v?`<div class="kv"><span>${k}</span><span>${v}</span></div>`:'';
+  const m=EMOPEN.email, l=EMOPEN.lead||{}, c=EMOPEN.claude, ago=EMOPEN.earlier||[], edit=m.status==='draft'||m.status==='manual', kv=(k,v)=>v?`<div class="kv"><span>${k}</span><span>${v}</span></div>`:'';
   const seen=gapsOf(l).map(g=>(GAPS[g]||[])[2]).filter(Boolean).join(', ');
   $('#em').innerHTML=`<button class="ghost small back" id="emBack">Back to the list</button>
     <div class="em-cols"><div>
       <h2>${esc(l.name||'Deleted business')}</h2><span class="dim">${esc(place(l))}</span>
       ${kv('Reviews',l.rating?`${l.rating} ★ from ${(l.review_count||0).toLocaleString()}`:'None')}${kv('Website',l.website?link(l.website,'Open website'):'None on the listing')}${kv('Google Maps',link(l.maps_url,'Open listing'))}${kv('Phone',copyable(l.phone))}
       ${seen?`<p class="dim" style="margin-top:10px">Our automatic check found: ${esc(seen)}. It can be wrong, so open the website before you mention any of this.</p>`:''}
+      ${ago.length?`<div class="em-note"><h3>Email ${EMOPEN.number} of 4</h3><p>${SEND.live&&m.due_at?`Due ${dayOf(m.due_at)}. `:''}They have not answered. Say something new, and leave out that they did not reply.</p>${ago.map((e,i)=>`<details><summary>Email ${i+1}, sent ${esc(when(e.sent_at))}</summary><p class="em-alt">${esc(e.body)}</p></details>`).join('')}</div>`:''}
       ${c?`<div class="em-note"><h3>Written by Claude</h3>${c.insight?`<p>${c.tier==='segment'?'<strong>Common problem in their business:</strong>':'<strong>What it noticed:</strong>'} ${esc(c.insight)}${c.tier==='personal'?` <span class="dim">(${c.score} of 12)</span>`:''}</p>`:''}${c.why?`<p><strong>${c.insight?'Its guess:':''}</strong> ${esc(c.why)}</p>`:''}${c.quotes.length?`<p style="margin-top:8px">It read this on their website:</p>${c.quotes.map(q=>`<blockquote>${esc(q)}</blockquote>`).join('')}<p class="dim">Open the website and check it is still true before you approve.</p>`:`<p class="dim" style="margin-top:8px">${c.tier==='segment'?'It is not based on their website, so it could suit any business of this type.':'There was no website to read, so it used only the Google Maps listing.'}</p>`}${c.critique?`<p style="margin-top:10px"><strong>Why this version:</strong> ${esc(c.critique)}</p>`:''}${c.notes.length?`<details${c.ending==='offer_notes'?' open':''}><summary>Three notes for them</summary><p class="dim" style="margin-top:8px">${c.ending==='offer_notes'?'This email offers these. If they say yes, check them against the website and send them as your reply.':'This email does not offer these, so you can compare which kind gets more replies. You can still send them in a reply.'}</p><ol class="em-three">${c.notes.map(n=>`<li>${esc(n.note)}</li>`).join('')}</ol><button type="button" class="ghost small" data-copy="${esc(c.notes.map((n,i)=>`${i+1}. ${n.note}`).join('\n\n'))}">Copy the notes</button></details>`:''}${edit&&c.alternate?`<p style="margin-top:10px"><strong>Other subject:</strong> ${esc(c.alternate)} <button type="button" class="ghost small" id="emAlt">Use it</button></p>`:''}${edit?c.versions.map((v,i)=>`<details><summary>Another version: ${esc(v.subject)}</summary><p class="em-alt">${esc(v.body)}</p><button type="button" class="ghost small" data-alt="${i}">Use this one</button></details>`).join(''):''}</div>`:''}
       ${edit?`<form id="emForm">
         <label for="emTo">To</label><input id="emTo" maxlength="200" value="${esc(m.to_email)}">
@@ -663,11 +666,11 @@ function renderEmail(){
   if(m.status==='unsure') for(const [b,sent] of [['#emYes',true],['#emNo',false]]) $(b).onclick=async()=>{ if(await after('settle',{sent},'Saved')) emNext(); };
 }
 // the next one in the list opens by itself
-async function emNext(){ emDirty=false; emSaving=Promise.resolve(true); const at=EMTAB==='write'?EMOPEN?.lead?.key:String(EMID), was=$$('.em-row').map(b=>b.dataset.id), next=was[was.indexOf(at)+1]; emClear();
-  await loadEmails(); if(EMTAB!=='write'&&next&&$$('.em-row').some(b=>b.dataset.id===next)) emShow(next); }
+async function emNext(){ emDirty=false; emSaving=Promise.resolve(true); const at=byKey()?EMOPEN?.lead?.key:String(EMID), was=$$('.em-row').map(b=>b.dataset.id), next=was[was.indexOf(at)+1]; emClear();
+  await loadEmails(); if(!byKey()&&next&&$$('.em-row').some(b=>b.dataset.id===next)) emShow(next); }
 $('#skipForm').onsubmit=async e=>{ e.preventDefault(); const r=await emApi(`/messages/${EMID}/skip`,{reason:new FormData(e.target).get('why')}); $('#skipBox').close(); if(r.failed){ toast(r.error); return; } toast('Skipped'); emNext(); };
 $('#skipCancel').onclick=()=>$('#skipBox').close();
-$('#emList').onclick=e=>{ const b=e.target.closest('.em-row'); if(b) EMTAB==='write'?emSave().then(ok=>ok&&emWrite(b.dataset.id)):emShow(b.dataset.id); };
+$('#emList').onclick=e=>{ const b=e.target.closest('.em-row'); if(b) byKey()?emSave().then(ok=>ok&&emWrite(b.dataset.id)):emShow(b.dataset.id); };
 $('#emTabs').onclick=async e=>{ const b=e.target.closest('button'); if(!b||!await emSave()) return; EMTAB=b.dataset.t; emClear(); loadEmails(); };
 let emQT=0; $('#emQ').oninput=()=>{ clearTimeout(emQT); emQT=setTimeout(loadEmails,200); };
 $('#emPause').onclick=async()=>{ const r=await emApi(SEND.paused?'/resume':'/pause',{}); if(r.failed) toast(r.error); loadEmails(); };

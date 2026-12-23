@@ -44,7 +44,7 @@ export function backupIfDue(db, dir, now = Date.now()) {
 // true for a database from before the outreach tables existed
 export function needsUpgradeBackup(db) {
   const has = (t) => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t);
-  return has('gmaps_leads') && !has('messages');
+  return has('gmaps_leads') && (!has('messages') || !db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'`).get().sql.includes(`'followup3'`));
 }
 
 const isDir = async (p) => { try { return (await fsp.stat(p)).isDirectory(); } catch { return false; } };

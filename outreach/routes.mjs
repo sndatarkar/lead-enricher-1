@@ -3,6 +3,7 @@ import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSen
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
 import { isUsableEmail } from './policy.mjs';
 import { POPPINS, composeEmail } from './letter.mjs';
+import { openFollowup } from './followups.mjs';
 import { checklist, goLive, goTest } from './golive.mjs';
 import { labelReply, listReplies, openReplies, readThread, results, sendReply } from './replies.mjs';
 import { listEmails, neverContact, openDraft, readEmail, saveDraft, skipDraft } from './drafts.mjs';
@@ -64,6 +65,7 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
     if (thread && at.startsWith('GET') && !thread[2]) { const t = readThread(O, thread[1]); return t ? json(res, 200, t) : json(res, 404, { error: "Can't find that reply." }); }
     if (thread && at.startsWith('POST') && thread[2]) { const b = await body(); return answer(thread[2] === 'send' ? sendReply(O, thread[1], b.body, user, now()) : labelReply(O, thread[1], b.label, user, now())); }
     if (at === 'POST /drafts') return answer(openDraft(O, (await body()).leadKey, user));
+    if (at === 'POST /followups') return answer(openFollowup(O, (await body()).leadKey, user, now()));
     if (at === 'POST /preview') return json(res, 200, { html: preview(O, (await body()).body) });
     const read = req.method === 'GET' && p.match(/^\/messages\/(\d+)$/);
     if (read) { const r = readEmail(O, read[1]); return r ? json(res, 200, r) : json(res, 404, { error: "Can't find that email." }); }
