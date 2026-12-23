@@ -99,3 +99,9 @@ test('opening the app twice leaves the first one and its searches alone', async 
   assert.equal(r.status, 3); assert.match(r.stderr, /already running/);
   assert.deepEqual(job(a), { status: 'running', cell: 'pending' });
 });
+test('stopping the app leaves everything in leads.db alone', { skip: process.platform === 'win32' }, async (t) => {
+  const a = await startApp(); t.after(() => a.stop()); await a.owner(); // recent change
+  const exited = a.exited(); a.interrupt(); await exited;
+  assert.deepEqual(fs.readdirSync(a.dir).filter(f => f.startsWith('leads.db')), ['leads.db']);
+  assert.equal(a.open(db => db.prepare('SELECT COUNT(*) n FROM users').get().n), 1);
+});

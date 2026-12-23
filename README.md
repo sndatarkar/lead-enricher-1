@@ -237,7 +237,7 @@ git pull
 Read the [design](docs/superpowers/specs/2026-12-22-outreach-workspace-design.md) and the [build plan](docs/superpowers/plans/2026-12-22-outreach-workspace.md).
 
 > [!WARNING]
-> The repo still contains an older command-line email sender (`run-outreach.cmd`). It sends without approval and does not notice "STOP" replies. **Don't use it.** The new version removes it.
+> **Used an older version?** It had an email sender and an online sync that could run on a timer. They are gone from this version, but a timer would still run them from your old folder. In Windows, open **Task Scheduler**, look through **Task Scheduler Library**, and delete any task that runs `run-outreach.cmd` or `run-sync.cmd`.
 
 ---
 

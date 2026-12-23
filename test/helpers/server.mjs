@@ -18,7 +18,9 @@ export async function startApp({ seed = () => {}, env = {} } = {}) {
   let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
   const base = `http://127.0.0.1:${port}`;
   const app = { dir, file, port, base, output: () => out,
-    async stop() { const done = new Promise(r => child.once('exit', r)); child.kill(); await done; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
+    exited: () => child.exitCode !== null || child.signalCode ? Promise.resolve() : new Promise(r => child.once('exit', r)),
+    interrupt: () => child.kill('SIGINT'), // what Ctrl + C does
+    async stop() { const done = app.exited(); child.kill(); await done; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
     async until(fn, what = 'condition') { for (let i = 0; i < 200; i++) { if (await fn()) return; await new Promise(r => setTimeout(r, 50)); } throw new Error(`timed out waiting for ${what}\n${out}`); },
     open(fn) { const d = new DatabaseSync(file); d.exec('PRAGMA busy_timeout=5000'); try { return fn(d); } finally { d.close(); } },
     req(p, { as, method = 'GET', body, headers = {}, form } = {}) {

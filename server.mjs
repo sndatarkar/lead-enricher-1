@@ -829,6 +829,11 @@ if (MAIN) {
   });
 }
 
+// Ctrl + C or closing the window: fold recent changes back into leads.db, so that one file is complete
+for (const signal of MAIN ? ['SIGINT', 'SIGTERM', 'SIGHUP'] : []) {
+  process.once(signal, () => { try { db.close(); } catch { /* already closed */ } process.exit(0); });
+}
+
 function startWork() {
   // daily backup: at start, then hourly so a new day or a returning drive is picked up
   backups.run();

@@ -63,6 +63,12 @@ foreach ($name in '', '.env', 'leads.db', 'leads.db-wal', 'backups') {
   } else { Good "$label is private" }
 }
 
+# Timers from older versions could still email people without approval. Only reported, never changed.
+try {
+  $old = @(Get-ScheduledTask | Where-Object { ($_.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)" }) -match 'run-outreach|send-outreach|run-sync|sync\.mjs' })
+  foreach ($task in $old) { Bad "The Windows timer '$($task.TaskName)' still runs the old email sender or sync. Delete it in Task Scheduler." }
+} catch { Warn "Couldn't check Windows timers. Look in Task Scheduler for run-outreach or run-sync." }
+
 Write-Host "`nAdministrators on this PC (they can always open your files):"
 try { Get-LocalGroupMember -SID 'S-1-5-32-544' | ForEach-Object { Write-Host "  $($_.Name)" } }
 catch { Warn "Couldn't list them. Look under Settings, Accounts, Other users." }

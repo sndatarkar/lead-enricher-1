@@ -143,17 +143,18 @@ test('settings status shows booleans, never secret values')
 
 **Interfaces:** Produces `dailyCap(sentDays)` moved to `outreach/policy.mjs`: `0-2 -> 20, 3-6 -> 40, 7-10 -> 70, 11+ -> 100`. Keep `gmaps/db.mjs` statements and the `outreach_sends` table, because Task 11 reads them. Keep `syncUpsertLead` and `test/sync-upsert.test.mjs`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```js
 test('no tracked file outside outreach/mailer.mjs imports nodemailer')
+test('stopping the app leaves everything in leads.db alone')  // added: folds the -wal file back in
 test('dailyCap follows 20/40/70/100 by days sent')
 ```
 
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement. README: replace Render and SMTP sections with the new setup, and tell the owner to delete the old Windows scheduled tasks.
-- [ ] **Step 4:** Run `npm test`. Expected: pass.
-- [ ] **Step 5:** Commit: `retire the unapproved sender, and online sync`.
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Implement. README: replace Render and SMTP sections with the new setup, and tell the owner to delete the old Windows scheduled tasks.
+- [x] **Step 4:** Run `npm test`. Expected: pass.
+- [x] **Step 5:** Commit: `retire the unapproved sender and online sync`.
 
 ---
 
