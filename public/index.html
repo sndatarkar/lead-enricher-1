@@ -675,16 +675,17 @@ async function rpShow(id){ rpKeep(); const t=await emApi('/replies/'+id); if(t.f
 const rpKeep = () => { if($('#rpBody')) rpText[RPID]=$('#rpBody').value; }; // a half-written answer is kept while you look at another
 function rpClear(){ RPID=0; RPT=null; $('#rp').classList.remove('open'); $('#rp').innerHTML='<p class="dim">Choose a reply on the left.</p>'; }
 const rpNotes = n => 'Hello,\n\nHere are the three notes.\n\n'+n.map((x,i)=>`${i+1}. ${x}`).join('\n\n');
+const rpBody = s => esc(s).replace(/\[([^\][\n]{1,80})\]\((https:\/\/[^\s<>()]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
 function renderThread(){
-  const {reply:r,items,lead:l,notes,ending,draft,booking}=RPT, stopped=r.label==='stop', going=items.filter(i=>i.from==='us'&&(i.status==='approved'||i.status==='sending')).pop();
+  const {reply:r,items,lead:l,notes,ending,invite,draft,booking}=RPT, stopped=r.label==='stop', going=items.filter(i=>i.from==='us'&&(i.status==='approved'||i.status==='sending')).pop();
   $('#rp').innerHTML=`<button class="ghost small back" id="rpBack">Back to the list</button>
     <h2>${esc(l?.name||r.from_email)}</h2><span class="dim">${esc(l?place(l):'')}</span>${r.test?'<p class="dim" style="margin-top:8px">This is a test. Your answer comes to the owner, and nothing changes for the business.</p>':''}
     ${l?`<p class="rp-links">${link(l.website,'Open website')} ${link(l.maps_url,'Open listing')} ${copyable(l.phone)}</p>`:''}
-    <div class="rp-thread">${items.map(i=>`<div class="rp-msg ${i.from}"><div class="dim">${i.from==='us'?'You':esc(i.email)}, ${esc(when(i.at))}${i.from==='us'&&i.status==='approved'?', leaving in a minute or two':i.status==='failed'||i.status==='cancelled'?`, <strong>not sent: ${esc(i.error||'cancelled')}</strong>`:i.status==='unsure'?', <strong>check Gmail to see if it was sent</strong>':''}</div><p>${esc(i.body)}</p></div>`).join('')}</div>
+    <div class="rp-thread">${items.map(i=>`<div class="rp-msg ${i.from}"><div class="dim">${i.from==='us'?'You':esc(i.email)}, ${esc(when(i.at))}${i.from==='us'&&i.status==='approved'?', leaving in a minute or two':i.status==='failed'||i.status==='cancelled'?`, <strong>not sent: ${esc(i.error||'cancelled')}</strong>`:i.status==='unsure'?', <strong>check Gmail to see if it was sent</strong>':''}</div><p>${rpBody(i.body)}</p></div>`).join('')}</div>
     <h3>What did they mean?</h3><div class="act rp-labels">${[['interested','Interested'],['later','Not now'],['no','Not interested'],['stop','Asked to stop']].map(([k,t])=>`<button class="ghost${r.label===k?' on':''}" data-l="${k}" aria-pressed="${r.label===k}">${t}</button>`).join('')}</div>
     ${stopped?'<p style="margin-top:18px">They asked us to stop, so nobody can email them from here.</p>':going?`<p style="margin-top:18px">Your answer is on its way.</p><div class="act"><button class="ghost" id="rpUndo" data-m="${going.id}">Take it back to change it</button></div>`:`
     <form id="rpForm"><label for="rpBody">Your answer</label><textarea id="rpBody" maxlength="10000" placeholder="Hello,">${esc(rpText[r.id]??draft)}</textarea><p class="dim">Your signature is added at the end.</p>
-      <div class="act"><button id="rpSend">Send</button>${notes.length?'<button type="button" class="ghost" id="rpUse">Put in the three notes</button>':''}${booking?'<button type="button" class="ghost" id="rpBook">Add Schedule It</button>':''}${r.handled_at?'':'<button type="button" class="ghost" id="rpDone">No answer needed</button>'}</div>
+      <div class="act"><button id="rpSend">Send</button>${notes.length?'<button type="button" class="ghost" id="rpUse">Put in the three notes</button>':''}${booking?'<button type="button" class="ghost" id="rpBook">Offer a call</button>':''}${r.handled_at?'':'<button type="button" class="ghost" id="rpDone">No answer needed</button>'}</div>
       ${notes.length&&ending==='offer_notes'?'<p class="dim" style="margin-top:10px">Your email offered them three notes. Check them against the website before you send.</p>':''}</form>`}`;
   $('#rp').scrollTop=$('#rp').scrollHeight; $('#rpBack').onclick=()=>{ rpKeep(); $('#rp').classList.remove('open'); };
   const post=async(path,body,done)=>{ const x=await emApi(path,body); if(x.failed){ toast(x.error); return false; } toast(done); return true; };
@@ -692,7 +693,10 @@ function renderThread(){
     if(await post(`/replies/${r.id}/label`,{label:k},'Saved')){ if(k==='interested'){ await loadReplies(); rpShow(r.id); } else { delete rpText[r.id]; $('#rpBody')?.remove(); rpClear(); loadReplies(); } } });
   if($('#rpUndo')) $('#rpUndo').onclick=async e=>{ if(await post(`/messages/${e.target.dataset.m}/undo`,{},'Taken back')){ delete rpText[r.id]; await loadReplies(); rpShow(r.id); } };
   if($('#rpUse')) $('#rpUse').onclick=()=>{ const t=$('#rpBody'); if(t.value.trim()&&!confirm('Replace what you wrote with the three notes?')) return; t.value=rpNotes(notes); t.focus(); };
-  if($('#rpBook')) $('#rpBook').onclick=()=>{ const t=$('#rpBody'); if(!t.value.includes(booking)) t.value=(t.value.trimEnd()||'Hello,')+`\n\nSchedule It: ${booking}`; t.focus(); t.scrollTop=t.scrollHeight; toast('Added. They see only the words Schedule It, as a link.'); };
+  if($('#rpBook')) $('#rpBook').onclick=()=>{ const t=$('#rpBody'); if(t.value.includes(booking)){ toast('The call is already in your answer.'); return; }
+    const sent=notes.length&&t.value.includes(notes[0].slice(0,40)); // the line written for this business talks about the notes
+    const say=sent?(invite||'If you would like to go through these together, [schedule it here].'):'If it is easier to talk this through, [schedule it here] at a time that suits you.';
+    t.value=(t.value.trimEnd()||'Hello,')+'\n\n'+say.replace(/\[([^\]]+)\]/,(_,w)=>`[${w}](${booking})`); t.focus(); t.scrollTop=t.scrollHeight; toast('Added. In the email, only the words in [ ] show, as a link.'); };
   if($('#rpDone')) $('#rpDone').onclick=async()=>{ if(await post(`/replies/${r.id}/label`,{label:'done'},'Moved to Done')){ delete rpText[r.id]; $('#rpBody').remove(); rpClear(); loadReplies(); } };
   if($('#rpForm')) $('#rpForm').onsubmit=async e=>{ e.preventDefault(); const b=$('#rpSend'); b.disabled=true; if(await post(`/replies/${r.id}/send`,{body:$('#rpBody').value},r.test?'Sending. It comes to the owner as a test.':'Sending')){ delete rpText[r.id]; $('#rpBody').remove(); await loadReplies(); rpShow(r.id); } else b.disabled=false; };
 }

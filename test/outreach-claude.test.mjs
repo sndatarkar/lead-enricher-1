@@ -29,7 +29,8 @@ const NOTES = [
   { note: 'Move the line about children sitting in the chair to the top of your first page. It is the first thing a worried parent wants to know.', quote: Q },
   { note: 'Say how long you have been open beside your name. People choosing a dentist look for that before they look at treatments.', quote: 'Open since 1998' },
   { note: 'Put the chair visit in your Google listing too, in the same words. Many parents will read that and never open the website.', quote: Q }];
-const GOOD = { notes: NOTES, tier: 'personal', insight: 'Children sit in the chair first', scores: { specific: 3, relevant: 2, recent: 1, safe: 3 }, alternate_subject: 'Nervous children', shape: 'hidden_strength', other_versions: OTHERS, critique: 'Starts with their own idea and asks for one word back.', subject: 'The chair first', body: BODY, quotes: ['let children sit in the chair before any treatment'], assumed_problem: 'Parents never read it and call someone else' };
+const INVITE = 'If you want to see where that line could go, [schedule it here] and we can look at your page together.';
+const GOOD = { invite: INVITE, notes: NOTES, tier: 'personal', insight: 'Children sit in the chair first', scores: { specific: 3, relevant: 2, recent: 1, safe: 3 }, alternate_subject: 'Nervous children', shape: 'hidden_strength', other_versions: OTHERS, critique: 'Starts with their own idea and asks for one word back.', subject: 'The chair first', body: BODY, quotes: ['let children sit in the chair before any treatment'], assumed_problem: 'Parents never read it and call someone else' };
 const ASK = '\n\nDo new parents ask you about it?', mid = (x) => BODY.replace(ASK, ' ' + x + ASK); // the question stays last
 function world({ site = SITE, ending = 'question' } = {}) {
   const w = makeWorld(); w.O.setSetting('identity', { senderName: 'Asha', legalName: 'Sample Media', address: '1 Sample Road' }); w.O.setSetting('services', 'Websites\nSEO');
@@ -154,4 +155,9 @@ test('half the businesses are offered the notes, and the offer is only made when
   const yes = { ...OFFERED(GOOD), other_versions: OTHERS.map(OFFERED) }; assert.equal((await w.call('save_draft', { id: w.key, ...yes })).error, undefined); assert.equal(readEmail(w.O, msg(w).id).claude.ending, 'offer_notes');
   const q = world(); await q.call('read_business', { id: q.key }); assert.match((await q.call('save_draft', { id: q.key, ...yes })).error, /question/i); // the other half stays a fair comparison
   const none = world({ ending: 'offer_notes', site: '' }); assert.equal((await none.call('read_business', { id: none.key })).ending, 'question'); assert.equal((await none.call('save_draft', { id: none.key, ...SEGMENT })).error, undefined);
+});
+test('the line that offers a call fits the business and marks the words to click', async () => {
+  const w = world(); await w.call('read_business', { id: w.key }); const save = async (invite) => (await w.call('save_draft', { id: w.key, ...GOOD, invite })).error;
+  for (const x of [undefined, '', '[schedule it here]', INVITE.replace(/[[\]]/g, ''), INVITE + ' [Again].', INVITE.replace('page', 'page at www.x.com'), INVITE.replace('page', 'page for 4999'), 'Unlock your potential when you [schedule it here] with our team today.']) assert.match(await save(x), /invite/, x);
+  assert.equal(await save(INVITE), undefined); assert.equal(JSON.parse(w.db.prepare('SELECT facts_json f FROM analyses ORDER BY id DESC').get().f).invite, INVITE);
 });

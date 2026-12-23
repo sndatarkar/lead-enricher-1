@@ -54,6 +54,11 @@ These go to the owner if they say yes, so they must be worth reading on their ow
 - You have read only text. Do not comment on how the website looks, its pictures or its speed.
 - Kind and plain. No selling, and no mention of us.
 
+Then write the invite: one sentence that offers a call, placed under the notes when the owner says yes.
+- It follows from this business and these notes: what the two of you would look at or settle on the call. If it could go to any other business, rewrite it.
+- Put the words to click in [square brackets], as part of the sentence, such as [schedule it here] or [pick a time]. The app adds the link.
+- 10 to 35 words. No pressure, and nothing about a free consultation.
+
 STEP 5. CHECK, and rewrite until every answer is yes
 1. Personal tier: would this email be wrong if it went to someone else?
 2. Is every fact found in website_text, the facts or our_past_work?
@@ -97,8 +102,9 @@ const TOOLS = [
       assumed_problem: { type: 'string', description: 'The problem you are guessing they have, and what it costs them. One sentence, for the person approving.' },
       alternate_subject: { type: 'string', description: 'A second subject, 2 to 4 words.' },
       notes: { type: 'array', maxItems: 3, description: 'Exactly three for the personal tier when website_text was read, otherwise empty. See step 4.', items: obj({ note: { type: 'string' }, quote: { type: 'string', description: 'The passage it rests on, word for word from website_text.' } }, ['note', 'quote']) },
+      invite: { type: 'string', description: 'One sentence offering a call about these notes, with the words to click in [square brackets]. Needed whenever notes are. See step 4.' },
       other_versions: { type: 'array', minItems: 2, maxItems: 2, description: 'The two versions you did not choose, each in another shape. The person can pick them instead.', items: obj({ shape: SHAPE, subject: { type: 'string' }, body: { type: 'string' } }, ['shape', 'subject', 'body']) },
-      critique: { type: 'string', description: 'One or two plain sentences: what made the owner more likely to answer this version than the other two.' } }, ['id', 'tier', 'insight', 'scores', 'shape', 'subject', 'alternate_subject', 'body', 'quotes', 'assumed_problem', 'notes', 'other_versions', 'critique']) },
+      critique: { type: 'string', description: 'One or two plain sentences: what made the owner more likely to answer this version than the other two.' } }, ['id', 'tier', 'insight', 'scores', 'shape', 'subject', 'alternate_subject', 'body', 'quotes', 'assumed_problem', 'notes', 'invite', 'other_versions', 'critique']) },
 ];
 
 // Half the businesses are offered the notes and half only get a question, so the replies can be compared.
@@ -150,6 +156,14 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
     return p && at + p;
   }
 
+  function badInvite(s, l, known) {
+    const words = s.split(/\s+/).length, bare = s.replace(/[[\]]/g, '');
+    if (!/^[^\][]*\[[^\][]{4,40}\][^\][]*$/.test(s)) return 'mark the words to click once, in [square brackets].';
+    if (words < 10 || words > 35) return `it has ${words} words. Use 10 to 35.`;
+    if (hidePeople(bare) !== bare) return 'leave out email addresses and phone numbers.';
+    const { warnings } = checkText({ subject: '', body: bare }, l, known); return warnings.join(' ') || noise(bare);
+  }
+
   const run = {
     businesses_to_write({ search = '', count = 10 }) {
       const rows = listEmails(O, 'write', String(search), now()).rows.slice(0, Math.min(20, Math.max(1, Math.trunc(count) || 10)));
@@ -162,7 +176,7 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
       seen.set(l.key, ok ? text : '');
       return { ...about(l), ending: ok ? endingFor(l.key) : 'question', website_text: ok ? text : classifyWeb(l.website).kind === 'own' ? 'The website could not be read. Use the segment tier, or skip this business. Do not guess what the website says.' : 'The page could not be read. Use only the facts above.' };
     },
-    save_draft({ id, tier, insight, scores, shape, subject, alternate_subject, body, quotes, assumed_problem, notes, other_versions, critique }) {
+    save_draft({ id, tier, insight, scores, shape, subject, alternate_subject, body, quotes, assumed_problem, notes, invite, other_versions, critique }) {
       const l = find(id); if (!l) return { error: "Can't find that business." };
       if (!seen.has(l.key)) return { error: 'Call read_business for this business first.' };
       const site = seen.get(l.key), own = classifyWeb(l.website).kind === 'own', q = (Array.isArray(quotes) ? quotes : []).map(s => String(s).trim()).filter(Boolean).slice(0, 3);
@@ -187,6 +201,8 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
       if (studied && (three.length !== 3 || new Set(three.map(n => flat(n.note))).size !== 3)) return { error: 'Send three notes about their website, all different.' };
       for (const [i, n] of three.entries()) { const p = badNote(n, i, l, site, known); if (p) return { error: p }; }
 
+      const call = studied ? text(invite) : '', off = studied && badInvite(call, l, known); if (off) return { error: `invite: ${off}` };
+
       const before = past('1=1', 31).filter(r => r.lead_key !== l.key);
       if (before[0]?.facts.shape === shape) return { error: `The email before this one also used the shape ${shape}. Choose one of your other versions, or write a new shape.` };
       const used = new Set(before.flatMap(r => sentences(r.body))), again = sentences(all[0].body).find(x => used.has(x));
@@ -194,7 +210,7 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
 
       const open = openDraft(O, l.key, null); if (open.error) return open;
       if (O.db.prepare('SELECT edited FROM messages WHERE id=?').get(open.id).edited) return { error: 'A person has already worked on this one. Leave it.' };
-      const note = Number(O.db.prepare(`INSERT INTO analyses (lead_key,reason,facts_json,status,created_at) VALUES (?,?,?,'claude',?)`).run(l.key, text(assumed_problem).slice(0, 500), JSON.stringify({ quotes: q, site: known, shape, tier, insight: text(insight).slice(0, 300), score: total, alternate_subject: text(alternate_subject), notes: three, ending, critique: String(critique).slice(0, 500), versions: all.slice(1), original: { subject: all[0].subject, body: all[0].body } }), now()).lastInsertRowid);
+      const note = Number(O.db.prepare(`INSERT INTO analyses (lead_key,reason,facts_json,status,created_at) VALUES (?,?,?,'claude',?)`).run(l.key, text(assumed_problem).slice(0, 500), JSON.stringify({ quotes: q, site: known, shape, tier, insight: text(insight).slice(0, 300), score: total, alternate_subject: text(alternate_subject), notes: three, invite: call, ending, critique: String(critique).slice(0, 500), versions: all.slice(1), original: { subject: all[0].subject, body: all[0].body } }), now()).lastInsertRowid);
       O.db.prepare(`UPDATE messages SET subject=?, body=?, analysis_id=?, status='draft' WHERE id=? AND edited=0 AND status IN ('manual','draft')`).run(all[0].subject, all[0].body, note, open.id);
       O.log({ action: 'draft written by Claude', leadKey: l.key, detail: { message: open.id } });
       return { saved: true, note: 'It is under Emails, Drafts in Leader-One. A person must approve it.' };

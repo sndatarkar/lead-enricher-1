@@ -278,7 +278,7 @@ Claude gets the business's name, type, area, rating and website text, plus those
 
 ### Answer replies
 
-Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. If your email offered the three notes, **Put in the three notes** adds them for you. **Add Schedule It** adds a link to your booking page, which you set in **Dashboard > Email**. Anyone who asks to stop is blocked at once.
+Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. If your email offered the three notes, **Put in the three notes** adds them for you. **Offer a call** adds a sentence that fits what you wrote, with a link to your booking page, which you set in **Dashboard > Email**. Anyone who asks to stop is blocked at once.
 
 **What works** compares the replies to emails that offer the notes with those that only ask a question.
 
