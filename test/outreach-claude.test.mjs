@@ -15,11 +15,17 @@ import { readEmail, saveDraft, skipDraft, listEmails } from '../outreach/drafts.
 import { approve } from '../outreach/queue.mjs';
 
 const SITE = 'Smile Dental. We let children sit in the chair before any treatment. Open since 1998. Email [email] or call [phone].';
-const BODY = 'Hello,\n\nI was reading your website and liked that you let children sit in the chair before any treatment. Most parents will not find that, because it is far down the page.\n\nWe are Sample Media, based in Nagpur. We could move it to the top with a WhatsApp button beside it.\n\nShall I send you a free picture of how it would look?';
+const SELL = '\n\nWe are Sample Media, based in Nagpur, and we could put that line where a new parent sees it first.\n\nDo new parents ask you about it?';
+const BODY = 'Hello,\n\nYour website says you let children sit in the chair before any treatment. That line is near the bottom of the page.\n\nIt probably means most nervous parents never read it, and your phone stays quiet when it could have rung.' + SELL;
 const OTHERS = [
-  { shape: 'honest_question', subject: 'How do parents find you?', body: 'Hello,\n\nHow do most new parents hear about you? Your website tells them that children sit in the chair before any treatment, which is the thing a nervous parent wants to know. I ask because that line sits quite low.\n\nSample Media is my company, based in Nagpur, and we make websites. Want me to show you a small change?' },
-  { shape: 'very_short', subject: 'One line on your website', body: 'Hello,\n\nThe line about children sitting in the chair first is the best thing on your website, and it is near the bottom. I would move it up. I make websites at Sample Media, based in Nagpur. Should I send you a picture of it?' }];
-const GOOD = { shape: 'hidden_strength', other_versions: OTHERS, critique: 'Starts with their own idea and asks for one word back.', subject: 'The chair visit on your website', body: BODY, quotes: ['let children sit in the chair before any treatment'], why: 'Parents look for this' };
+  { shape: 'honest_question', subject: 'Before the treatment', body: 'Hello,\n\nChildren sit in your chair before any treatment, according to your website. I had not seen a clinic say that.\n\nI am guessing parents only learn it once they arrive, so the ones who are unsure choose somewhere else. At Sample Media, based in Nagpur, we help clinics put such things where people look first.\n\nDo parents mention it when they call you?' },
+  { shape: 'customer_moment', subject: 'A nervous parent', body: 'Hello,\n\nSomeone who has a frightened child wants to know one thing: whether the dentist is patient. Your website answers it, because children sit in the chair before any treatment.\n\nThat person usually looks at the first screen and leaves. Sample Media, based in Nagpur, moves lines like yours to where they are read.\n\nWould that help you?' }];
+const SEGMENT = { tier: 'segment', insight: 'Parents call to ask the same things', scores: { specific: 0, relevant: 2, recent: 0, safe: 3 }, quotes: [], assumed_problem: 'The desk answers the same calls all day', critique: 'x', shape: 'honest_question', subject: 'The same calls', alternate_subject: 'Your front desk',
+  body: 'Hello,\n\nMost dental clinics answer the same few calls all day: the timings, the cost, whether a child will be seen.\n\nEach call is short, but together they usually take an hour from the person at your desk. At Sample Media, based in Nagpur, we put those answers where people find them before they dial.\n\nDoes this happen at your clinic too?',
+  other_versions: [{ shape: 'customer_moment', subject: 'Before they dial', body: 'Hello,\n\nSomeone who has a toothache at night wants two answers: are you open tomorrow, and can they come. If they cannot find out, they probably try the next clinic on the list, and you never know they looked.\n\nSample Media, based in Nagpur, helps clinics answer that before the phone rings.\n\nDo you hear this from your patients?' },
+    { shape: 'fix_today', subject: 'Your voicemail message', body: 'Hello,\n\nA small thing that helps many clinics: record a message with the timings for people who call after hours. Without it, a caller often assumes you are closed for good and tries another place.\n\nYou can do that yourself today. The rest of that work is what Sample Media, based in Nagpur, does for clinics.\n\nDo you already have one?' }] };
+const GOOD = { tier: 'personal', insight: 'Children sit in the chair first', scores: { specific: 3, relevant: 2, recent: 1, safe: 3 }, alternate_subject: 'Nervous children', shape: 'hidden_strength', other_versions: OTHERS, critique: 'Starts with their own idea and asks for one word back.', subject: 'The chair first', body: BODY, quotes: ['let children sit in the chair before any treatment'], assumed_problem: 'Parents never read it and call someone else' };
+const ASK = '\n\nDo new parents ask you about it?', mid = (x) => BODY.replace(ASK, ' ' + x + ASK); // the question stays last
 function world({ site = SITE } = {}) {
   const w = makeWorld(); w.O.setSetting('identity', { senderName: 'Asha', legalName: 'Sample Media', address: '1 Sample Road' }); w.O.setSetting('services', 'Websites\nSEO');
   w.key = seedLead(w, { name: 'Smile Dental', category: 'Dental clinic', locality: 'Sadar', email: 'secret@smile.in', phone: '98765 43210', website: 'https://smile.in', rating: 4.6, review_count: 38, tw_score: 9 });
@@ -39,19 +45,19 @@ test('email addresses and phone numbers in website text are hidden', () => {
 test('Claude saves a draft for a person to approve, with what it is based on', async () => {
   const w = world(); await w.call('read_business', { id: w.key }); const r = await w.call('save_draft', { id: w.key, ...GOOD }); assert.equal(r.error, undefined);
   const m = msg(w); assert.deepEqual([m.status, m.to_email, m.edited, m.approved_by], ['draft', 'secret@smile.in', 0, null]); assert.doesNotMatch(JSON.stringify(r), /secret@/);
-  assert.deepEqual(readEmail(w.O, m.id).claude, { quotes: GOOD.quotes, why: GOOD.why, critique: GOOD.critique, versions: OTHERS }); assert.equal(listEmails(w.O, 'draft').rows.length, 1);
-  assert.equal((await w.call('save_draft', { id: w.key, ...GOOD, subject: 'Second try' })).error, undefined); assert.equal(msg(w).subject, 'Second try'); assert.equal(listEmails(w.O, 'draft').rows.length, 1);
+  assert.deepEqual(readEmail(w.O, m.id).claude, { quotes: GOOD.quotes, why: GOOD.assumed_problem, critique: GOOD.critique, versions: OTHERS, tier: 'personal', insight: GOOD.insight, score: 9, alternate: 'Nervous children' }); assert.equal(listEmails(w.O, 'draft').rows.length, 1);
+  assert.equal((await w.call('save_draft', { id: w.key, ...GOOD, subject: 'Second try now' })).error, undefined); assert.equal(msg(w).subject, 'Second try now'); assert.equal(listEmails(w.O, 'draft').rows.length, 1);
 });
 test('made-up things are refused', async () => {
   const w = world(); assert.match((await w.call('save_draft', { id: w.key, ...GOOD })).error, /read_business/); await w.call('read_business', { id: w.key });
   const bad = async (o) => { const r = await w.call('save_draft', { id: w.key, ...GOOD, ...o }); assert.ok(r.error, JSON.stringify(o)); return r.error; };
   assert.match(await bad({ quotes: ['we have the best lasers'] }), /quote/i); await bad({ quotes: [] }); await bad({ quotes: ['the'] });
-  assert.match(await bad({ body: BODY + '\n\nIt costs 4999.' }), /4999/); await bad({ body: BODY + ' See www.x.com' }); await bad({ body: BODY + ' [name]' }); await bad({ body: 'Too short.' }); await bad({ body: BODY + ' word'.repeat(120) }); await bad({ body: BODY + '\n\nRegards,\nAsha' }); await bad({ subject: '' }); await bad({ subject: 'x'.repeat(90) });
+  assert.match(await bad({ body: mid('It costs 4999.') }), /4999/); assert.match(await bad({ body: mid('See www.x.com') }), /link/); assert.match(await bad({ body: mid('[name]') }), /Fill in/); await bad({ body: 'Too short.' }); assert.match(await bad({ body: mid('word '.repeat(30)) }), /words/); await bad({ body: BODY + '\n\nRegards,\nAsha' }); for (const subject of ['', 'Teeth', 'One two three four five', 'Re: your clinic']) await bad({ subject }); await bad({ alternate_subject: 'x' });
   assert.equal(w.db.prepare('SELECT COUNT(*) n FROM messages').get().n, 0);
-  assert.equal((await w.call('save_draft', { id: w.key, ...GOOD, body: BODY + '\n\nYou have been open since 1998.' })).error, undefined); assert.equal(approve(w.O, msg(w).id, { id: 1 }).error, undefined); // 1998 is on the website
+  assert.equal((await w.call('save_draft', { id: w.key, ...GOOD, body: mid('Open since 1998.') })).error, undefined); assert.equal(approve(w.O, msg(w).id, { id: 1 }).error, undefined); // 1998 is on the website
 });
-test('a website that cannot be read is skipped, not guessed', async () => {
-  const w = world({ site: '' }), r = await w.call('read_business', { id: w.key }); assert.match(r.website_text, /could not/i); assert.match((await w.call('save_draft', { id: w.key, ...GOOD, quotes: [] })).error, /skip/i);
+test('a website that cannot be read is never guessed at', async () => {
+  const w = world({ site: '' }), r = await w.call('read_business', { id: w.key }); assert.match(r.website_text, /could not/i); assert.match((await w.call('save_draft', { id: w.key, ...GOOD, quotes: [] })).error, /segment/i); assert.equal((await w.call('save_draft', { id: w.key, ...SEGMENT })).error, undefined);
   w.db.prepare(`UPDATE gmaps_leads SET website='' WHERE key=?`).run(w.key); await w.call('read_business', { id: w.key }); assert.equal((await w.call('save_draft', { id: w.key, ...GOOD, quotes: [] })).error, undefined); // no website: the listing is enough
 });
 test('words a person wrote are never overwritten, and approved or blocked businesses are left alone', async () => {
@@ -89,25 +95,41 @@ test('the connector speaks to Claude over its own input and output', async (t) =
 test('three real versions are asked for, and each one is checked', async () => {
   const w = world(); await w.call('read_business', { id: w.key }); const bad = async (o) => { const r = await w.call('save_draft', { id: w.key, ...GOOD, ...o }); assert.ok(r.error, JSON.stringify(o)); return r.error; };
   assert.match(await bad({ other_versions: [] }), /two other versions/i); await bad({ other_versions: [OTHERS[0], OTHERS[0]] }); await bad({ other_versions: [OTHERS[0], { ...OTHERS[1], shape: 'hidden_strength' }] }); await bad({ shape: 'poem' }); await bad({ critique: '' });
-  assert.match(await bad({ other_versions: [OTHERS[0], { ...OTHERS[1], body: OTHERS[1].body + ' It costs 4999.' }] }), /version 3.*4999/i); assert.equal((await w.call('save_draft', { id: w.key, ...GOOD })).error, undefined);
+  assert.match(await bad({ other_versions: [OTHERS[0], { ...OTHERS[1], body: OTHERS[1].body.replace('\n\nWould', ' It costs 4999.\n\nWould') }] }), /version 3.*4999/i); assert.equal((await w.call('save_draft', { id: w.key, ...GOOD })).error, undefined);
 });
 test('words that sound like marketing or a machine are refused', async () => {
   const w = world(); await w.call('read_business', { id: w.key });
-  for (const x of ['It is great!', 'We build seamless websites.', 'This will elevate your clinic.', 'It works \u2014 every time.', 'I hope this email finds you well.']) assert.ok((await w.call('save_draft', { id: w.key, ...GOOD, body: GOOD.body + '\n\n' + x })).error, x);
+  for (const x of ['It is great!', 'A seamless website.', 'This will elevate your clinic.', 'It works \u2014 every time.', 'I hope this finds you well.', 'Just following up on this.']) assert.match((await w.call('save_draft', { id: w.key, ...GOOD, body: mid(x) })).error, /marketing/, x);
 });
 test('two emails in a row never share a shape or a sentence', async () => {
   const w = world(), other = seedLead(w, { name: 'Two', website: 'https://two.in' }); for (const id of [w.key, other]) await w.call('read_business', { id }); await w.call('save_draft', { id: w.key, ...GOOD });
   assert.match((await w.call('save_draft', { id: other, ...GOOD })).error, /shape/i);
-  const swapped = { ...OTHERS[0], other_versions: [{ shape: 'hidden_strength', subject: GOOD.subject, body: GOOD.body }, OTHERS[1]], critique: 'x', quotes: GOOD.quotes, why: 'x' };
+  const swapped = { ...GOOD, ...OTHERS[0], other_versions: [{ shape: 'hidden_strength', subject: GOOD.subject, body: GOOD.body }, OTHERS[1]], critique: 'x' };
   assert.equal((await w.call('save_draft', { id: other, ...swapped })).error, undefined);
   const third = seedLead(w, { name: 'Three', website: 'https://three.in' }); await w.call('read_business', { id: third }); assert.match((await w.call('save_draft', { id: third, ...GOOD })).error, /same sentence/i);
   assert.equal((await w.call('save_draft', { id: w.key, ...GOOD })).error, undefined); // rewriting its own draft is fine
 });
 test('Claude learns from what a person changed and what they threw away', async () => {
-  const w = world(); w.O.setSetting('proof', 'Everything Powerlifting: visits from Google went from 292 to 889 a month.'); await w.call('read_business', { id: w.key }); await w.call('save_draft', { id: w.key, ...GOOD, body: GOOD.body + '\n\nOne client went from 292 to 889 visits a month.' });
+  const w = world(); w.O.setSetting('proof', 'Everything Powerlifting: visits from Google went from 292 to 889 a month.'); await w.call('read_business', { id: w.key }); await w.call('save_draft', { id: w.key, ...GOOD, body: mid('A client went from 292 to 889 visits.') });
   const first = msg(w); let b = await w.call('businesses_to_write', {}); assert.deepEqual(b.learn_from_edits, []); assert.match(b.our_past_work, /292/);
   saveDraft(w.O, first.id, { to: 'a@b.in', subject: 'Hi', body: 'Shorter. Call me on 98765 43210.' }, { id: 1 }); assert.equal(approve(w.O, first.id, { id: 1 }, { warningsAck: true }).error, undefined);
   b = await w.call('businesses_to_write', {}); assert.equal(b.learn_from_edits.length, 1); assert.match(b.learn_from_edits[0].you_wrote, /children sit/); assert.match(b.learn_from_edits[0].person_changed_it_to, /Shorter/); assert.doesNotMatch(JSON.stringify(b), /98765/);
-  const two = seedLead(w, { name: 'Two', website: 'https://two.in' }); await w.call('read_business', { id: two }); await w.call('save_draft', { id: two, ...OTHERS[0], other_versions: [{ shape: 'fix_today', subject: 'x', body: GOOD.body }, OTHERS[1]], critique: 'x', quotes: GOOD.quotes, why: 'x' });
-  skipDraft(w.O, msg(w).id, 'bad draft', { id: 1 }); assert.match((await w.call('businesses_to_write', {})).thrown_away[0], /How do most new parents/);
+  const two = seedLead(w, { name: 'Two', website: 'https://two.in' }); await w.call('read_business', { id: two }); await w.call('save_draft', { id: two, ...GOOD, ...OTHERS[0], other_versions: [{ shape: 'fix_today', subject: 'The chair first', body: GOOD.body }, OTHERS[1]] });
+  skipDraft(w.O, msg(w).id, 'bad draft', { id: 1 }); assert.match((await w.call('businesses_to_write', {})).thrown_away[0], /Children sit in your chair/);
+});
+
+test('only an insight that scores well is used, otherwise the email is about their line of business', async () => {
+  const w = world(); await w.call('read_business', { id: w.key }); const save = async (o) => (await w.call('save_draft', { id: w.key, ...GOOD, ...o })).error;
+  for (const scores of [{ specific: 1, relevant: 2, recent: 1, safe: 2 }, { specific: 3, relevant: 0, recent: 3, safe: 3 }, { specific: 3, relevant: 3, recent: 3, safe: 0 }]) assert.match(await save({ scores }), /segment/);
+  assert.ok(await save({ scores: { specific: 9, relevant: 9, recent: 9, safe: 9 } })); assert.ok(await save({ scores: undefined })); assert.ok(await save({ tier: 'best' })); assert.ok(await save({ insight: ' ' })); assert.ok(await save({ assumed_problem: '' }));
+  assert.match((await w.call('save_draft', { id: w.key, ...SEGMENT, body: SEGMENT.body.replace('Each call', 'I saw your website. Each call') })).error, /words|imply/);
+  assert.match((await w.call('save_draft', { id: w.key, ...SEGMENT, body: SEGMENT.body.replace('at your clinic', 'on your website') })).error, /imply/);
+  assert.equal((await w.call('save_draft', { id: w.key, ...SEGMENT })).error, undefined); assert.equal(readEmail(w.O, msg(w).id).claude.tier, 'segment');
+});
+test('one ask, a guess worded as a guess, more about them, and nothing promised that does not exist', async () => {
+  const w = world(); await w.call('read_business', { id: w.key }); const save = async (body) => (await w.call('save_draft', { id: w.key, ...GOOD, body })).error;
+  assert.match(await save(mid('Is that so?')), /one question/); assert.match(await save(BODY.replace(ASK, '')), /one question/);
+  assert.match(await save(BODY.replace('It probably means', 'It means')), /guess/); assert.match(await save(mid('I can send a mockup.')), /nothing ready/); assert.match(await save(BODY.replace('Do new parents ask you about it?', 'Can I send you a free sample?')), /nothing ready/);
+  assert.match(await save(BODY.replace('your phone stays quiet when it could have rung', 'we fix it with our team and our tools, and our plan')), /more about us/);
+  assert.equal(await save(mid('"When do milk teeth fall?" is there too.')), undefined); // a question quoted from their website is not our question
 });
