@@ -43,3 +43,7 @@ test('the letter opens with the logo, and both pictures have a see-through backg
   assert.match(html, /<body[^>]*><table[^>]*><tr><td[^>]*><img src="cid:logo@letter"/);
   for (const a of attachments) assert.equal(a.content[25], 6, a.filename); // PNG colour type 6: has transparency
 });
+test('a role and a website can share one line, and the website can still be tapped', () => {
+  const { html } = composeEmail('Hi', { ...WHO, signature: 'Dhanyavaad,\nAsha Rao\nFounder, Owner, rajmudra.example\n+91 98765 43210' });
+  assert.match(htmlToText(html), /Founder, Owner, rajmudra\.example\s*\n/); assert.ok(html.includes('href="https://rajmudra.example"')); assert.ok(html.includes('href="tel:+919876543210"'));
+});
