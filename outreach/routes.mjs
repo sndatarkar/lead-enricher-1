@@ -3,6 +3,7 @@ import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSen
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
 import { isUsableEmail } from './policy.mjs';
 import { POPPINS, composeEmail } from './letter.mjs';
+import { checklist, goLive, goTest } from './golive.mjs';
 import { labelReply, listReplies, openReplies, readThread, results, sendReply } from './replies.mjs';
 import { listEmails, neverContact, openDraft, readEmail, saveDraft, skipDraft } from './drafts.mjs';
 
@@ -85,6 +86,9 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
       return json(res, 200, { connections: secrets().status(), live: s.live, identity: { senderName, legalName, address, signature }, testAddress: s.testAddress || '', services: O.getSetting('services', ''), voice: O.getSetting('voice', ''), proof: O.getSetting('proof', ''), booking: O.getSetting('booking', ''), inbox: { lastOkAt, error } });
     }
     if (at === 'POST /settings') return answer(saveSender(O, user, await body()));
+    if (at === 'POST /go-live/check') return json(res, 200, { items: await checklist(O, { mailer, now }) });
+    if (at === 'POST /go-live') return answer(await goLive(O, user, await body(), { mailer, now }));
+    if (at === 'POST /test-mode') return answer(goTest(O, user));
     if (at === 'POST /check-mail') { const checks = await mailer.check(); if (checks.imap.ok) mailLoop.reset(); return json(res, 200, { checks }); }
     if (at === 'POST /test-email') return answer(await sendTest(O, user, mailer));
     return false;

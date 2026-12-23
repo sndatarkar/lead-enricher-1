@@ -143,3 +143,8 @@ test('the GTM Engineer can read, mark and answer a reply', async () => {
   assert.equal((await ask(`/replies/${id}/label`, { label: 'interested' })).code, 200); assert.equal((await ask(`/replies/${id}/send`, { body: ' ' })).code, 400); assert.equal((await ask(`/replies/${id}/send`, { body: 'Here you go' })).code, 200);
   assert.equal((await ask('/replies?tab=done')).rows.length, 1); assert.equal((await ask('/results')).tests, 1); assert.equal((await ask('/replies?tab=x')).code, 400); assert.equal((await ask('/replies/999')).code, 404);
 });
+test('only the owner can turn on real sending, and not before the mailbox works', async () => {
+  const post = (p, as, body = {}) => app.req('/api/outreach' + p, { as, method: 'POST', body }); for (const p of ['/go-live', '/go-live/check', '/test-mode']) assert.equal((await post(p, eng)).status, 403, p);
+  const { items } = await (await post('/go-live/check', owner)).json(); assert.equal(items.length, 7); assert.equal(items[0].ok, false);
+  const r = await post('/go-live', owner, { understood: true, rules: true }); assert.equal(r.status, 400); assert.equal((await r.json()).items.length, 7); assert.equal((await (await app.req('/api/outreach/sending', { as: owner })).json()).live, false);
+});

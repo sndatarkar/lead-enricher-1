@@ -238,6 +238,10 @@ The app can send and read email through Google Workspace. It starts in **test mo
 
 To use your own logo and seal, replace `logo.png` and `seal.png` in `outreach/brand`, then restart the app.
 
+### Send to real businesses
+
+Only the owner can do this. In **Dashboard > Email**, click **Turn on real sending**. The app checks your mailbox, domain, details and replies first, and you confirm two points. Anything already approved goes back to **Drafts**, so nothing leaves by surprise. The daily limit starts at 20. **Switch back to test mode** works at any time.
+
 Once connected, the app reads the inbox and spam folder every 5 minutes. It never marks, moves or deletes your mail, and keeps only replies from businesses you emailed. Anyone who answers "stop" goes on the do-not-contact list.
 
 ### Let Claude write the emails
