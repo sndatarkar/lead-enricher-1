@@ -126,6 +126,7 @@
   .em-cols { display:grid; grid-template-columns:minmax(320px,1fr) minmax(340px,1fr); gap:28px; align-items:start; } .em-cols > div { min-width:0; } #em .kv:first-of-type { margin-top:12px; }
   #emForm label { margin:14px 0 5px; } #emForm input:not([type=checkbox]),#emBody { width:100%; } #emBody { min-height:400px; resize:vertical; line-height:1.5; } #emSaved { margin-top:4px; }
   #emWarn:not(:empty) { margin-top:14px; padding:12px 14px; border:1px solid var(--warn); border-radius:6px; }
+  .em-note { margin-top:16px; padding:14px 16px 16px; background:var(--panel); border-radius:8px; overflow-wrap:anywhere; } #em .em-note h3 { margin-bottom:4px; } .em-note blockquote { margin:8px 0; padding:2px 0 2px 12px; border-left:3px solid var(--gold); }
   #emFrame { width:100%; height:660px; border:0; border-radius:8px; background:#fff; color-scheme:light; }
   label.check { display:flex; gap:10px; align-items:center; margin:8px 0; } label.check input { width:18px; height:18px; flex:none; accent-color:var(--gold); }
   .back { display:none; margin-bottom:16px; }
@@ -203,6 +204,8 @@
         <div style="flex:1 1 200px"><label for="mlLegal">Business name</label><input id="mlLegal" style="width:100%" maxlength="120" required></div>
         <div style="flex:1 1 320px"><label for="mlAddr">Postal address</label><input id="mlAddr" style="width:100%" maxlength="300" required></div>
         <div style="flex:1 1 100%"><label for="mlSig">Signature, one detail on each line</label><textarea id="mlSig" rows="5" style="width:100%" maxlength="400" placeholder="Thank you,&#10;Your name&#10;Your role&#10;Phone number&#10;Website"></textarea></div>
+        <div style="flex:1 1 45%"><label for="mlServ">What you offer, one on each line</label><textarea id="mlServ" rows="6" style="width:100%" maxlength="2000" placeholder="Websites&#10;Google search (SEO)"></textarea></div>
+        <div style="flex:1 1 45%"><label for="mlVoice">Messages you wrote, so Claude can copy your style</label><textarea id="mlVoice" rows="6" style="width:100%" maxlength="8000" placeholder="Paste 3 to 5 messages. Take out names and phone numbers first."></textarea></div>
         <div style="flex:1 1 240px"><label for="mlTest">Send test emails to</label><input id="mlTest" type="email" style="width:100%" required></div>
         <button>Save</button><button type="button" class="ghost" id="mlCheck">Check connection</button><button type="button" class="ghost" id="mlSend">Send me a test email</button></form>
       <div id="mlChecks" role="status" style="margin-top:12px"></div>
@@ -425,11 +428,11 @@ $('#bkForm').onsubmit=e=>{ e.preventDefault(); const f=$('#bkFolder').value.trim
 $('#bkNow').onclick=()=>postBackup('now',{},'Backed up');
 
 // ---------- email connection ----------
-const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address',mlSig:'signature'}; let mlEdited=false;
+const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address',mlSig:'signature'}, ML2={mlServ:'services',mlVoice:'voice'}; let mlEdited=false;
 async function loadMail(){ try{ const r=await fetch('/api/outreach/settings'); if(!r.ok) return; const s=await r.json();
   $('#mlMode').textContent=s.live?'Live: approved emails go to businesses.':'Test mode: every email comes to you, never to a business.';
   $('#mlState').textContent=!s.connections.email?'No mailbox yet. Add it and its app password to the .env file.':s.inbox.error||(s.inbox.lastOkAt?'Replies last checked '+when(s.inbox.lastOkAt)+'.':'Replies have not been checked yet.'); $('#mlState').style.color=s.inbox.error?'var(--err)':'';
-  if(!mlEdited){ for(const id in ML) $('#'+id).value=s.identity[ML[id]]; $('#mlTest').value=s.testAddress; }
+  if(!mlEdited){ for(const id in ML) $('#'+id).value=s.identity[ML[id]]; $('#mlTest').value=s.testAddress; for(const id in ML2) $('#'+id).value=s[ML2[id]]; }
   $('#mlPanel').classList.remove('hidden'); }catch{} }
 async function postMail(path,body,done){
   const b=$$('#mlForm button'); b.forEach(x=>x.disabled=true); let out=null;
@@ -438,7 +441,7 @@ async function postMail(path,body,done){
   b.forEach(x=>x.disabled=false); return out;
 }
 $('#mlForm').oninput=()=>{ mlEdited=true; };
-$('#mlForm').onsubmit=async e=>{ e.preventDefault(); const b={testAddress:$('#mlTest').value}; for(const id in ML) b[ML[id]]=$('#'+id).value; if(await postMail('settings',b,'Saved')){ mlEdited=false; loadMail(); } };
+$('#mlForm').onsubmit=async e=>{ e.preventDefault(); const b={testAddress:$('#mlTest').value}; for(const [id,k] of Object.entries({...ML,...ML2})) b[k]=$('#'+id).value; if(await postMail('settings',b,'Saved')){ mlEdited=false; loadMail(); } };
 $('#mlSend').onclick=()=>postMail('test-email',{},'Sent. Look in your inbox.');
 $('#mlCheck').onclick=async()=>{ $('#mlChecks').textContent='Checking…'; const r=await postMail('check-mail');
   $('#mlChecks').innerHTML=r?[['smtp','Sending'],['imap','Reading replies'],['spf','SPF'],['dkim','DKIM'],['dmarc','DMARC']].map(([k,n])=>`<p style="margin-top:4px${r.checks[k].ok?'':';color:var(--err)'}"><strong>${n}: ${r.checks[k].ok?'OK':'needs fixing'}.</strong> ${esc(r.checks[k].detail)}</p>`).join(''):''; loadMail(); };
@@ -576,13 +579,14 @@ async function emShow(id){
 async function emWrite(key){ const r=await emApi('/drafts',{leadKey:key}); if(r.failed){ toast(r.error); loadEmails(); return; } await emShow(r.id); }
 function emClear(){ EMID=0; EMOPEN=null; emDirty=false; $('#em').classList.remove('open'); $('#em').innerHTML='<p class="dim">Choose a business on the left.</p>'; }
 function renderEmail(){
-  const m=EMOPEN.email, l=EMOPEN.lead||{}, edit=m.status==='draft'||m.status==='manual', kv=(k,v)=>v?`<div class="kv"><span>${k}</span><span>${v}</span></div>`:'';
+  const m=EMOPEN.email, l=EMOPEN.lead||{}, c=EMOPEN.claude, edit=m.status==='draft'||m.status==='manual', kv=(k,v)=>v?`<div class="kv"><span>${k}</span><span>${v}</span></div>`:'';
   const seen=gapsOf(l).map(g=>(GAPS[g]||[])[2]).filter(Boolean).join(', ');
   $('#em').innerHTML=`<button class="ghost small back" id="emBack">Back to the list</button>
     <div class="em-cols"><div>
       <h2>${esc(l.name||'Deleted business')}</h2><span class="dim">${esc(place(l))}</span>
       ${kv('Reviews',l.rating?`${l.rating} ★ from ${(l.review_count||0).toLocaleString()}`:'None')}${kv('Website',l.website?link(l.website,'Open website'):'None on the listing')}${kv('Google Maps',link(l.maps_url,'Open listing'))}${kv('Phone',copyable(l.phone))}
       ${seen?`<p class="dim" style="margin-top:10px">Our automatic check found: ${esc(seen)}. It can be wrong, so open the website before you mention any of this.</p>`:''}
+      ${c?`<div class="em-note"><h3>Written by Claude</h3>${c.why?`<p>${esc(c.why)}</p>`:''}${c.quotes.length?`<p style="margin-top:8px">It read this on their website:</p>${c.quotes.map(q=>`<blockquote>${esc(q)}</blockquote>`).join('')}<p class="dim">Open the website and check it is still true before you approve.</p>`:'<p class="dim" style="margin-top:8px">There was no website to read, so it used only the Google Maps listing.</p>'}</div>`:''}
       ${edit?`<form id="emForm">
         <label for="emTo">To</label><input id="emTo" maxlength="200" value="${esc(m.to_email)}">
         <label for="emSubj">Subject</label><input id="emSubj" maxlength="300" value="${esc(m.subject)}">

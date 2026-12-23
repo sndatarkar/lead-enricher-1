@@ -42,8 +42,9 @@ const host = (u) => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' 
 const numbers = (s) => (String(s ?? '').match(/\d[\d,.]*/g) || []).map(n => n.replace(/[,.]+$/, ''));
 
 // missing: a gap still to fill in, which stops approval. warnings: a person must say they checked these.
-export function checkText({ subject, body }, lead = {}) {
-  const text = `${subject || ''}\n${body || ''}`, own = host(lead.website || ''), known = new Set([lead.name, lead.rating, lead.review_count, lead.address, lead.locality].flatMap(numbers));
+// site: website text Claude read, so its facts count as known
+export function checkText({ subject, body }, lead = {}, site = '') {
+  const text = `${subject || ''}\n${body || ''}`, own = host(lead.website || ''), known = new Set([lead.name, lead.rating, lead.review_count, lead.address, lead.locality, site].flatMap(numbers));
   const links = text.match(LINK) || [];
   return {
     missing: text.match(GAP)?.[0] ?? null,

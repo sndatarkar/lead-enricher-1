@@ -2,7 +2,7 @@
 import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSending, sentToday, todaysCap } from './queue.mjs';
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
 import { isUsableEmail } from './policy.mjs';
-import { composeEmail } from './letter.mjs';
+import { POPPINS, composeEmail } from './letter.mjs';
 import { listEmails, neverContact, openDraft, readEmail, saveDraft, skipDraft } from './drafts.mjs';
 
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true; };
@@ -11,11 +11,11 @@ const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'applicat
 function saveSender(O, user, b) {
   const line = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
   const lines = (v) => String(v ?? '').replace(/\r\n?/g, '\n').trim();
-  const who = { senderName: line(b.senderName), legalName: line(b.legalName), address: lines(b.address), signature: lines(b.signature) }, testAddress = line(b.testAddress);
+  const who = { senderName: line(b.senderName), legalName: line(b.legalName), address: lines(b.address), signature: lines(b.signature) }, testAddress = line(b.testAddress), services = lines(b.services), voice = lines(b.voice);
   if (!who.senderName || !who.legalName || !who.address) return { error: 'Fill in the sender name, business name and postal address.' };
-  if (who.senderName.length > 80 || who.legalName.length > 120 || who.address.length > 300 || who.signature.length > 400) return { error: 'One of these is too long.' };
+  if (who.senderName.length > 80 || who.legalName.length > 120 || who.address.length > 300 || who.signature.length > 400 || services.length > 2000 || voice.length > 8000) return { error: 'One of these is too long.' };
   if (!isUsableEmail(testAddress)) return { error: 'Enter your own email address for test emails.' };
-  O.setSetting('identity', { ...O.getSetting('identity', {}), ...who }); setSending(O, { testAddress });
+  O.setSetting('identity', { ...O.getSetting('identity', {}), ...who }); setSending(O, { testAddress }); O.setSetting('services', services); O.setSetting('voice', voice);
   O.log({ userId: user.id, action: 'sender details saved' });
   return { ok: true };
 }
@@ -34,7 +34,7 @@ async function sendTest(O, user, mailer) {
 // the letter as it will look, with its pictures written into the page
 function preview(O, body) {
   const { html, attachments } = composeEmail(String(body ?? '').slice(0, 10_000), O.getSetting('identity', {}));
-  return attachments.reduce((h, a) => h.replaceAll(`cid:${a.cid}`, `data:${a.contentType};base64,${a.content.toString('base64')}`), html);
+  return attachments.reduce((h, a) => h.replaceAll(`cid:${a.cid}`, `data:${a.contentType};base64,${a.content.toString('base64')}`), html.replace(POPPINS, '').replace('</body>', POPPINS + '</body>')); // last, so a slow font doesn't hold up the text
 }
 
 export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now = Date.now }) {
@@ -75,7 +75,7 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
     if (gone) return answer(removeDnc(O, gone[1], user));
     if (at === 'GET /settings') {
       const { lastOkAt = null, error = null } = O.getSetting('inbox') ?? {}, { senderName = '', legalName = '', address = '', signature = '' } = O.getSetting('identity', {}), s = sendingState(O);
-      return json(res, 200, { connections: secrets().status(), live: s.live, identity: { senderName, legalName, address, signature }, testAddress: s.testAddress || '', inbox: { lastOkAt, error } });
+      return json(res, 200, { connections: secrets().status(), live: s.live, identity: { senderName, legalName, address, signature }, testAddress: s.testAddress || '', services: O.getSetting('services', ''), voice: O.getSetting('voice', ''), inbox: { lastOkAt, error } });
     }
     if (at === 'POST /settings') return answer(saveSender(O, user, await body()));
     if (at === 'POST /check-mail') { const checks = await mailer.check(); if (checks.imap.ok) mailLoop.reset(); return json(res, 200, { checks }); }

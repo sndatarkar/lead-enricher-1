@@ -25,7 +25,8 @@ export function approve(O, id, user, { warningsAck = false, now = Date.now() } =
   if (!isUsableEmail(m.to_email)) return { error: "This email address can't be used." };
   if (isDnc(O, { email: m.to_email, phone: leadOf(O, m)?.phone })) return { error: 'This business is on the do-not-contact list.' };
   if (m.kind !== 'reply') {
-    const { missing, warnings } = checkText(m, leadOf(O, m));
+    const read = m.analysis_id && O.db.prepare('SELECT facts_json FROM analyses WHERE id=?').get(m.analysis_id)?.facts_json;
+    const { missing, warnings } = checkText(m, leadOf(O, m), read ? JSON.parse(read).site : '');
     if (missing) return { error: `Fill in or remove ${missing} first.` };
     if (warnings.length && !warningsAck) return { error: 'Check the points shown, then tick the box.', warnings };
   }

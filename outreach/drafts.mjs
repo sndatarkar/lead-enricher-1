@@ -41,7 +41,14 @@ export function listEmails(O, tab, search = '', now = Date.now()) {
   return { counts, rows: rows.map(({ body, ...m }) => ({ ...m, waiting: m.status === 'approved' ? canSend(O, m, { now }).reason ?? null : null })) };
 }
 
-export function readEmail(O, id) { const m = message(O, id); return m ? { email: m, lead: lead(O, m.lead_key) ?? null } : null; }
+// what Claude based a draft on
+export const claudeNote = (quotes, site) => JSON.stringify({ quotes, site });
+const noteOf = (O, m) => { const a = m.analysis_id && O.db.prepare('SELECT reason, facts_json FROM analyses WHERE id=?').get(m.analysis_id); return a ? { why: a.reason, ...JSON.parse(a.facts_json || '{}') } : null; };
+
+export function readEmail(O, id) {
+  const m = message(O, id); if (!m) return null; const n = noteOf(O, m);
+  return { email: m, lead: lead(O, m.lead_key) ?? null, claude: n && { quotes: n.quotes || [], why: n.why || '' } };
+}
 
 export function openDraft(O, key, user) {
   const l = lead(O, key); if (!l) return { error: "Can't find that business." };
