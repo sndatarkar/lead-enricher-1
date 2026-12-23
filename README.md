@@ -240,6 +240,23 @@ To use your own logo and seal, replace `logo.png` and `seal.png` in `outreach/br
 
 Once connected, the app reads the inbox and spam folder every 5 minutes. It never marks, moves or deletes your mail, and keeps only replies from businesses you emailed. Anyone who answers "stop" goes on the do-not-contact list.
 
+### Let Claude write the emails
+
+The Claude desktop app can read a business's website and write a personal draft. It uses your Claude plan, so there is no separate bill.
+
+1. In the Claude app, open **Settings > Developer > Edit Config** and add this, with your own folder:
+
+   ```json
+   "mcpServers": { "leader-one": { "command": "node", "args": ["D:\\Leader-One\\claude-connector.mjs"] } }
+   ```
+
+2. Quit the Claude app fully and open it again.
+3. In a new chat, ask: *Write emails for the next 5 dental clinics in Leader-One.*
+
+The drafts appear under **Emails > Drafts**, with the lines from the website they are based on. In **Dashboard > Email** you can list what you offer and paste messages you wrote, so Claude can copy your style.
+
+Claude gets the business's name, type, area, rating and website text, plus those two boxes. It never gets email addresses or phone numbers from your leads, and it can't approve or send.
+
 ### Write and approve emails
 
 1. Open **Emails** and choose a business under **To write**. The best leads come first. You can also click **Write email** on a lead.
@@ -256,7 +273,7 @@ Once connected, the app reads the inbox and spam folder every 5 minutes. It neve
 > [!NOTE]
 > These features are **planned, not built yet**.
 
-- [ ] AI explains what each business is missing, which service fits, and drafts the email
+- [x] Claude reads a business's website and drafts a personal email
 - [x] Emails that a person checks and approves before sending
 - [ ] Replies, opt-outs and follow-ups in one screen
 - [ ] A call list for businesses without an email address

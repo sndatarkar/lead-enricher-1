@@ -8,7 +8,7 @@ const INK = '#1E120C', SOFT = '#5B4A41', ORANGE = '#FE5100', LINK = '#C23400', C
 const STRIP = [ORANGE, '#FFB800', '#E8186D', '#008A7B'];
 const FONT = 'font-family:Poppins,Arial,Helvetica,sans-serif;', TEXT = `${FONT}font-size:16px;line-height:26px;color:${INK};`;
 // Apple Mail and some others load it. Gmail doesn't load fonts, so there it shows as Arial unless Poppins is on the device.
-const POPPINS = '<!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet"><!--<![endif]-->';
+export const POPPINS = '<!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet"><!--<![endif]-->';
 const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 
 // Inside the email rather than on a website, so they show without "display images"

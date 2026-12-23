@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS api_usage (id INTEGER PRIMARY KEY, purpose TEXT, mode
 `;
 
 export function initOutreach(db, now = Date.now) {
+  db.exec('PRAGMA busy_timeout=3000'); // the app and the Claude connector share this file
   db.exec(SCHEMA);
   // columns added after a table first shipped
   if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'bounced_at')) db.exec('ALTER TABLE messages ADD COLUMN bounced_at INTEGER');
