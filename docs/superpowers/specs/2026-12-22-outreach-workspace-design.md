@@ -268,13 +268,17 @@ The old send log still counts for "already contacted", not for the ramp.
 Statuses: `new, drafted, contacted, replied, interested, won, lost`. Existing values
 keep their meaning.
 
-A backup of `leads.db` is made nightly and the last 7 are kept. They sit on the same
-PC, so the owner should copy one elsewhere now and then.
+A backup of `leads.db` is made daily while the app runs, and the last 7 are kept. The
+owner can choose a second folder, and picked Google Drive: each backup is copied there
+too, also keeping 7. If the folder is missing, the PC copy is still made and the
+Dashboard shows a warning.
 
 **Deleting someone's data:** the owner can erase a business on request. This removes the
 lead, analysis, messages, replies and next steps. Only what is needed to avoid contacting
 or collecting them again is kept: the do-not-contact entry and a scrambled listing id.
-Backups holding the old data expire within 7 days, and the screen says so.
+Backups holding the old data are replaced after 7 more days of use. Google Drive then
+keeps removed files in its trash for up to 30 days unless the owner empties it. The
+screen says both.
 
 Before real sending, the owner has a local adviser check the outreach and data handling
 against Indian data protection and anti-spam rules. This document is not legal advice.

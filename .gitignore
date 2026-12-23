@@ -10,6 +10,9 @@
 *.html
 lists/
 node_modules/
+backups/
+*.partial
+.env
 
 # keep the project manifest (overrides *.json above)
 !package.json

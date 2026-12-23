@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Local web app: drop a Semrush backlink export, scrape email/phone/socials/name/company per source, view sortable best-first table, export CSV/JSON",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13"
   },
   "scripts": {
     "start": "node server.mjs",

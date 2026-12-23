@@ -187,8 +187,14 @@ More detail: [technical troubleshooting](docs/REFERENCE.md#troubleshooting).
 
 ## 💾 Your data
 
-- Everything is saved in one file, **`leads.db`**, in the app's folder. Copy it somewhere safe now and then, with the app stopped.
+- Everything is saved in one file, **`leads.db`**, in the app's folder.
+- **A backup is made every day** the app runs, in the `backups` folder. The last 7 days are kept.
 - **Never upload `leads.db` or exported lists to GitHub.** They hold people's contact details. Git ignores them by default, so don't force-add them.
+- **Keep a second copy in Google Drive**, in case this PC breaks:
+  1. Install [Google Drive for desktop](https://www.google.com/drive/download/) and sign in.
+  2. In the app, open **Dashboard** and scroll down to **Backups**.
+  3. Enter your Drive folder, usually `G:\My Drive`, and click **Save folder**. Copies go into a `Leader-One backups` folder there. Don't share that folder.
+- **To restore a backup:** stop the app. Move `leads.db`, `leads.db-wal` and `leads.db-shm` out of the app's folder (the last two may not exist). Copy in the backup you want, rename it to `leads.db`, and start the app.
 - **To update with Git:** stop the app, run the command below, and start it again.
 
 ```bash

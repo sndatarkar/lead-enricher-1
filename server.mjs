@@ -16,6 +16,8 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { parseCSV, renderAdminHTML } from './admin-template.mjs';
 import { initGmaps } from './gmaps/db.mjs';
+import { initOutreach } from './outreach/db.mjs';
+import { backupNow, makeBackups, needsUpgradeBackup, isLocalRequest } from './outreach/backup.mjs';
 import { provider } from './gmaps/provider.mjs';
 import { runJob, createJob, coverageReport } from './gmaps/runner.mjs';
 import { loadScoringConfig } from './gmaps/scoring.mjs';
@@ -100,8 +102,14 @@ const SOCIAL_RES = {
 };
 
 // ---------- db ----------
+const MAIN = process.argv[1] === fileURLToPath(import.meta.url); // false when a test or script imports this file
+const BACKUP_DIR = path.join(path.dirname(path.resolve(DB_FILE)), 'backups');
 const db = new DatabaseSync(DB_FILE);
 db.exec('PRAGMA journal_mode = WAL');
+if (MAIN && needsUpgradeBackup(db)) {
+  try { console.log('Saved a copy before upgrading: ' + backupNow(db, BACKUP_DIR, Date.now(), 'before-upgrade')); }
+  catch (e) { console.error(`Couldn't save a backup before upgrading, so nothing was changed. Free up disk space and start again. (${e.message})`); process.exit(1); }
+}
 db.exec(`CREATE TABLE IF NOT EXISTS sources (
   key        TEXT PRIMARY KEY,   -- domain (website) or full url (social)
   source_url TEXT,               -- representative source page
@@ -134,6 +142,8 @@ const allRows   = db.prepare(`SELECT * FROM sources
 
 // ---------- google maps source (own tables in the same db; sources untouched) ----------
 const G = initGmaps(db);
+const O = MAIN ? initOutreach(db) : null;
+const backups = MAIN ? makeBackups({ db, O, dir: BACKUP_DIR, appDir: __dirname }) : null;
 const gmapsRunning = new Set();
 const gmapsStop = new Set();
 // hard concurrency cap — the box OOMs past ~2 parallel scrapers. Enforced HERE
@@ -792,6 +802,17 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, 'application/json', JSON.stringify({ ok: true }));
     }
 
+    if (url.pathname === '/api/backup' || url.pathname.startsWith('/api/backup/')) {
+      const json = (code, o) => send(res, code, 'application/json', JSON.stringify(o));
+      if (!isLocalRequest(req)) return json(403, { error: 'Backups can only be changed on the PC that runs the app.' });
+      if (req.method === 'GET' && url.pathname === '/api/backup') return json(200, backups.status());
+      if (req.method === 'POST' && url.pathname === '/api/backup/now') { await backups.run({ force: true }); return json(200, backups.status()); }
+      if (req.method === 'POST' && url.pathname === '/api/backup/folder') {
+        const r = await backups.setFolder(JSON.parse((await readBody(req)) || '{}').folder);
+        return json(r.error ? 400 : 200, r);
+      }
+      return json(404, { error: 'not found' });
+    }
     if (url.pathname.startsWith('/api/gmaps/')) return handleGmaps(req, res, url);
 
     // ---- saved lists admin: /admin/lists , /admin/lists/<name>/<period>[.csv] ----
@@ -823,7 +844,11 @@ const server = http.createServer(async (req, res) => {
 });
 export { deriveSignals, classifyEmail, pickPrimary, isPlatform, intentOf, fetchText, extract };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (MAIN) {
+  // daily backup: at start, then hourly so a new day or a returning drive is picked up
+  backups.run();
+  setInterval(() => backups.run(), 3600_000);
+
   server.listen(PORT, () => console.log(`Leader-One → http://localhost:${PORT}`));
 
   // schedule ticker — check every 60s for due schedules

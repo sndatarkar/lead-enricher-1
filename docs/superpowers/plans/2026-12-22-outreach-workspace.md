@@ -73,19 +73,19 @@ Tests go in `test/outreach-<module>.test.mjs`. Shared fakes go in `test/helpers/
 
 ### Task 1: Database, settings and backup
 
-**Files:** Create `outreach/db.mjs`, `outreach/backup.mjs`, `test/helpers/outreach.mjs`, `test/outreach-db.test.mjs`. Modify `server.mjs` (startup), `.gitignore` (add `.env`, `backups/`), `package.json` (`engines.node` `>=22.9`).
+**Files:** Create `outreach/db.mjs`, `outreach/backup.mjs`, `test/helpers/outreach.mjs`, `test/outreach-db.test.mjs`. Modify `server.mjs` (startup), `.gitignore` (add `.env`, `backups/`), `package.json` (`engines.node` `>=22.13`, the first with SQLite built in without a flag).
 
 **Interfaces:**
 - Consumes: `initGmaps(db)` from `gmaps/db.mjs`.
 - Produces:
   - `initOutreach(db) -> O`, where `O.db` is the database, `O.getSetting(key, fallback)`, `O.setSetting(key, value)` (JSON), `O.log({ userId, action, leadKey, detail })`.
-  - `backupNow(db, dir, now) -> path`; `backupIfDue(db, dir, now) -> path | null` (once per India date).
+  - `backupNow(db, dir, now, label) -> path`; `backupIfDue(db, dir, now) -> path | null` (once per India date); `makeBackups({ db, O, dir, appDir, now }) -> { run({ force }), setFolder(path), status() }` with an optional second folder, such as Google Drive. `/api/backup*` answers only on the PC itself; Task 2 must also limit it to the owner.
   - Tables: `users(id, username UNIQUE, name, pass_hash, role, active)`, `sessions(token_hash PK, user_id, expires_at)`, `settings(key PK, value_json)`, `offers(id, name, brand, what, who, problems, claims, price, price_public, link, cta, active, version)`, `analyses(id, lead_key, offer_id, second_offer_id, strength, reason, missing_json, praise_json, complaints_json, facts_json, offer_version, status, created_at)`, `messages(id, lead_key, analysis_id, offer_id, kind, to_email, subject, body, status, test, message_id, in_reply_to, due_at, approved_by, approved_at, sent_at, attempts, next_try_at, error, edited, rewrites, warnings_ack, skip_reason)`, `replies(id, lead_key, message_id UNIQUE, in_reply_to, from_email, subject, body, received_at, label, label_source, handled_at, for_owner)`, `dnc(id, email, phone, reason, added_by, ts)`, `next_steps(id, lead_key, type, note, due_at, user_id, done_at, created_by)`, `mail_domains(domain PK, result, checked_at)`, `erased(key_hash PK, ts)`, `activity(id, user_id, action, lead_key, detail_json, ts)`, `api_usage(id, purpose, model, input_tokens, output_tokens, cost_usd, ts)`.
   - `messages.kind`: `first | followup1 | followup2 | reply | whatsapp`. The worker never sends `whatsapp`; status `sent` means the GTM Engineer marked it sent. `next_steps.type`: `call | meeting | quote | other`. `messages.status`: `draft | manual | approved | sending | sent | unsure | failed | cancelled | skipped`.
   - Unique index `one_first_per_address` on `messages(to_email)` where `kind='first' AND test=0 AND status IN ('sending','sent','unsure')`.
   - `test/helpers/outreach.mjs`: `makeWorld({ now }) -> { db, q, O, clock }`, `seedLead(world, overrides) -> key`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```js
 test('initOutreach is safe to run twice and keeps data')      // set a setting, re-init, value survives
@@ -94,10 +94,10 @@ test('test-mode sends do not use up the address')             // test=1 row sent
 test('backup runs once a day and keeps 7')                    // 9 days -> 7 files; opening the newest finds the lead
 ```
 
-- [ ] **Step 2:** Run `node --test test/outreach-db.test.mjs`. Expected: FAIL, module not found.
-- [ ] **Step 3:** Implement. Backup with `VACUUM INTO`. On startup, call `backupNow` before `initOutreach` when `leads.db` exists and has no `messages` table.
-- [ ] **Step 4:** Run `npm test`. Expected: all pass.
-- [ ] **Step 5:** Commit: `add outreach tables, settings and backups`.
+- [x] **Step 2:** Run `node --test test/outreach-db.test.mjs`. Expected: FAIL, module not found.
+- [x] **Step 3:** Implement. Backup with `VACUUM INTO`. On startup, call `backupNow` before `initOutreach` when `leads.db` exists and has no `messages` table.
+- [x] **Step 4:** Run `npm test`. Expected: all pass.
+- [x] **Step 5:** Commit: `add outreach tables, settings and backups`.
 
 ### Task 2: Login, roles, secrets, Windows setup
 

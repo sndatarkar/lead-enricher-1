@@ -60,3 +60,26 @@ test('export follows the email filter and sort', async () => {
   const csv = await (await fetch(`${base}/api/gmaps/tw-export.csv?email=1&sort=name`, { headers: await login() })).text();
   assert.equal(csv.trim().split('\n').length, 2); assert.match(csv, /Beta/);
 });
+test('starting on an older database first saves a copy without the new tables', () => {
+  const f = fs.readdirSync(path.join(dir, 'backups')).find(n => n.endsWith('-before-upgrade.db'));
+  const db = new DatabaseSync(path.join(dir, 'backups', f), { readOnly: true });
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM gmaps_leads').get().n, 3);
+  assert.equal(db.prepare(`SELECT COUNT(*) n FROM sqlite_master WHERE name='messages'`).get().n, 0);
+  db.close();
+});
+test('backup settings need a login and refuse other websites', async () => {
+  assert.equal((await fetch(base + '/api/backup')).status, 401);
+  const h = await login();
+  const r = await fetch(base + '/api/backup/folder', { method: 'POST', headers: { ...h, Origin: 'https://evil.example' }, body: '{"folder":"/tmp"}' });
+  assert.equal(r.status, 403);
+});
+test('choosing a second folder saves a copy there', async () => {
+  const h = await login(), drive = path.join(dir, 'drive'); fs.mkdirSync(drive);
+  const post = async (p, b) => { const r = await fetch(base + p, { method: 'POST', headers: h, body: JSON.stringify(b || {}) }); return [r.status, await r.json()]; };
+  const [code, st] = await post('/api/backup/folder', { folder: drive });
+  assert.equal(code, 200); assert.equal(st.second.ok, true); assert.equal(st.count, 1);
+  assert.equal(fs.readdirSync(path.join(drive, 'Leader-One backups')).length, 1);
+  assert.equal((await post('/api/backup/folder', { folder: 'nope' }))[0], 400);
+  assert.equal((await post('/api/backup/now'))[1].first.ok, true);
+  assert.equal((await (await fetch(base + '/api/backup', { headers: h })).json()).folder, drive);
+});

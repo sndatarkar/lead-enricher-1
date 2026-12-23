@@ -171,6 +171,11 @@
       <div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Looking for</th><th>City</th><th>Status</th><th>Progress</th><th>Time left</th><th>Leads</th><th>Errors</th><th></th></tr></thead><tbody id="jobsRows"></tbody></table></div>
     </div>
     <div class="panel"><h3 class="panel-h">Most common businesses</h3><div class="panel-b" id="topCats"></div></div>
+    <div class="panel hidden" id="bkPanel"><h3 class="panel-h">Backups</h3><div class="panel-b">
+      <p id="bkFirst"></p><p id="bkSecond" style="margin-top:4px"></p>
+      <form class="row" id="bkForm" style="margin-top:16px"><div style="flex:1 1 320px"><label for="bkFolder">Folder for the second copy</label><input id="bkFolder" style="width:100%" placeholder="G:\My Drive" autocomplete="off" spellcheck="false"></div><button>Save folder</button><button type="button" class="ghost" id="bkNow">Back up now</button></form>
+      <p class="dim" style="margin-top:10px">Backups hold people's contact details, so use a private folder that isn't shared. Leave it empty to keep copies on this PC only.</p>
+    </div></div>
   </section>
 
   <!-- ============ LEADS ============ -->
@@ -310,6 +315,7 @@ let STATS=null;
 const pct = n => STATS&&STATS.total?`${Math.round(100*n/STATS.total)}% of leads`:'';
 function showTotal(){ $('#nav-leads').textContent = STATS.total?STATS.total.toLocaleString():''; }
 async function loadDash(){
+  loadBackup();
   STATS = await api('/api/gmaps/stats'); showTotal();
   const g=STATS.grade||{}, pr=STATS.priority||{}, p1=pr.P1||0;
   $('#dashCards').innerHTML = `<div class="first"><b class="nums">${p1.toLocaleString()}</b><span>${p1===1?'business':'businesses'} to contact first</span><button id="openFirst">${p1?'Open the list':'Find businesses'}</button></div>
@@ -330,6 +336,25 @@ async function loadDash(){
   const top=STATS.top_categories||[];
   $('#topCats').innerHTML = top.map(c=>`<div class="cat"><span>${esc(c.k||'Unknown')}</span><div class="bar"><i style="width:${Math.round(c.n/(top[0].n||1)*100)}%"></i></div><span class="nums">${c.n}</span></div>`).join('') || '<p class="dim">Nothing here until you have leads.</p>';
 }
+// ---------- backups ----------
+const when = t => { const d=new Date(t), time=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); return d.toDateString()===new Date().toDateString()?`today at ${time}`:`on ${d.toLocaleDateString([],{day:'numeric',month:'long'})} at ${time}`; };
+function paintBackup(s){
+  const line=(el,r,good,none)=>{ el.textContent=r?(r.ok?good+when(r.at)+'.':r.message):none; el.style.color=r&&!r.ok?'var(--err)':''; };
+  line($('#bkFirst'),s.first,'Saved on this PC ','No backup yet.'); if(s.first&&s.first.ok&&s.count) $('#bkFirst').textContent+=` Keeping ${s.count} of the last 7 days.`;
+  line($('#bkSecond'),s.second,'Second copy saved ',s.folder?'The second copy has not been saved yet.':'No second copy yet. If this PC breaks, your leads are lost.');
+  if(document.activeElement!==$('#bkFolder')) $('#bkFolder').value=s.folder;
+  $('#bkPanel').classList.remove('hidden');
+}
+async function loadBackup(){ try{ const r=await fetch('/api/backup'); if(r.ok) paintBackup(await r.json()); }catch{} } // hidden on other devices
+async function postBackup(path,body,done){
+  const b=$$('#bkForm button'); b.forEach(x=>x.disabled=true);
+  try{ const r=await fetch('/api/backup/'+path,{method:'POST',body:JSON.stringify(body)}), s=await r.json(); if(!r.ok) toast(s.error); else { document.activeElement.blur(); paintBackup(s); toast((s.first&&!s.first.ok)||(s.second&&!s.second.ok)?'Backup problem. See the details below.':done); } }
+  catch{ toast('Not saved. Check that the app is still running, then try again.'); }
+  b.forEach(x=>x.disabled=false);
+}
+$('#bkForm').onsubmit=e=>{ e.preventDefault(); const f=$('#bkFolder').value.trim(); postBackup('folder',{folder:f},f?'Folder saved and backed up':'Second copy turned off'); };
+$('#bkNow').onclick=()=>postBackup('now',{},'Backed up');
+
 $('#jobsRows').addEventListener('click',e=>{
   const re=e.target.closest('[data-resume]'), sp=e.target.closest('[data-stop]'), row=e.target.closest('[data-job]');
   if(re) return resumeJob(re.dataset.resume); if(sp) return stopJob(sp.dataset.stop);
