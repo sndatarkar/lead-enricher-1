@@ -56,9 +56,9 @@ export function openDraft(O, key, user) {
   if (open || !['new', 'drafted'].includes(l.outreach_status || 'new')) return { error: 'This business already has an email or was contacted.' };
   if (!isUsableEmail(l.email)) return { error: 'This business has no usable email address.' };
   if (isDnc(O, l)) return { error: 'This business is on the do-not-contact list.' };
-  const tested = O.db.prepare(`SELECT subject, body FROM messages WHERE lead_key=? AND kind='first' AND status='sent' AND test=1 ORDER BY id DESC`).get(l.key);
-  const { subject, body } = tested || starter(l, O.getSetting('identity', {}));
-  const id = Number(O.db.prepare(`INSERT INTO messages (lead_key,kind,to_email,subject,body,status) VALUES (?,'first',?,?,?,'manual')`).run(l.key, l.email, subject, body).lastInsertRowid);
+  const tested = O.db.prepare(`SELECT subject, body, analysis_id FROM messages WHERE lead_key=? AND kind='first' AND status='sent' AND test=1 ORDER BY id DESC`).get(l.key);
+  const { subject, body, analysis_id = null } = tested || starter(l, O.getSetting('identity', {})); // a tested email keeps Claude's notes
+  const id = Number(O.db.prepare(`INSERT INTO messages (lead_key,kind,to_email,subject,body,status,analysis_id) VALUES (?,'first',?,?,?,'manual',?)`).run(l.key, l.email, subject, body, analysis_id).lastInsertRowid);
   O.log({ userId: user?.id, action: 'draft started', leadKey: l.key, detail: { message: id } });
   return { id };
 }

@@ -147,7 +147,8 @@
   .statrow { display:flex; gap:12px 34px; flex-wrap:wrap; } .statrow b { display:block; font-size:27px; line-height:1.15; font-weight:600; } .statrow span { color:var(--soft); }
   #drop { display:block; width:100%; padding:36px; border:2px dashed var(--edge); border-radius:8px; background:transparent; color:var(--text); font-weight:400; } #drop:hover,#drop.hot { border-color:var(--gold); background:var(--panel); }
 
-  dialog { background:var(--panel); color:var(--text); border:1px solid var(--edge); border-radius:8px; padding:24px; width:min(420px,92vw); } dialog::backdrop { background:rgba(20,8,14,.7); } dialog h3 { font-size:20px; font-weight:600; }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--edge); border-radius:8px; padding:24px; width:min(420px,92vw); } dialog::backdrop { background:rgba(20,8,14,.7); } dialog h3 { font-size:20px; font-weight:600; } dialog.wide { width:min(600px,94vw); } dialog ul { margin:6px 0 16px; padding-left:22px; } dialog li { margin:4px 0; }
+  .gl-item { display:flex; gap:10px; margin:7px 0; } .gl-item b { flex:none; width:20px; color:var(--ok); } .gl-item.no b,.gl-item.no .dim { color:var(--err); } .gl-item span { display:block; }
 
   .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); font-weight:600; padding:11px 18px; border-radius:6px; z-index:30; opacity:0; pointer-events:none; transition:opacity .15s; } .toast.on { opacity:1; }
   #loadbar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:50; opacity:0; transition:width .2s; } #loadbar.on { opacity:1; }
@@ -211,6 +212,7 @@
     </div></div>
     <div class="panel hidden" id="mlPanel"><h3 class="panel-h">Email</h3><div class="panel-b">
       <p id="mlMode"></p><p id="mlState" style="margin-top:4px"></p>
+      <div class="act" style="max-width:320px"><button type="button" class="ghost" id="glOpen"></button></div>
       <form class="row" id="mlForm" style="margin-top:16px">
         <div style="flex:1 1 200px"><label for="mlName">Sender name</label><input id="mlName" style="width:100%" maxlength="80" required></div>
         <div style="flex:1 1 200px"><label for="mlLegal">Business name</label><input id="mlLegal" style="width:100%" maxlength="120" required></div>
@@ -356,6 +358,13 @@ Orthodontist</textarea></div>
 </main>
 
 <dialog id="pwBox"><form method="dialog" id="pwForm"><h3 id="pwTitle"></h3><label for="pwNew" style="margin-top:16px">New password, at least 10 characters</label><input id="pwNew" type="password" required minlength="10" autocomplete="new-password" style="width:100%"><p class="dim" style="margin-top:10px">This signs them out everywhere.</p><div class="row" style="margin-top:16px"><button>Save password</button><button type="button" class="ghost" id="pwCancel">Cancel</button></div></form></dialog>
+<dialog id="glBox" class="wide" aria-labelledby="glTitle"><form id="glForm"><h3 id="glTitle">Send to real businesses?</h3>
+  <div id="glItems" role="status" style="margin:14px 0"></div>
+  <p>Once this is on:</p>
+  <ul><li>Every email you approve goes to the business, not to you.</li><li>At most 20 a day at first, Monday to Saturday, 10 AM to 6 PM.</li><li>Anything already approved goes back to Drafts, so nothing leaves by surprise.</li><li>You can switch back to test mode at any time.</li></ul>
+  <label class="check"><input type="checkbox" id="glKnow"> I understand that emails I approve will go to real businesses</label>
+  <label class="check"><input type="checkbox" id="glRules"> I have checked the rules on emailing businesses in India</label>
+  <div class="row" style="margin-top:18px"><button id="glGo" disabled>Turn on real sending</button><button type="button" class="ghost" id="glCancel">Keep test mode</button></div></form></dialog>
 <dialog id="skipBox"><form id="skipForm"><h3>Why skip this one?</h3>
   <div style="margin:14px 0 18px"><label class="check"><input type="radio" name="why" value="not a fit" checked> Not a good fit for us</label><label class="check"><input type="radio" name="why" value="wrong service"> Wrong service for them</label><label class="check"><input type="radio" name="why" value="bad draft"> Nothing useful to say</label><label class="check"><input type="radio" name="why" value="other"> Another reason</label></div>
   <div class="row"><button>Skip</button><button type="button" class="ghost" id="skipCancel">Cancel</button></div></form></dialog>
@@ -455,7 +464,7 @@ $('#bkNow').onclick=()=>postBackup('now',{},'Backed up');
 // ---------- email connection ----------
 const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address',mlSig:'signature'}, ML2={mlServ:'services',mlVoice:'voice',mlProof:'proof',mlBook:'booking'}; let mlEdited=false;
 async function loadMail(){ try{ const r=await fetch('/api/outreach/settings'); if(!r.ok) return; const s=await r.json();
-  $('#mlMode').textContent=s.live?'Live: approved emails go to businesses.':'Test mode: every email comes to you, never to a business.';
+  $('#mlMode').innerHTML=s.live?'<strong>Real sending is on.</strong> Emails you approve go to businesses.':'<strong>Test mode is on.</strong> Every email comes to you, never to a business.'; $('#glOpen').textContent=s.live?'Switch back to test mode':'Turn on real sending'; $('#glOpen').dataset.live=s.live?'1':'';
   $('#mlState').textContent=!s.connections.email?'No mailbox yet. Add it and its app password to the .env file.':s.inbox.error||(s.inbox.lastOkAt?'Replies last checked '+when(s.inbox.lastOkAt)+'.':'Replies have not been checked yet.'); $('#mlState').style.color=s.inbox.error?'var(--err)':'';
   if(!mlEdited){ for(const id in ML) $('#'+id).value=s.identity[ML[id]]; $('#mlTest').value=s.testAddress; for(const id in ML2) $('#'+id).value=s[ML2[id]]; }
   $('#mlPanel').classList.remove('hidden'); }catch{} }
@@ -470,6 +479,18 @@ $('#mlForm').onsubmit=async e=>{ e.preventDefault(); const b={testAddress:$('#ml
 $('#mlSend').onclick=()=>postMail('test-email',{},'Sent. Look in your inbox.');
 $('#mlCheck').onclick=async()=>{ $('#mlChecks').textContent='Checking…'; const r=await postMail('check-mail');
   $('#mlChecks').innerHTML=r?[['smtp','Sending'],['imap','Reading replies'],['spf','SPF'],['dkim','DKIM'],['dmarc','DMARC']].map(([k,n])=>`<p style="margin-top:4px${r.checks[k].ok?'':';color:var(--err)'}"><strong>${n}: ${r.checks[k].ok?'OK':'needs fixing'}.</strong> ${esc(r.checks[k].detail)}</p>`).join(''):''; loadMail(); };
+
+// ---------- real sending on and off ----------
+let glOk=false; const glReady=()=>{ $('#glGo').disabled=!(glOk&&$('#glKnow').checked&&$('#glRules').checked); };
+function glPaint(items){ glOk=items.every(i=>i.ok); $('#glItems').innerHTML=items.map(i=>`<div class="gl-item${i.ok?'':' no'}"><b aria-hidden="true">${i.ok?'✓':'✕'}</b><div><span>${esc(i.name)}${i.ok?'':' <strong>needs fixing</strong>'}</span>${i.ok?'':`<span class="dim">${esc(i.detail)}</span>`}</div></div>`).join(''); glReady(); }
+const backTo=n=>n?` ${n} approved ${n===1?'email is':'emails are'} back in Drafts.`:'';
+$('#glOpen').onclick=async e=>{
+  if(e.target.dataset.live){ if(!confirm('Switch back to test mode? Emails you approve will come to you again, not to businesses.')) return; const r=await emApi('/test-mode',{}); toast(r.failed?r.error:'Test mode is on.'+backTo(r.returned)); loadMail(); loadSending(); return; }
+  glOk=false; $('#glKnow').checked=$('#glRules').checked=false; $('#glItems').innerHTML='<p class="dim">Checking your mailbox and domain…</p>'; glReady(); $('#glBox').showModal();
+  const r=await emApi('/go-live/check',{}); if(r.failed) $('#glItems').innerHTML=`<p>${esc(r.error)}</p>`; else glPaint(r.items); };
+$('#glKnow').onchange=$('#glRules').onchange=glReady; $('#glCancel').onclick=()=>$('#glBox').close();
+$('#glForm').onsubmit=async e=>{ e.preventDefault(); $('#glGo').disabled=true; const r=await emApi('/go-live',{understood:$('#glKnow').checked,rules:$('#glRules').checked});
+  if(r.failed){ if(r.items) glPaint(r.items); else glReady(); toast(r.error); return; } $('#glBox').close(); toast('Real sending is on.'+backTo(r.returned)); loadMail(); loadSending(); };
 
 $('#jobsRows').addEventListener('click',e=>{
   const re=e.target.closest('[data-resume]'), sp=e.target.closest('[data-stop]'), row=e.target.closest('[data-job]');
@@ -576,8 +597,8 @@ async function emApi(path,body){
 }
 async function loadSending(){
   const s=await emApi('/sending'); if(s.failed) return; SEND=s; $('#nav-replies').textContent=s.replies||'';
-  $('#emState').textContent=s.paused?'Sending is paused. '+(s.pausedReason||''):s.live?`${s.sent} of ${s.cap} sent today`:'Test mode: emails go to the owner only';
-  $('#emState').style.color=s.paused?'var(--warn)':'';
+  $('#emState').textContent=s.paused?'Sending is paused. '+(s.pausedReason||''):s.live?`Real sending is on: ${s.sent} of ${s.cap} sent today`:'Test mode: emails go to the owner only';
+  $('#emState').style.color=s.paused||s.live?'var(--warn)':'';
   $('#emPause').textContent=s.paused?'Resume sending':'Pause sending'; $('#emPause').disabled=s.paused&&!isOwner(); $('#emPause').title=s.paused&&!isOwner()?'Only the owner can resume sending':'';
 }
 const emRow = r => { const w=EMTAB==='write', id=w?r.key:r.id;
@@ -618,7 +639,7 @@ function renderEmail(){
         <label for="emBody">Message</label><textarea id="emBody" maxlength="10000">${esc(m.body)}</textarea>
         <p class="dim" id="emSaved" role="status">Changes are saved as you type.</p>
         <div id="emWarn" role="alert"></div>
-        <div class="act"><button id="emOk">Approve</button><button type="button" class="ghost" id="emSkip">Skip</button><button type="button" class="ghost" id="emNever">Never contact</button></div></form>`
+        <div class="act"><button id="emOk">${SEND.live?'Approve and send':'Approve'}</button><button type="button" class="ghost" id="emSkip">Skip</button><button type="button" class="ghost" id="emNever">Never contact</button></div></form>`
       :`${kv('To',esc(m.to_email))}${kv('Subject',esc(m.subject))}${kv('Status',m.status==='approved'?'Approved, waiting to send':esc((m.test&&m.status==='sent'?'Test sent to the owner':EM_ST[m.status]||cap(m.status))+(m.sent_at&&m.status==='sent'?' '+when(m.sent_at):'')))}${kv('What happened',esc(m.error))}
         ${m.status==='approved'?'<div class="act"><button class="ghost" id="emUndo">Take back to change it</button></div>':''}
         ${m.status==='unsure'?'<p style="margin-top:14px">Look in the Sent folder in Gmail. Is this email there?</p><div class="act"><button id="emYes">Yes, it was sent</button><button class="ghost" id="emNo">No, back to drafts</button></div>':''}`}
@@ -630,7 +651,7 @@ function renderEmail(){
     $('#emForm').oninput=e=>{ if(e.target.id==='emAck') return; emDirty=true; $('#emWarn').innerHTML=''; $('#emSaved').textContent='Saving…'; clearTimeout(emTimer); emTimer=setTimeout(()=>{ emSave(); emPreview(); },600); };
     $('#emForm').onsubmit=async e=>{ e.preventDefault(); const ack=$('#emAck')?.checked===true, b=$('#emOk'); b.disabled=true;
       if(await emSave()){ const r=await emApi(`/messages/${m.id}/approve`,{warningsAck:ack});
-        if(!r.failed){ toast(SEND.live?'Approved':'Approved. It goes to the owner as a test.'); emNext(); return; }
+        if(!r.failed){ toast(SEND.live?'Approved. It goes to the business.':'Approved. It goes to the owner as a test.'); emNext(); return; }
         $('#emWarn').innerHTML=`<p><strong>${esc(r.error)}</strong></p>${(r.warnings||[]).map(w=>`<p>${esc(w)}</p>`).join('')}${r.warnings?'<label class="check"><input type="checkbox" id="emAck"> I checked this and it is right</label>':''}`; }
       b.disabled=false; };
     if($('#emAlt')) $('#emAlt').onclick=()=>{ $('#emSubj').value=c.alternate; $('#emSubj').dispatchEvent(new Event('input',{bubbles:true})); $('#emSubj').focus(); };

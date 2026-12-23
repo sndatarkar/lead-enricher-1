@@ -1,6 +1,6 @@
 // outreach/replies.mjs — reading and answering replies, and counting which emails get them.
 import { addDnc } from './dnc.mjs';
-import { approve } from './queue.mjs';
+import { approve, sendingState } from './queue.mjs';
 
 const LIMIT = 100, ENOUGH = 100; // emails of each kind before the counts mean much
 // automatic replies and opt-outs need no answer
@@ -43,6 +43,9 @@ export function sendReply(O, id, text, user, now = Date.now()) {
   if (!body) return { error: 'Write your answer first.' };
   if (body.length > 10_000) return { error: 'This is too long.' };
   if (gap) return { error: `Fill in or remove ${gap} first.` };
+  const { live } = sendingState(O);
+  if (r.test && live) return { error: 'This is a test, and real sending is on. Switch back to test mode to answer it.' };
+  if (!r.test && !live) return { error: 'This is a real person, but test mode is on, so your answer would never reach them. Turn on real sending, or answer from Gmail.' };
   if (leaving(O, r)) return { error: 'Your last answer is still leaving. Wait a minute, or take it back to change it.' };
   O.db.prepare(`DELETE FROM messages WHERE kind='reply' AND in_reply_to=? AND status='draft'`).run(r.message_id); // one that was taken back
   const subject = 'Re: ' + (r.subject || '').replace(/^((re|fwd?|aw):\s*)+/i, '').trim();

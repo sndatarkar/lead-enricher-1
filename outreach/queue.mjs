@@ -4,7 +4,8 @@ import { addDnc, isDnc } from './dnc.mjs';
 import { knownDomain } from './domains.mjs';
 import { checkText } from './compose.mjs';
 
-const MIN = 60_000, HOUR = 60 * MIN, INBOX_FRESH = 15 * MIN;
+const MIN = 60_000, HOUR = 60 * MIN;
+export const INBOX_FRESH = 15 * MIN;
 const BOUNCES = 5, BOUNCE_WINDOW = 50;
 const PREVIOUS = { followup1: 'first', followup2: 'followup1' };
 // real outreach that left, or may have left. Replies and test sends don't count towards limits.
