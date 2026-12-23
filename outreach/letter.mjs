@@ -30,7 +30,7 @@ function contact(s) {
 // "Thanks," (a first line ending in a comma), then the name, then anything else
 function signatureHtml(signature, business) {
   const all = signature.split('\n').map(s => s.trim()).filter(Boolean), bye = all.length > 1 && all[0].endsWith(',') ? all.shift() : '', [name = '', ...rest] = all;
-  const details = rest.map(s => contact(s) || `<b style="color:${LINK}">${esc(s)}</b>`).join('<br>');
+  const details = rest.map(s => s.split(/,\s+/).map(part => contact(part) || `<b style="color:${LINK}">${esc(part)}</b>`).join(', ')).join('<br>');
   return (bye ? `<p style="margin:0 0 10px;${TEXT}">${esc(bye)}</p>` : '')
     + `<table ${TABLE} style="margin:0 0 16px"><tr>${STRIP.map(c => bar(c, 55, 3)).join('')}</tr></table>`
     // Side by side where there is room, otherwise the seal drops below. No media query: the Gmail app can ignore those.
