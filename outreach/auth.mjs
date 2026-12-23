@@ -105,6 +105,7 @@ const ENGINEER = [
   ['POST', /^\/api\/gmaps\/(jobs|enrich|schedules)$/], ['POST', /^\/api\/gmaps\/jobs\/\d+\/(start|stop)$/],
   ['POST', /^\/api\/gmaps\/schedules\/\d+\/toggle$/], ['DELETE', /^\/api\/gmaps\/schedules\/\d+$/],
   ['POST', /^\/api\/gmaps\/leads\/[^/]+\/status$/],
+  ['GET', /^\/api\/outreach\/sending$/], ['POST', /^\/api\/outreach\/(pause|dnc)$/], ['POST', /^\/api\/outreach\/messages\/\d+\/(approve|undo|settle)$/],
 ];
 export function canAccess(user, method, path) {
   if (user?.role === 'owner') return true;

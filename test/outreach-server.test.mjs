@@ -105,3 +105,14 @@ test('stopping the app leaves everything in leads.db alone', { skip: process.pla
   assert.deepEqual(fs.readdirSync(a.dir).filter(f => f.startsWith('leads.db')), ['leads.db']);
   assert.equal(a.open(db => db.prepare('SELECT COUNT(*) n FROM users').get().n), 1);
 });
+test('the GTM Engineer can approve, undo, pause and add do-not-contact, but not resume or remove', async () => {
+  const id = app.open(db => { db.prepare(`INSERT INTO gmaps_leads (key,name,email) VALUES ('k9','Nine','nine@clinic.in')`).run(); return Number(db.prepare(`INSERT INTO messages (lead_key,kind,to_email,subject,body,status) VALUES ('k9','first','nine@clinic.in','Hi','Body','draft')`).run().lastInsertRowid); });
+  const post = async (p, as, body = {}) => (await app.req('/api/outreach' + p, { as, method: 'POST', body })).status;
+  const at = () => app.open(db => db.prepare('SELECT status, approved_by FROM messages WHERE id=?').get(id));
+  assert.equal(await post(`/messages/${id}/approve`, eng), 200); assert.equal(at().status, 'approved'); assert.ok(at().approved_by);
+  assert.equal(await post(`/messages/${id}/undo`, eng), 200); assert.equal(at().status, 'draft'); assert.equal(await post('/messages/99999/approve', eng), 400);
+  assert.equal(await post('/pause', eng), 200); assert.equal((await (await app.req('/api/outreach/sending', { as: eng })).json()).paused, true); assert.equal(await post('/resume', eng), 403); assert.equal(await post('/resume', owner), 200);
+  assert.equal(await post('/dnc', eng, { email: 'stop@clinic.in', reason: 'asked' }), 200); assert.equal(await post('/dnc', eng, {}), 400); assert.equal((await app.req('/api/outreach/dnc', { as: eng })).status, 403);
+  const { list } = await (await app.req('/api/outreach/dnc', { as: owner })).json(); assert.equal(list[0].email, 'stop@clinic.in');
+  assert.equal((await app.req('/api/outreach/dnc/' + list[0].id, { as: eng, method: 'DELETE' })).status, 403); assert.equal((await app.req('/api/outreach/dnc/' + list[0].id, { as: owner, method: 'DELETE' })).status, 200);
+});

@@ -164,6 +164,8 @@ test('dailyCap follows 20/40/70/100 by days sent')
 
 **Files:** Create `outreach/policy.mjs` (extend), `outreach/dnc.mjs`, `outreach/worker.mjs`, `test/outreach-policy.test.mjs`, `test/outreach-worker.test.mjs`. Modify `outreach/routes.mjs`.
 
+**As built:** `canSend`, `approve` and `undoApprove` live in `outreach/queue.mjs`, and the domain check in `outreach/domains.mjs`. Task 5's mailer also needs `domain` (for Message-IDs) and gets `fromName`. Only a definite "not accepted" may be `kind: 'temporary'`; an error with no kind means "may have been sent" and is checked in Sent. Task 5 calls `recordBounce(O, id, { now, hard })`, sets `inbox.lastOkAt`, starts the worker, and calls `settleUnsure` from the screen. Test mode ignores hours, gaps and limits. When going live, Task 10 must turn test-sent first emails back into drafts.
+
 **Interfaces:**
 - Consumes: `O`, `dailyCap`.
 - Produces:
@@ -176,7 +178,7 @@ test('dailyCap follows 20/40/70/100 by days sent')
   - Settings keys: `sending { paused, live, liveSince, testAddress }`, `hours`, `identity { senderName, legalName, address, signature }`, `inbox { lastOkAt }`.
 - `canSend` checks, in order: paused; inbox checked within 15 min; usable email; mail domain (`no` is final, `unknown` waits); do-not-contact; lead status not `won` or `lost`; for non-replies: hours, hourly 10, daily cap; for `first`: lead status `new` or `drafted`, and no earlier real first email to that address (also in `outreach_sends`); for follow-ups: no human reply. `reply` kind skips hours and caps only.
 
-- [ ] **Step 1: Write failing policy tests**
+- [x] **Step 1: Write failing policy tests**
 
 ```js
 test('hours follow India time whatever the PC timezone')  // run with TZ=America/New_York; Mon 09:59 IST false, 10:00 true, 18:00 false, Sunday false
@@ -187,7 +189,7 @@ test('a domain with no mail server is refused; a DNS failure waits instead')  //
 test('isMobile accepts 98765 43210 and +91, refuses 0712-2345678')
 ```
 
-- [ ] **Step 2: Write failing worker tests**
+- [x] **Step 2: Write failing worker tests**
 
 ```js
 test('a draft is never sent without approval')
@@ -207,10 +209,10 @@ test('crash while sending: found in Sent -> sent; not found -> unsure, never res
 test('approve records who and when; undo works until sending starts')
 ```
 
-- [ ] **Step 3:** Run both. Expected: FAIL.
-- [ ] **Step 4:** Implement. Set `message_id` and status `sending` in one transaction before calling `mailer.send`. Random gap between sends: 2 to 9 minutes. `rejected` errors add the address to the do-not-contact list.
-- [ ] **Step 5:** Run `npm test`. Expected: pass.
-- [ ] **Step 6:** Commit: `add approval queue, sending limits and do-not-contact`.
+- [x] **Step 3:** Run both. Expected: FAIL.
+- [x] **Step 4:** Implement. Set `message_id` and status `sending` in one transaction before calling `mailer.send`. Random gap between sends: 2 to 9 minutes. `rejected` errors add the address to the do-not-contact list.
+- [x] **Step 5:** Run `npm test`. Expected: pass.
+- [x] **Step 6:** Commit: `add approval queue, sending limits and do-not-contact`.
 
 ### Task 5: Gmail connection, replies and bounces
 

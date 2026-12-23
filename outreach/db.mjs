@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS api_usage (id INTEGER PRIMARY KEY, purpose TEXT, mode
 
 export function initOutreach(db, now = Date.now) {
   db.exec(SCHEMA);
+  // columns added after a table first shipped
+  if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'bounced_at')) db.exec('ALTER TABLE messages ADD COLUMN bounced_at INTEGER');
   const get = db.prepare('SELECT value_json FROM settings WHERE key=?');
   const put = db.prepare('INSERT INTO settings (key,value_json) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json');
   const add = db.prepare('INSERT INTO activity (user_id,action,lead_key,detail_json,ts) VALUES (?,?,?,?,?)');

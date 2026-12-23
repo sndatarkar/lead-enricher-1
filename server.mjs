@@ -145,7 +145,7 @@ const G = initGmaps(db);
 const O = MAIN ? initOutreach(db) : null;
 const backups = MAIN ? makeBackups({ db, O, dir: BACKUP_DIR, appDir: __dirname }) : null;
 const auth = MAIN ? makeAuth(O) : null;
-const outreachRoutes = MAIN ? makeRoutes({ auth, secrets: () => loadSecrets(ENV_FILE), readBody }) : null;
+const outreachRoutes = MAIN ? makeRoutes({ O, auth, secrets: () => loadSecrets(ENV_FILE), readBody }) : null;
 const gmapsRunning = new Set();
 const gmapsStop = new Set();
 // hard concurrency cap — the box OOMs past ~2 parallel scrapers. Enforced HERE
