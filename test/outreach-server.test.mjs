@@ -136,3 +136,10 @@ test('the GTM Engineer can write, preview and approve an email', async () => {
   assert.equal((await ask('/emails?tab=queue')).rows[0].id, id); assert.equal((await ask('/emails?tab=nope')).code, 400); assert.equal((await ask('/messages/99999')).code, 404);
   const n = (await ask('/drafts', { leadKey: 'k9' })).id; assert.equal((await ask(`/messages/${n}/skip`, { reason: 'other' })).code, 200);
 });
+test('the GTM Engineer can read, mark and answer a reply', async () => {
+  app.open(db => { db.prepare(`INSERT INTO gmaps_leads (key,name,email) VALUES ('r1','Eleven','eleven@clinic.in')`).run(); db.prepare(`INSERT INTO messages (lead_key,kind,to_email,subject,body,status,test,message_id,sent_at) VALUES ('r1','first','eleven@clinic.in','Hi','Body','sent',1,'<o@x>',1)`).run(); db.prepare(`INSERT INTO replies (lead_key,message_id,from_email,subject,body,received_at,label,test) VALUES ('r1','<i@y>','owner@me.in','Re: Hi','Yes',2,'unsure',1)`).run(); });
+  const ask = async (p, body) => { const r = await app.req('/api/outreach' + p, { as: eng, ...(body && { method: 'POST', body }) }); return { code: r.status, ...(await r.json()) }; };
+  assert.equal((await ask('/sending')).replies, 1); const { id } = (await ask('/replies')).rows[0]; assert.equal((await ask('/replies/' + id)).items.length, 2);
+  assert.equal((await ask(`/replies/${id}/label`, { label: 'interested' })).code, 200); assert.equal((await ask(`/replies/${id}/send`, { body: ' ' })).code, 400); assert.equal((await ask(`/replies/${id}/send`, { body: 'Here you go' })).code, 200);
+  assert.equal((await ask('/replies?tab=done')).rows.length, 1); assert.equal((await ask('/results')).tests, 1); assert.equal((await ask('/replies?tab=x')).code, 400); assert.equal((await ask('/replies/999')).code, 404);
+});

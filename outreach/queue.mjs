@@ -39,6 +39,7 @@ export function undoApprove(O, id, user) {
   const m = message(O, id);
   const done = m && O.db.prepare(`UPDATE messages SET status='draft', approved_by=NULL, approved_at=NULL WHERE id=? AND status='approved'`).run(m.id).changes;
   if (!done) return { error: 'Too late to undo. This email has already left the queue.' };
+  if (m.kind === 'reply') O.db.prepare('UPDATE replies SET handled_at=NULL WHERE message_id=?').run(m.in_reply_to); // it needs an answer again
   O.log({ userId: user?.id, action: 'approval undone', leadKey: m.lead_key, detail: { message: m.id } });
   return { ok: true };
 }

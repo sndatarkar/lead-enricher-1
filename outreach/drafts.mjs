@@ -7,7 +7,7 @@ import { canSend } from './queue.mjs';
 const LIMIT = 100;
 // 'manual' is a starter nobody has changed yet, so just looking at a business doesn't fill the drafts list
 const TABS = { draft: `'draft'`, queue: `'approved','sending'`, sent: `'sent'`, problem: `'failed','unsure','cancelled'` };
-const EMAIL = `kind IN ('first','followup1','followup2')`;
+const EMAIL = `kind IN ('first','followup1','followup2')`, kinds = (tab) => (tab === 'problem' ? `kind<>'whatsapp'` : EMAIL); // an answer that failed must be seen too
 const LEAD = 'key,name,category,locality,address,phone,email,website,maps_url,rating,review_count,outreach_status,tw_gap_json';
 
 const message = (O, id) => O.db.prepare('SELECT * FROM messages WHERE id=?').get(Number(id) || 0);
@@ -34,9 +34,9 @@ function toWrite(O, search) {
 
 export function listEmails(O, tab, search = '', now = Date.now()) {
   if (tab !== 'write' && !Object.hasOwn(TABS, tab)) return null;
-  const counts = Object.fromEntries(Object.entries(TABS).map(([k, s]) => [k, O.db.prepare(`SELECT COUNT(*) n FROM messages WHERE ${EMAIL} AND status IN (${s})`).get().n]));
+  const counts = Object.fromEntries(Object.entries(TABS).map(([k, s]) => [k, O.db.prepare(`SELECT COUNT(*) n FROM messages WHERE ${kinds(k)} AND status IN (${s})`).get().n]));
   if (tab === 'write') return { rows: toWrite(O, String(search).trim()), counts };
-  const rows = O.db.prepare(`SELECT m.*, l.name, l.locality, l.category FROM messages m LEFT JOIN gmaps_leads l ON l.key=m.lead_key WHERE ${EMAIL} AND m.status IN (${TABS[tab]})
+  const rows = O.db.prepare(`SELECT m.*, l.name, l.locality, l.category FROM messages m LEFT JOIN gmaps_leads l ON l.key=m.lead_key WHERE ${kinds(tab)} AND m.status IN (${TABS[tab]})
     ORDER BY ${tab === 'sent' ? 'm.sent_at DESC' : tab === 'problem' ? 'm.id DESC' : tab === 'queue' ? 'm.approved_at' : 'm.id'} LIMIT ${LIMIT}`).all();
   return { counts, rows: rows.map(({ body, ...m }) => ({ ...m, waiting: m.status === 'approved' ? canSend(O, m, { now }).reason ?? null : null })) };
 }
