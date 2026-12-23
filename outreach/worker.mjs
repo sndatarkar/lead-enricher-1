@@ -1,6 +1,6 @@
 // outreach/worker.mjs — sends approved emails, one at a time.
 import crypto from 'node:crypto';
-import { composeBody } from './policy.mjs';
+import { composeEmail } from './letter.mjs';
 import { checkMailDomain, defaultResolver } from './domains.mjs';
 import { canSend, markSent, pause, recordBounce, sendingState } from './queue.mjs';
 
@@ -37,7 +37,7 @@ export function makeWorker({ O, mailer, resolver = defaultResolver(), now = Date
     const who = O.getSetting('identity', {}), s = sendingState(O);
     try {
       await mailer.send({ to: m.test ? s.testAddress : m.to_email, fromName: who.senderName, subject: (m.test ? '[Test] ' : '') + m.subject.replace(/\s+/g, ' ').trim(),
-        text: composeBody(m.body, who), messageId: m.message_id, inReplyTo: m.in_reply_to || undefined, references: m.in_reply_to || undefined });
+        ...composeEmail(m.body, who), messageId: m.message_id, inReplyTo: m.in_reply_to || undefined, references: m.in_reply_to || undefined });
       markSent(O, m, m.sent_at);
       O.log({ userId: m.approved_by, action: m.test ? 'test email sent' : 'email sent', leadKey: m.lead_key, detail: { message: m.id, kind: m.kind } });
     } catch (e) {

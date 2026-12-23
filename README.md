@@ -232,9 +232,11 @@ The app can send and read email through Google Workspace. It starts in **test mo
 
 1. Turn on 2-Step Verification for the mailbox, then create an [app password](https://myaccount.google.com/apppasswords).
 2. Copy `.env.example` to a file named `.env`, if you don't have one. Enter the mailbox after `SMTP_USER=` and the app password after `SMTP_PASS=`.
-3. In the app, open **Dashboard** and scroll down to **Email**. Fill in the sender details and click **Save**.
+3. In the app, open **Dashboard** and scroll down to **Email**. Fill in the sender details and your signature, then click **Save**. In the signature, put one detail on each line: thanks, your name, your role, then phone, email or website.
 4. Click **Check connection**, and fix anything marked "needs fixing".
-5. Click **Send me a test email**.
+5. Click **Send me a test email**. It shows the design your emails use: logo on top, your signature, then the address and opt-out line.
+
+To use your own logo and seal, replace `logo.png` and `seal.png` in `outreach/brand`, then restart the app.
 
 Once connected, the app reads the inbox and spam folder every 5 minutes. It never marks, moves or deletes your mail, and keeps only replies from businesses you emailed. Anyone who answers "stop" goes on the do-not-contact list.
 

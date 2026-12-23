@@ -1,16 +1,18 @@
 // outreach/routes.mjs — /api/outreach/*. The caller has already checked the login and role.
 import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSending, sentToday, todaysCap } from './queue.mjs';
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
-import { composeBody, isUsableEmail } from './policy.mjs';
+import { isUsableEmail } from './policy.mjs';
+import { composeEmail } from './letter.mjs';
 
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true; };
 
 // who the emails come from. Going live is a separate, later step and can't be switched on here.
 function saveSender(O, user, b) {
   const line = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
-  const who = { senderName: line(b.senderName), legalName: line(b.legalName), address: String(b.address ?? '').replace(/\r\n?/g, '\n').trim() }, testAddress = line(b.testAddress);
+  const lines = (v) => String(v ?? '').replace(/\r\n?/g, '\n').trim();
+  const who = { senderName: line(b.senderName), legalName: line(b.legalName), address: lines(b.address), signature: lines(b.signature) }, testAddress = line(b.testAddress);
   if (!who.senderName || !who.legalName || !who.address) return { error: 'Fill in the sender name, business name and postal address.' };
-  if (who.senderName.length > 80 || who.legalName.length > 120 || who.address.length > 300) return { error: 'One of these is too long.' };
+  if (who.senderName.length > 80 || who.legalName.length > 120 || who.address.length > 300 || who.signature.length > 400) return { error: 'One of these is too long.' };
   if (!isUsableEmail(testAddress)) return { error: 'Enter your own email address for test emails.' };
   O.setSetting('identity', { ...O.getSetting('identity', {}), ...who }); setSending(O, { testAddress });
   O.log({ userId: user.id, action: 'sender details saved' });
@@ -22,7 +24,7 @@ async function sendTest(O, user, mailer) {
   if (!who.senderName || !to) return { error: 'Save the sender details first.' };
   if (!mailer.ready) return { error: 'Add the mailbox and its app password to the .env file first.' };
   try {
-    await mailer.send({ to, fromName: who.senderName, subject: '[Test] Leader-One can send email', text: composeBody('This is a test from Leader-One. If you can read it, sending works.', who) });
+    await mailer.send({ to, fromName: who.senderName, subject: '[Test] Leader-One can send email', ...composeEmail('Hello,\n\nThis is a test from Leader-One. If you can read it, sending works.\n\nYour emails to businesses will look like this one.', who) });
   } catch (e) { return { error: e.kind === 'rejected' ? 'Gmail refused your test address. Check it.' : e.kind ? e.message : 'The connection dropped. Look in your inbox to see whether the test arrived.' }; }
   O.log({ userId: user.id, action: 'connection test email sent' });
   return { ok: true };
@@ -57,8 +59,8 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
     const gone = req.method === 'DELETE' && p.match(/^\/dnc\/(\d+)$/);
     if (gone) return answer(removeDnc(O, gone[1], user));
     if (at === 'GET /settings') {
-      const { lastOkAt = null, error = null } = O.getSetting('inbox') ?? {}, { senderName = '', legalName = '', address = '' } = O.getSetting('identity', {}), s = sendingState(O);
-      return json(res, 200, { connections: secrets().status(), live: s.live, identity: { senderName, legalName, address }, testAddress: s.testAddress || '', inbox: { lastOkAt, error } });
+      const { lastOkAt = null, error = null } = O.getSetting('inbox') ?? {}, { senderName = '', legalName = '', address = '', signature = '' } = O.getSetting('identity', {}), s = sendingState(O);
+      return json(res, 200, { connections: secrets().status(), live: s.live, identity: { senderName, legalName, address, signature }, testAddress: s.testAddress || '', inbox: { lastOkAt, error } });
     }
     if (at === 'POST /settings') return answer(saveSender(O, user, await body()));
     if (at === 'POST /check-mail') { const checks = await mailer.check(); if (checks.imap.ok) mailLoop.reset(); return json(res, 200, { checks }); }

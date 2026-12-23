@@ -39,10 +39,12 @@ export function isUsableEmail(s) {
 // Indian mobiles only. 0712 is Nagpur's landline code, which otherwise looks like a mobile.
 export const isMobile = (phone) => /^(91|0)?(?!712)[6-9]\d{9}$/.test(String(phone ?? '').replace(/[\s()+-]/g, ''));
 
-// Added by code to every email, so nobody can leave it out
-export function composeBody(body, { senderName = '', legalName = '', address = '', signature = '' } = {}) {
+// The signature, address and opt-out line are added by code to every email, so nobody can leave them out
+const OPT_OUT = "Not interested? Reply STOP and we won't email you again.";
+export function emailParts(body, { senderName = '', legalName = '', address = '', signature = '' } = {}) {
   const tidy = (s) => String(s || '').replace(/\r\n?/g, '\n').trim();
-  const footer = `${tidy(signature) || tidy(senderName)}\n\n${tidy(legalName)}, ${tidy(address)}\nNot interested? Reply STOP and we won't email you again.`;
-  const text = tidy(body);
-  return text.endsWith(footer) ? text : `${text}\n\n${footer}`;
+  const p = { signature: tidy(signature) || tidy(senderName), business: tidy(legalName), address: tidy(address), optOut: OPT_OUT }, text = tidy(body);
+  const footer = `${p.signature}\n\n${p.business}, ${p.address}\n${OPT_OUT}`;
+  return { ...p, footer, letter: text.endsWith(footer) ? text.slice(0, -footer.length).trim() : text };
 }
+export function composeBody(body, who) { const { letter, footer } = emailParts(body, who); return `${letter}\n\n${footer}`; }

@@ -26,6 +26,10 @@ test('sends plain text from the mailbox, with the spaces taken out of the app pa
   assert.deepEqual([m.from, m.to, m.text, m.messageId, m.inReplyTo, m.html], [{ name: 'Asha', address: LOGIN.smtpUser }, 'a@b.in', 'Body', MSG.messageId, '<0@x>', undefined]);
   assert.equal(g.logins[0].smtpPass, 'abcdefghijklmnop'); assert.equal(g.mailer.domain, 'rajmudra.example');
 });
+test('the designed version and its pictures go out with the plain text', async () => {
+  const g = gmail(), pic = { cid: 'logo', content: Buffer.from('x') }; await g.mailer.send({ ...MSG, html: '<p>Body</p>', attachments: [pic] });
+  assert.deepEqual([g.sent[0].text, g.sent[0].html, g.sent[0].attachments], ['Body', '<p>Body</p>', [pic]]);
+});
 test('only a definite refusal is retried or blocks an address', async () => {
   const kind = async (o) => { try { await gmail(o).mailer.send(MSG); return 'sent'; } catch (e) { return e.kind; } };
   assert.equal(await kind({ verify: err({ code: 'EAUTH', responseCode: 535 }) }), 'auth'); assert.equal(await kind({ verify: err({ code: 'EAUTH', responseCode: 454 }) }), 'temporary'); assert.equal(await kind({ verify: err({ code: 'EDNS' }) }), 'temporary');
