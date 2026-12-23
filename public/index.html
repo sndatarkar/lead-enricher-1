@@ -219,6 +219,7 @@
         <div style="flex:1 1 45%"><label for="mlServ">What you offer, one on each line</label><textarea id="mlServ" rows="6" style="width:100%" maxlength="2000" placeholder="Websites&#10;Google search (SEO)"></textarea></div>
         <div style="flex:1 1 45%"><label for="mlVoice">Messages you wrote, so Claude can copy your style</label><textarea id="mlVoice" rows="6" style="width:100%" maxlength="8000" placeholder="Paste 3 to 5 messages. Take out names and phone numbers first."></textarea></div>
         <div style="flex:1 1 100%"><label for="mlProof">Work you have really done, one on each line. Claude may mention it, so write only what is true</label><textarea id="mlProof" rows="5" style="width:100%" maxlength="4000" placeholder="Name of client, what you did, what changed"></textarea></div>
+        <div style="flex:1 1 320px"><label for="mlBook">Your booking page, where people pick a time to talk</label><input id="mlBook" style="width:100%" maxlength="300" placeholder="https://" spellcheck="false" autocomplete="off"></div>
         <div style="flex:1 1 240px"><label for="mlTest">Send test emails to</label><input id="mlTest" type="email" style="width:100%" required></div>
         <button>Save</button><button type="button" class="ghost" id="mlCheck">Check connection</button><button type="button" class="ghost" id="mlSend">Send me a test email</button></form>
       <div id="mlChecks" role="status" style="margin-top:12px"></div>
@@ -452,7 +453,7 @@ $('#bkForm').onsubmit=e=>{ e.preventDefault(); const f=$('#bkFolder').value.trim
 $('#bkNow').onclick=()=>postBackup('now',{},'Backed up');
 
 // ---------- email connection ----------
-const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address',mlSig:'signature'}, ML2={mlServ:'services',mlVoice:'voice',mlProof:'proof'}; let mlEdited=false;
+const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address',mlSig:'signature'}, ML2={mlServ:'services',mlVoice:'voice',mlProof:'proof',mlBook:'booking'}; let mlEdited=false;
 async function loadMail(){ try{ const r=await fetch('/api/outreach/settings'); if(!r.ok) return; const s=await r.json();
   $('#mlMode').textContent=s.live?'Live: approved emails go to businesses.':'Test mode: every email comes to you, never to a business.';
   $('#mlState').textContent=!s.connections.email?'No mailbox yet. Add it and its app password to the .env file.':s.inbox.error||(s.inbox.lastOkAt?'Replies last checked '+when(s.inbox.lastOkAt)+'.':'Replies have not been checked yet.'); $('#mlState').style.color=s.inbox.error?'var(--err)':'';
@@ -675,7 +676,7 @@ const rpKeep = () => { if($('#rpBody')) rpText[RPID]=$('#rpBody').value; }; // a
 function rpClear(){ RPID=0; RPT=null; $('#rp').classList.remove('open'); $('#rp').innerHTML='<p class="dim">Choose a reply on the left.</p>'; }
 const rpNotes = n => 'Hello,\n\nHere are the three notes.\n\n'+n.map((x,i)=>`${i+1}. ${x}`).join('\n\n');
 function renderThread(){
-  const {reply:r,items,lead:l,notes,ending,draft}=RPT, stopped=r.label==='stop', going=items.filter(i=>i.from==='us'&&(i.status==='approved'||i.status==='sending')).pop();
+  const {reply:r,items,lead:l,notes,ending,draft,booking}=RPT, stopped=r.label==='stop', going=items.filter(i=>i.from==='us'&&(i.status==='approved'||i.status==='sending')).pop();
   $('#rp').innerHTML=`<button class="ghost small back" id="rpBack">Back to the list</button>
     <h2>${esc(l?.name||r.from_email)}</h2><span class="dim">${esc(l?place(l):'')}</span>${r.test?'<p class="dim" style="margin-top:8px">This is a test. Your answer comes to the owner, and nothing changes for the business.</p>':''}
     ${l?`<p class="rp-links">${link(l.website,'Open website')} ${link(l.maps_url,'Open listing')} ${copyable(l.phone)}</p>`:''}
@@ -683,7 +684,7 @@ function renderThread(){
     <h3>What did they mean?</h3><div class="act rp-labels">${[['interested','Interested'],['later','Not now'],['no','Not interested'],['stop','Asked to stop']].map(([k,t])=>`<button class="ghost${r.label===k?' on':''}" data-l="${k}" aria-pressed="${r.label===k}">${t}</button>`).join('')}</div>
     ${stopped?'<p style="margin-top:18px">They asked us to stop, so nobody can email them from here.</p>':going?`<p style="margin-top:18px">Your answer is on its way.</p><div class="act"><button class="ghost" id="rpUndo" data-m="${going.id}">Take it back to change it</button></div>`:`
     <form id="rpForm"><label for="rpBody">Your answer</label><textarea id="rpBody" maxlength="10000" placeholder="Hello,">${esc(rpText[r.id]??draft)}</textarea><p class="dim">Your signature is added at the end.</p>
-      <div class="act"><button id="rpSend">Send</button>${notes.length?'<button type="button" class="ghost" id="rpUse">Put in the three notes</button>':''}${r.handled_at?'':'<button type="button" class="ghost" id="rpDone">No answer needed</button>'}</div>
+      <div class="act"><button id="rpSend">Send</button>${notes.length?'<button type="button" class="ghost" id="rpUse">Put in the three notes</button>':''}${booking?'<button type="button" class="ghost" id="rpBook">Add Schedule It</button>':''}${r.handled_at?'':'<button type="button" class="ghost" id="rpDone">No answer needed</button>'}</div>
       ${notes.length&&ending==='offer_notes'?'<p class="dim" style="margin-top:10px">Your email offered them three notes. Check them against the website before you send.</p>':''}</form>`}`;
   $('#rp').scrollTop=$('#rp').scrollHeight; $('#rpBack').onclick=()=>{ rpKeep(); $('#rp').classList.remove('open'); };
   const post=async(path,body,done)=>{ const x=await emApi(path,body); if(x.failed){ toast(x.error); return false; } toast(done); return true; };
@@ -691,6 +692,7 @@ function renderThread(){
     if(await post(`/replies/${r.id}/label`,{label:k},'Saved')){ if(k==='interested'){ await loadReplies(); rpShow(r.id); } else { delete rpText[r.id]; $('#rpBody')?.remove(); rpClear(); loadReplies(); } } });
   if($('#rpUndo')) $('#rpUndo').onclick=async e=>{ if(await post(`/messages/${e.target.dataset.m}/undo`,{},'Taken back')){ delete rpText[r.id]; await loadReplies(); rpShow(r.id); } };
   if($('#rpUse')) $('#rpUse').onclick=()=>{ const t=$('#rpBody'); if(t.value.trim()&&!confirm('Replace what you wrote with the three notes?')) return; t.value=rpNotes(notes); t.focus(); };
+  if($('#rpBook')) $('#rpBook').onclick=()=>{ const t=$('#rpBody'); if(!t.value.includes(booking)) t.value=(t.value.trimEnd()||'Hello,')+`\n\nSchedule It: ${booking}`; t.focus(); t.scrollTop=t.scrollHeight; toast('Added. They see only the words Schedule It, as a link.'); };
   if($('#rpDone')) $('#rpDone').onclick=async()=>{ if(await post(`/replies/${r.id}/label`,{label:'done'},'Moved to Done')){ delete rpText[r.id]; $('#rpBody').remove(); rpClear(); loadReplies(); } };
   if($('#rpForm')) $('#rpForm').onsubmit=async e=>{ e.preventDefault(); const b=$('#rpSend'); b.disabled=true; if(await post(`/replies/${r.id}/send`,{body:$('#rpBody').value},r.test?'Sending. It comes to the owner as a test.':'Sending')){ delete rpText[r.id]; $('#rpBody').remove(); await loadReplies(); rpShow(r.id); } else b.disabled=false; };
 }
