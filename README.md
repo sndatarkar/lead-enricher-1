@@ -240,6 +240,15 @@ To use your own logo and seal, replace `logo.png` and `seal.png` in `outreach/br
 
 Once connected, the app reads the inbox and spam folder every 5 minutes. It never marks, moves or deletes your mail, and keeps only replies from businesses you emailed. Anyone who answers "stop" goes on the do-not-contact list.
 
+### Write and approve emails
+
+1. Open **Emails** and choose a business under **To write**. The best leads come first. You can also click **Write email** on a lead.
+2. The app fills in a starter using only what it knows. Replace anything in [square brackets]; an email with brackets left in it can't be approved.
+3. Read the preview, then click **Approve**. If you mention a number or link the app doesn't recognise, it asks you to check it first.
+4. Until it leaves, you can take it back from **Waiting to send**.
+
+**Skip** hides a business. **Never contact** also blocks its email and phone.
+
 ---
 
 ## 🗺 What's coming
@@ -247,8 +256,8 @@ Once connected, the app reads the inbox and spam folder every 5 minutes. It neve
 > [!NOTE]
 > These features are **planned, not built yet**.
 
-- [ ] AI explains what each business is missing and which service fits
-- [ ] Drafted emails that a person approves before sending
+- [ ] AI explains what each business is missing, which service fits, and drafts the email
+- [x] Emails that a person checks and approves before sending
 - [ ] Replies, opt-outs and follow-ups in one screen
 - [ ] A call list for businesses without an email address
 

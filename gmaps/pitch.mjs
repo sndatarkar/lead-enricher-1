@@ -3,7 +3,7 @@
 import { classifyWeb } from './web-kind.mjs';
 
 // How to name a free_site stand-in in the pitch (falls back to the raw platform label).
-const PLATFORM_PHRASE = {
+export const PLATFORM_PHRASE = {
   instagram: 'Instagram', facebook: 'Facebook', twitter_x: 'X/Twitter', youtube: 'YouTube',
   whatsapp: 'WhatsApp', linktree: 'a Linktree', telegram: 'Telegram',
   google_sites: 'a free Google Sites page', google_business_site: 'a free Google business page',

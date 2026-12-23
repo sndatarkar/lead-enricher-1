@@ -3,6 +3,7 @@ import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSen
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
 import { isUsableEmail } from './policy.mjs';
 import { composeEmail } from './letter.mjs';
+import { listEmails, neverContact, openDraft, readEmail, saveDraft, skipDraft } from './drafts.mjs';
 
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true; };
 
@@ -30,6 +31,12 @@ async function sendTest(O, user, mailer) {
   return { ok: true };
 }
 
+// the letter as it will look, with its pictures written into the page
+function preview(O, body) {
+  const { html, attachments } = composeEmail(String(body ?? '').slice(0, 10_000), O.getSetting('identity', {}));
+  return attachments.reduce((h, a) => h.replaceAll(`cid:${a.cid}`, `data:${a.contentType};base64,${a.content.toString('base64')}`), html);
+}
+
 export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now = Date.now }) {
   return async function outreach(req, res, url, user) {
     const p = url.pathname.slice('/api/outreach'.length), at = `${req.method} ${p}`;
@@ -47,10 +54,18 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
     if (at === 'GET /sending') { const { paused, pausedReason, live } = sendingState(O); return json(res, 200, { paused, pausedReason, live, sent: sentToday(O, now()), cap: todaysCap(O, now()) }); }
     if (at === 'POST /pause') return answer(pause(O, { userId: user.id, now: now() }));
     if (at === 'POST /resume') return answer(resume(O, user, now()));
-    const msg = req.method === 'POST' && p.match(/^\/messages\/(\d+)\/(approve|undo|settle)$/);
+    if (at === 'GET /emails') { const r = listEmails(O, url.searchParams.get('tab') || 'write', url.searchParams.get('q') || '', now()); return r ? json(res, 200, r) : json(res, 400, { error: 'No such list.' }); }
+    if (at === 'POST /drafts') return answer(openDraft(O, (await body()).leadKey, user));
+    if (at === 'POST /preview') return json(res, 200, { html: preview(O, (await body()).body) });
+    const read = req.method === 'GET' && p.match(/^\/messages\/(\d+)$/);
+    if (read) { const r = readEmail(O, read[1]); return r ? json(res, 200, r) : json(res, 404, { error: "Can't find that email." }); }
+    const msg = req.method === 'POST' && p.match(/^\/messages\/(\d+)\/(approve|undo|settle|save|skip|never)$/);
     if (msg) {
       const b = await body();
       if (msg[2] === 'approve') return answer(approve(O, msg[1], user, { warningsAck: b.warningsAck === true, now: now() }));
+      if (msg[2] === 'save') return answer(saveDraft(O, msg[1], b, user));
+      if (msg[2] === 'skip') return answer(skipDraft(O, msg[1], b.reason, user));
+      if (msg[2] === 'never') return answer(neverContact(O, msg[1], user, now()));
       if (msg[2] === 'undo') return answer(undoApprove(O, msg[1], user));
       return typeof b.sent === 'boolean' ? answer(settleUnsure(O, msg[1], user, b.sent)) : json(res, 400, { error: 'Say whether it was sent.' });
     }

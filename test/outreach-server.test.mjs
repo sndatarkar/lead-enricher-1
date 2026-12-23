@@ -125,3 +125,14 @@ test('the owner saves sender details; the GTM Engineer cannot see or change emai
   assert.equal((await post('/settings', owner, { ...good, live: true })).status, 200);
   const s = await (await app.req('/api/outreach/settings', { as: owner })).json(); assert.deepEqual(s.identity, { senderName: 'Asha Bcc: x@y.in', legalName: 'Rajmudra Media', address: '1 Sample Road\nNagpur', signature: 'Dhanyavaad,\nAsha' }); assert.equal(s.testAddress, 'owner@me.in'); assert.equal(s.live, false);
 });
+test('the GTM Engineer can write, preview and approve an email', async () => {
+  app.open(db => db.prepare(`INSERT INTO gmaps_leads (key,name,email,website) VALUES ('ChIJ/x+1','Ten','ten@clinic.in','https://instagram.com/ten')`).run());
+  const ask = async (p, body) => { const r = await app.req('/api/outreach' + p, { as: eng, ...(body && { method: 'POST', body }) }); return { code: r.status, ...(await r.json()) }; };
+  assert.ok((await ask('/emails?tab=write&q=ten')).rows.some(r => r.key === 'ChIJ/x+1'));
+  const { id } = await ask('/drafts', { leadKey: 'ChIJ/x+1' }), m = await ask('/messages/' + id); assert.equal(m.email.to_email, 'ten@clinic.in'); assert.equal(m.lead.name, 'Ten');
+  const p = await ask('/preview', { body: 'Hello <b>there</b>' }); assert.match(p.html, /Hello &lt;b&gt;/); assert.match(p.html, /src="data:image\/png;base64,/); assert.doesNotMatch(p.html, /cid:/);
+  assert.equal((await ask(`/messages/${id}/save`, { to: 'ten@clinic.in', subject: 'Hi', body: 'Only 5 left' })).code, 200);
+  const no = await ask(`/messages/${id}/approve`, {}); assert.equal(no.code, 400); assert.equal(no.warnings.length, 1); assert.equal((await ask(`/messages/${id}/approve`, { warningsAck: true })).code, 200);
+  assert.equal((await ask('/emails?tab=queue')).rows[0].id, id); assert.equal((await ask('/emails?tab=nope')).code, 400); assert.equal((await ask('/messages/99999')).code, 404);
+  const n = (await ask('/drafts', { leadKey: 'k9' })).id; assert.equal((await ask(`/messages/${n}/skip`, { reason: 'other' })).code, 200);
+});
