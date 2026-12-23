@@ -116,6 +116,20 @@
   #dwNotes { width:100%; min-height:76px; resize:vertical; margin:10px 0; } #dwStatus { width:100%; }
   #back { display:none; margin-bottom:16px; }
 
+  /* emails */
+  #v-emails { padding:0; overflow:hidden; display:flex; flex-direction:column; } #v-emails .split { grid-template-columns:330px minmax(0,1fr); }
+  #emList { overflow:auto; border-right:1px solid var(--line); } #v-emails .filters input { width:220px; } .em-send { margin-left:auto; display:flex; gap:12px; align-items:center; } #emPause { flex:none; padding:8px 13px; }
+  .em-row { display:block; width:100%; padding:12px 20px 12px 26px; background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0; color:var(--text); font-weight:400; text-align:left; }
+  .em-row:hover { background:#331b29; } .em-row:focus-visible { outline-offset:-3px; } .em-row.on { background:var(--panel); box-shadow:inset 4px 0 var(--gold); }
+  .em-row strong { display:block; font-size:17px; font-weight:600; line-height:1.25; } .em-row span { display:block; overflow-wrap:anywhere; }
+  #em { overflow:auto; padding:22px 26px 50px; } #em h2 { font-size:25px; font-weight:700; font-stretch:106%; overflow-wrap:anywhere; } #em h3 { font-size:17px; font-weight:600; margin-bottom:10px; }
+  .em-cols { display:grid; grid-template-columns:minmax(320px,1fr) minmax(340px,1fr); gap:28px; align-items:start; } .em-cols > div { min-width:0; } #em .kv:first-of-type { margin-top:12px; }
+  #emForm label { margin:14px 0 5px; } #emForm input:not([type=checkbox]),#emBody { width:100%; } #emBody { min-height:400px; resize:vertical; line-height:1.5; } #emSaved { margin-top:4px; }
+  #emWarn:not(:empty) { margin-top:14px; padding:12px 14px; border:1px solid var(--warn); border-radius:6px; }
+  #emFrame { width:100%; height:660px; border:0; border-radius:8px; background:#fff; color-scheme:light; }
+  label.check { display:flex; gap:10px; align-items:center; margin:8px 0; } label.check input { width:18px; height:18px; flex:none; accent-color:var(--gold); }
+  .back { display:none; margin-bottom:16px; }
+
   /* search form */
   .gm-form { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .gm-form .full { grid-column:1/-1; } .gm-form input,.gm-form textarea { width:100%; } .gm-form textarea { min-height:190px; resize:vertical; }
   .row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
@@ -127,13 +141,15 @@
   .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); font-weight:600; padding:11px 18px; border-radius:6px; z-index:30; opacity:0; pointer-events:none; transition:opacity .15s; } .toast.on { opacity:1; }
   #loadbar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:50; opacity:0; transition:width .2s; } #loadbar.on { opacity:1; }
 
+  @media (max-width:1240px) { .em-cols { grid-template-columns:1fr; } }
   @media (max-width:1080px) { .split { grid-template-columns:minmax(0,1fr) 370px; } .summary { grid-template-columns:1fr; } }
   @media (max-width:860px) {
     body { display:flex; flex-direction:column; } main { flex:1; height:auto; min-height:0; width:100%; }
     aside { height:auto; flex-direction:row; align-items:center; padding:10px 12px; overflow-x:auto; } .brand { padding:0 10px 0 4px; font-size:18px; white-space:nowrap; } nav { flex-direction:row; } nav a { white-space:nowrap; } nav a span:last-child:not(:first-child),.live,.side-foot p { display:none; } .side-foot { margin:0 0 0 auto; padding:0 0 0 8px; } .side-foot button { white-space:nowrap; }
     .topbar { padding:14px 16px; } .topbar h2 { font-size:26px; } .view { padding:16px 16px 50px; } .grid2,.gm-form { grid-template-columns:1fr; } .facts { grid-template-columns:1fr 1fr; gap:18px 0; } .facts div:nth-child(3) { border:0; }
     .filters { padding:12px 16px; } .filters input { width:100%; } .split { grid-template-columns:1fr; } .lead { padding:12px 16px; gap:12px; }
-    #lead { display:none; } #lead.open { display:block; position:fixed; inset:0; z-index:20; border:0; padding:18px 16px 40px; } #back { display:inline-block; }
+    #lead { display:none; } #lead.open { display:block; position:fixed; inset:0; z-index:20; border:0; padding:18px 16px 40px; } #back,.back { display:inline-block; }
+    #v-emails .split { grid-template-columns:1fr; } #emList { border:0; } .em-row { padding:12px 16px; } #em { display:none; } #em.open { display:block; position:fixed; inset:0; z-index:20; background:var(--bg); padding:18px 16px 40px; } #v-emails .filters input { width:100%; } .em-send { margin:0; } .em-cols { grid-template-columns:minmax(0,1fr); }
   }
   @media (max-width:520px) { .lead .meta { display:none; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
@@ -147,6 +163,7 @@
   <nav id="nav">
     <a href="#dashboard" data-v="dashboard"><span>Dashboard</span></a>
     <a href="#leads" data-v="leads"><span>Leads</span><span class="nums" id="nav-leads"></span></a>
+    <a href="#emails" data-v="emails"><span>Emails</span><span class="nums" id="nav-emails"></span></a>
     <a href="#scrape" data-v="scrape"><span>Search</span></a>
     <a href="#backlinks" data-v="backlinks" class="owner-only"><span>Backlinks</span></a>
     <a href="#people" data-v="people" class="owner-only"><span>People</span></a>
@@ -215,6 +232,21 @@
     <div class="split">
       <div id="leadList"><div id="leadRows"></div><div id="leadSentinel" style="height:1px"></div></div>
       <section id="lead" aria-label="Lead details"></section>
+    </div>
+  </section>
+
+  <!-- ============ EMAILS ============ -->
+  <section class="view hidden" id="v-emails">
+    <div class="filters">
+      <div class="quick" id="emTabs">
+        <button class="ghost on" data-t="write">To write</button><button class="ghost" data-t="draft">Drafts</button><button class="ghost" data-t="queue">Waiting to send</button><button class="ghost" data-t="sent">Sent</button><button class="ghost" data-t="problem">Problems</button>
+      </div>
+      <input type="search" id="emQ" placeholder="Name, area or type" aria-label="Find a business to write to">
+      <div class="em-send"><span class="dim" id="emState" role="status"></span><button class="ghost" id="emPause">Pause sending</button></div>
+    </div>
+    <div class="split">
+      <div id="emList"></div>
+      <section id="em" aria-label="Email"><p class="dim">Choose a business on the left.</p></section>
     </div>
   </section>
 
@@ -297,6 +329,9 @@ Orthodontist</textarea></div>
 </main>
 
 <dialog id="pwBox"><form method="dialog" id="pwForm"><h3 id="pwTitle"></h3><label for="pwNew" style="margin-top:16px">New password, at least 10 characters</label><input id="pwNew" type="password" required minlength="10" autocomplete="new-password" style="width:100%"><p class="dim" style="margin-top:10px">This signs them out everywhere.</p><div class="row" style="margin-top:16px"><button>Save password</button><button type="button" class="ghost" id="pwCancel">Cancel</button></div></form></dialog>
+<dialog id="skipBox"><form id="skipForm"><h3>Why skip this one?</h3>
+  <div style="margin:14px 0 18px"><label class="check"><input type="radio" name="why" value="not a fit" checked> Not a good fit for us</label><label class="check"><input type="radio" name="why" value="wrong service"> Wrong service for them</label><label class="check"><input type="radio" name="why" value="bad draft"> Nothing useful to say</label><label class="check"><input type="radio" name="why" value="other"> Another reason</label></div>
+  <div class="row"><button>Skip</button><button type="button" class="ghost" id="skipCancel">Cancel</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -326,9 +361,9 @@ function loadEnd(){ _loads=Math.max(0,_loads-1); if(_loads)return; const b=$('#l
 async function api(url,opts){ loadStart(); try{ return await (await fetch(url,opts)).json(); } finally{ loadEnd(); } }
 
 // ---------- routing ----------
-const VIEWS=['dashboard','leads','scrape','backlinks','people'];
+const VIEWS=['dashboard','leads','emails','scrape','backlinks','people'];
 let ME={}; const isOwner=()=>ME.role==='owner';
-const TITLES={dashboard:'Dashboard',leads:'Leads',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
+const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
 function route(){
   let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&(v==='backlinks'||v==='people'))) v='dashboard';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v));
@@ -337,6 +372,7 @@ function route(){
   ['#regradeBtn','#exportBtn'].forEach(b=>$(b).classList.toggle('hidden',v!=='dashboard'&&v!=='leads'));
   if(v==='dashboard') loadDash();
   if(v==='leads') loadLeads();
+  if(v==='emails') loadEmails(); else emSave();
   if(v==='scrape') loadSchedules();
   if(v==='backlinks') loadBacklinks();
   if(v==='people') loadPeople();
@@ -482,13 +518,14 @@ function renderLead(){
   el.innerHTML = `<button class="ghost small" id="back">Back to leads</button>
     <div class="head">${seal(r.tw_grade,1)}<div><h2>${esc(r.name)}</h2><span class="dim">${esc(place(r))}</span></div></div>
     <p style="margin-top:14px">${r.tw_grade?`<b style="font-weight:600">${esc(PRIO[r.tw_priority]||'')}</b>, scored ${r.tw_score||0} out of 100`:'Not graded yet. Use <b>Re-grade all</b> at the top.'}</p>
-    ${r.phone||wa?`<div class="act">${r.phone?`<a class="btn" href="tel:${esc(String(r.phone).replace(/[^+\d]/g,''))}">Call</a>`:''}${wa?`<a class="btn ghost" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp</a>`:''}</div>`:''}
+    ${r.phone||wa||r.email?`<div class="act">${r.email?'<button id="dwWrite">Write email</button>':''}${r.phone?`<a class="btn${r.email?' ghost':''}" href="tel:${esc(String(r.phone).replace(/[^+\d]/g,''))}">Call</a>`:''}${wa?`<a class="btn ghost" target="_blank" rel="noopener" href="${esc(wa)}">WhatsApp</a>`:''}</div>`:''}
     <h3>What's missing</h3>${seen.map(([a,b])=>kv(esc(a),`<span class="dim">${esc(b)}</span>`)).join('')}
     ${r.tw_pitch?`<h3>What to say</h3><p>${esc(r.tw_pitch)}</p><button class="ghost small" style="margin-top:8px" data-copy="${esc(r.tw_pitch)}">Copy text</button>`:''}
     <h3>Contact</h3>${kv('Phone',copyable(r.phone)||'<span class="dim">None found</span>')}${kv('Email',copyable(r.email)||'<span class="dim">None found</span>')}${kv('Website',link(r.website,esc(String(r.website).replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))))}${kv('Booking page',link(r.booking_link))}${kv('Reviews',r.rating?`${r.rating} ★ from ${(r.review_count||0).toLocaleString()}`:'')}${kv('Address',esc(r.address))}${kv('Google Maps',link(r.maps_url))}
     <h3><label for="dwStatus" style="margin:0">Status</label></h3><select id="dwStatus">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${st===k?'selected':''}>${l}</option>`).join('')}</select>
     <textarea id="dwNotes" aria-label="Notes" placeholder="Notes, such as who you spoke to">${esc(r.notes||'')}</textarea>
     <button id="dwSave">Save</button>`;
+  if($('#dwWrite')) $('#dwWrite').onclick=async()=>{ if(!await emSave()) return; const d=await emApi('/drafts',{leadKey:r.key}); if(d.failed){ toast(d.error); return; } EMTAB='draft'; location.hash='#emails'; emShow(d.id); };
   $('#back').onclick=closeLead; $('#dwSave').onclick=()=>saveOutreach(r.key);
 }
 async function saveOutreach(key){
@@ -499,6 +536,91 @@ async function saveOutreach(key){
   toast('Saved');
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#lead').classList.contains('open')) closeLead(); });
+
+// ---------- emails (write, preview, approve) ----------
+const EM_ST={sending:'Sending',sent:'Sent',failed:'Not sent',unsure:'Check Gmail',cancelled:'Cancelled'};
+const EM_CLS={sent:'st-done',failed:'st-error',unsure:'st-stopped',cancelled:'st-stopped',sending:'st-running'};
+const EM_NONE={write:'No businesses to write to. Try another search, or <a href="#scrape">find more businesses</a>.',draft:'No drafts. Choose a business under <b>To write</b>.',queue:'Nothing is waiting to send.',sent:'Nothing sent yet.',problem:'No problems.'};
+let EMTAB='write', EMID=0, EMOPEN=null, emReq=0, emTimer=0, emSaving=Promise.resolve(true), emDirty=false, SEND={};
+async function emApi(path,body){
+  try{ const r=await fetch('/api/outreach'+path,body&&{method:'POST',body:JSON.stringify(body)}), j=await r.json(); return r.ok?j:{...j,failed:true}; }
+  catch{ return {failed:true,error:'Something went wrong. Check that the app is still running, then try again.'}; }
+}
+async function loadSending(){
+  const s=await emApi('/sending'); if(s.failed) return; SEND=s;
+  $('#emState').textContent=s.paused?'Sending is paused. '+(s.pausedReason||''):s.live?`${s.sent} of ${s.cap} sent today`:'Test mode: emails go to the owner only';
+  $('#emState').style.color=s.paused?'var(--warn)':'';
+  $('#emPause').textContent=s.paused?'Resume sending':'Pause sending'; $('#emPause').disabled=s.paused&&!isOwner(); $('#emPause').title=s.paused&&!isOwner()?'Only the owner can resume sending':'';
+}
+const emRow = r => { const w=EMTAB==='write', id=w?r.key:r.id;
+  const note=w?place(r)+(r.rating?`, ${r.rating} ★ from ${(r.review_count||0).toLocaleString()}`:''):EMTAB==='queue'?(r.waiting?'Waiting: '+r.waiting:'Sends within a minute or two'):EMTAB==='sent'?(r.test?'Test, sent to the owner ':'Sent ')+when(r.sent_at):EMTAB==='problem'?cap(r.error||EM_ST[r.status]):r.subject;
+  return `<button class="em-row" data-id="${esc(id)}"><strong>${esc(r.name||'Deleted business')}</strong><span class="dim">${esc(note)}</span></button>`; };
+const emMark = () => $$('.em-row').forEach(b=>{ const on=EMTAB==='write'?EMOPEN?.lead?.key===b.dataset.id:String(EMID)===b.dataset.id; b.classList.toggle('on',on); b.setAttribute('aria-current',on); });
+async function loadEmails(){
+  const req=++emReq, t=EMTAB; loadSending(); $('#emQ').classList.toggle('hidden',t!=='write');
+  const j=await emApi(`/emails?tab=${t}&q=${encodeURIComponent(t==='write'?$('#emQ').value.trim():'')}`); if(req!==emReq) return [];
+  if(j.failed){ $('#emList').innerHTML=`<p class="empty">${esc(j.error)}</p>`; return []; }
+  $$('#emTabs button').forEach(b=>{ const on=b.dataset.t===t, n=j.counts[b.dataset.t]; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.textContent=b.textContent.replace(/ \d+$/,'')+(n&&b.dataset.t!=='sent'?' '+n:''); });
+  $('#nav-emails').textContent=j.counts.draft||'';
+  $('#emList').innerHTML=j.rows.map(emRow).join('')||`<p class="empty">${EM_NONE[t]}</p>`; emMark(); return j.rows;
+}
+// what is being typed is always saved before anything else happens
+function emSave(){ clearTimeout(emTimer); if(!emDirty) return emSaving;
+  const id=EMID, b={to:$('#emTo').value,subject:$('#emSubj').value,body:$('#emBody').value}; emDirty=false;
+  return emSaving=emSaving.then(()=>emApi(`/messages/${id}/save`,b)).then(r=>{ if(r.failed){ if(id===EMID) emDirty=true; toast(r.error); } if(id===EMID&&$('#emSaved')) $('#emSaved').textContent=r.failed?'Not saved':'Saved'; return !r.failed; }); }
+async function emPreview(){ const id=EMID, r=await emApi('/preview',{body:$('#emBody')?$('#emBody').value:EMOPEN.email.body}); if(id===EMID&&!r.failed&&$('#emFrame')) $('#emFrame').srcdoc=r.html; }
+async function emShow(id){
+  if(!await emSave()) return; const r=await emApi('/messages/'+id); if(r.failed){ toast(r.error); return; }
+  EMID=r.email.id; EMOPEN=r; emDirty=false; emSaving=Promise.resolve(true); renderEmail(); emMark(); $('#em').classList.add('open'); $('#em').scrollTop=0;
+}
+async function emWrite(key){ const r=await emApi('/drafts',{leadKey:key}); if(r.failed){ toast(r.error); loadEmails(); return; } await emShow(r.id); }
+function emClear(){ EMID=0; EMOPEN=null; emDirty=false; $('#em').classList.remove('open'); $('#em').innerHTML='<p class="dim">Choose a business on the left.</p>'; }
+function renderEmail(){
+  const m=EMOPEN.email, l=EMOPEN.lead||{}, edit=m.status==='draft'||m.status==='manual', kv=(k,v)=>v?`<div class="kv"><span>${k}</span><span>${v}</span></div>`:'';
+  const seen=gapsOf(l).map(g=>(GAPS[g]||[])[2]).filter(Boolean).join(', ');
+  $('#em').innerHTML=`<button class="ghost small back" id="emBack">Back to the list</button>
+    <div class="em-cols"><div>
+      <h2>${esc(l.name||'Deleted business')}</h2><span class="dim">${esc(place(l))}</span>
+      ${kv('Reviews',l.rating?`${l.rating} ★ from ${(l.review_count||0).toLocaleString()}`:'None')}${kv('Website',l.website?link(l.website,'Open website'):'None on the listing')}${kv('Google Maps',link(l.maps_url,'Open listing'))}${kv('Phone',copyable(l.phone))}
+      ${seen?`<p class="dim" style="margin-top:10px">Our automatic check found: ${esc(seen)}. It can be wrong, so open the website before you mention any of this.</p>`:''}
+      ${edit?`<form id="emForm">
+        <label for="emTo">To</label><input id="emTo" maxlength="200" value="${esc(m.to_email)}">
+        <label for="emSubj">Subject</label><input id="emSubj" maxlength="300" value="${esc(m.subject)}">
+        <label for="emBody">Message</label><textarea id="emBody" maxlength="10000">${esc(m.body)}</textarea>
+        <p class="dim" id="emSaved" role="status">Changes are saved as you type.</p>
+        <div id="emWarn" role="alert"></div>
+        <div class="act"><button id="emOk">Approve</button><button type="button" class="ghost" id="emSkip">Skip</button><button type="button" class="ghost" id="emNever">Never contact</button></div></form>`
+      :`${kv('To',esc(m.to_email))}${kv('Subject',esc(m.subject))}${kv('Status',m.status==='approved'?'Approved, waiting to send':esc((m.test&&m.status==='sent'?'Test sent to the owner':EM_ST[m.status]||cap(m.status))+(m.sent_at&&m.status==='sent'?' '+when(m.sent_at):'')))}${kv('What happened',esc(m.error))}
+        ${m.status==='approved'?'<div class="act"><button class="ghost" id="emUndo">Take back to change it</button></div>':''}
+        ${m.status==='unsure'?'<p style="margin-top:14px">Look in the Sent folder in Gmail. Is this email there?</p><div class="act"><button id="emYes">Yes, it was sent</button><button class="ghost" id="emNo">No, back to drafts</button></div>':''}`}
+    </div><div><h3>How it will look</h3><iframe id="emFrame" title="Preview of the email" sandbox=""></iframe></div></div>`;
+  $('#emBack').onclick=()=>{ emSave(); $('#em').classList.remove('open'); };
+  emPreview();
+  const after=async(path,body,done)=>{ const r=await emApi(`/messages/${m.id}/${path}`,body); if(r.failed){ toast(r.error); return false; } toast(done); return true; };
+  if(edit){
+    $('#emForm').oninput=e=>{ if(e.target.id==='emAck') return; emDirty=true; $('#emWarn').innerHTML=''; $('#emSaved').textContent='Saving…'; clearTimeout(emTimer); emTimer=setTimeout(()=>{ emSave(); emPreview(); },600); };
+    $('#emForm').onsubmit=async e=>{ e.preventDefault(); const ack=$('#emAck')?.checked===true, b=$('#emOk'); b.disabled=true;
+      if(await emSave()){ const r=await emApi(`/messages/${m.id}/approve`,{warningsAck:ack});
+        if(!r.failed){ toast(SEND.live?'Approved':'Approved. It goes to the owner as a test.'); emNext(); return; }
+        $('#emWarn').innerHTML=`<p><strong>${esc(r.error)}</strong></p>${(r.warnings||[]).map(w=>`<p>${esc(w)}</p>`).join('')}${r.warnings?'<label class="check"><input type="checkbox" id="emAck"> I checked this and it is right</label>':''}`; }
+      b.disabled=false; };
+    $('#emSkip').onclick=()=>$('#skipBox').showModal();
+    $('#emNever').onclick=async()=>{ if(confirm(`Never contact ${l.name||m.to_email}? Their email and phone go on the do-not-contact list.`)&&await after('never',{},'Added to the do-not-contact list')){ emDirty=false; emNext(); } };
+  }
+  if(m.status==='approved') $('#emUndo').onclick=async()=>{ if(await after('undo',{},'Back in drafts')){ EMTAB='draft'; await loadEmails(); } emShow(m.id); };
+  if(m.status==='unsure') for(const [b,sent] of [['#emYes',true],['#emNo',false]]) $(b).onclick=async()=>{ if(await after('settle',{sent},'Saved')) emNext(); };
+}
+// the next one in the list opens by itself
+async function emNext(){ emDirty=false; emSaving=Promise.resolve(true); const at=EMTAB==='write'?EMOPEN?.lead?.key:String(EMID), was=$$('.em-row').map(b=>b.dataset.id), next=was[was.indexOf(at)+1]; emClear();
+  await loadEmails(); if(EMTAB!=='write'&&next&&$$('.em-row').some(b=>b.dataset.id===next)) emShow(next); }
+$('#skipForm').onsubmit=async e=>{ e.preventDefault(); const r=await emApi(`/messages/${EMID}/skip`,{reason:new FormData(e.target).get('why')}); $('#skipBox').close(); if(r.failed){ toast(r.error); return; } toast('Skipped'); emNext(); };
+$('#skipCancel').onclick=()=>$('#skipBox').close();
+$('#emList').onclick=e=>{ const b=e.target.closest('.em-row'); if(b) EMTAB==='write'?emSave().then(ok=>ok&&emWrite(b.dataset.id)):emShow(b.dataset.id); };
+$('#emTabs').onclick=async e=>{ const b=e.target.closest('button'); if(!b||!await emSave()) return; EMTAB=b.dataset.t; emClear(); loadEmails(); };
+let emQT=0; $('#emQ').oninput=()=>{ clearTimeout(emQT); emQT=setTimeout(loadEmails,200); };
+$('#emPause').onclick=async()=>{ const r=await emApi(SEND.paused?'/resume':'/pause',{}); if(r.failed) toast(r.error); loadEmails(); };
+window.addEventListener('beforeunload',e=>{ if(emDirty){ emSave(); e.preventDefault(); } });
+setInterval(()=>{ if(!$('#v-emails').classList.contains('hidden')&&!document.hidden&&(EMTAB==='queue'||EMTAB==='sent')) loadEmails(); },20_000);
 
 // ---------- scrape ----------
 const lines = el => el.value.split('\n').map(s=>s.trim()).filter(Boolean);

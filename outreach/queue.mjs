@@ -2,6 +2,7 @@
 import { DEFAULT_HOURS, HOURLY_CAP, dailyCap, inSendingHours, isUsableEmail, startOfIndiaDay } from './policy.mjs';
 import { addDnc, isDnc } from './dnc.mjs';
 import { knownDomain } from './domains.mjs';
+import { checkText } from './compose.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN, INBOX_FRESH = 15 * MIN;
 const BOUNCES = 5, BOUNCE_WINDOW = 50;
@@ -10,7 +11,7 @@ const PREVIOUS = { followup1: 'first', followup2: 'followup1' };
 const REAL = `test=0 AND sent_at IS NOT NULL AND kind IN ('first','followup1','followup2')`;
 
 const message = (O, id) => O.db.prepare('SELECT * FROM messages WHERE id=?').get(Number(id) || 0);
-const leadOf = (O, m) => O.db.prepare('SELECT key,email,phone,outreach_status FROM gmaps_leads WHERE key=?').get(m.lead_key);
+const leadOf = (O, m) => O.db.prepare('SELECT key,email,phone,outreach_status,name,rating,review_count,address,locality,website FROM gmaps_leads WHERE key=?').get(m.lead_key);
 export const sendingState = (O) => ({ paused: false, live: false, ...O.getSetting('sending', {}) });
 export const setSending = (O, change) => O.setSetting('sending', { ...O.getSetting('sending', {}), ...change });
 
@@ -23,6 +24,11 @@ export function approve(O, id, user, { warningsAck = false, now = Date.now() } =
   if (!m.subject?.trim() || !m.body?.trim()) return { error: 'Add a subject and a message first.' };
   if (!isUsableEmail(m.to_email)) return { error: "This email address can't be used." };
   if (isDnc(O, { email: m.to_email, phone: leadOf(O, m)?.phone })) return { error: 'This business is on the do-not-contact list.' };
+  if (m.kind !== 'reply') {
+    const { missing, warnings } = checkText(m, leadOf(O, m));
+    if (missing) return { error: `Fill in or remove ${missing} first.` };
+    if (warnings.length && !warningsAck) return { error: 'Check the points shown, then tick the box.', warnings };
+  }
   O.db.prepare(`UPDATE messages SET status='approved', approved_by=?, approved_at=?, warnings_ack=?, attempts=0, next_try_at=NULL, error=NULL WHERE id=?`).run(user.id, now, warningsAck ? 1 : 0, m.id);
   O.log({ userId: user.id, action: 'approved', leadKey: m.lead_key, detail: { message: m.id, kind: m.kind } });
   return { ok: true };

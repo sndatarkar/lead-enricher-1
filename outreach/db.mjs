@@ -43,6 +43,8 @@ export function initOutreach(db, now = Date.now) {
   // columns added after a table first shipped
   if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'bounced_at')) db.exec('ALTER TABLE messages ADD COLUMN bounced_at INTEGER');
   if (!db.prepare('PRAGMA table_info(replies)').all().some(c => c.name === 'test')) db.exec('ALTER TABLE replies ADD COLUMN test INTEGER NOT NULL DEFAULT 0');
+  // most leads have no email, so finding who to write to shouldn't read them all
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_gmaps_email ON gmaps_leads(email) WHERE email<>''`);
   const get = db.prepare('SELECT value_json FROM settings WHERE key=?');
   const put = db.prepare('INSERT INTO settings (key,value_json) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json');
   const add = db.prepare('INSERT INTO activity (user_id,action,lead_key,detail_json,ts) VALUES (?,?,?,?,?)');
