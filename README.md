@@ -253,9 +253,13 @@ The Claude desktop app can read a business's website and write a personal draft.
 2. Quit the Claude app fully and open it again.
 3. In a new chat, ask: *Write emails for the next 5 dental clinics in Leader-One.*
 
-The drafts appear under **Emails > Drafts**, with the lines from the website they are based on. In **Dashboard > Email** you can list what you offer and paste messages you wrote, so Claude can copy your style.
+For each business Claude writes three versions in different styles, picks the one an owner would most likely answer, and saves all three. They appear under **Emails > Drafts**, with the lines from the website they are based on. Click **Use this one** to switch versions.
 
-Claude gets the business's name, type, area, rating and website text, plus those two boxes. It never gets email addresses or phone numbers from your leads, and it can't approve or send.
+In **Dashboard > Email** you can list what you offer, paste messages you wrote so Claude can copy your style, and add work you have really done. Claude also learns from the changes you make before approving, and from drafts you skip as "Nothing useful to say".
+
+The app refuses a draft that uses marketing words, repeats a sentence from another email, or has the same style as the one before it.
+
+Claude gets the business's name, type, area, rating and website text, plus those boxes and your past edits. It never gets email addresses or phone numbers from your leads, and it can't approve or send.
 
 ### Write and approve emails
 
