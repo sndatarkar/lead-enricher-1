@@ -165,7 +165,7 @@ test('dailyCap follows 20/40/70/100 by days sent')
 **Interfaces:**
 - Consumes: `O`, `dailyCap`.
 - Produces:
-  - `inSendingHours(ts, hours) -> boolean`, `addWorkingDays(ts, n) -> ts`, `isUsableEmail(s) -> boolean`, `isMobile(phone) -> boolean` (Indian mobile: 10 digits starting 6-9, optional 91 or 0), `checkMailDomain(O, email, { resolver, now }) -> 'yes' | 'no' | 'unknown'` (MX, else A record; a null MX is `no`; `yes`/`no` cached 30 days), `composeBody(body, identity) -> string` (adds sender name, postal address, opt-out line).
+  - `inSendingHours(ts, hours) -> boolean`, `addWorkingDays(ts, n) -> ts`, `isUsableEmail(s) -> boolean`, `isMobile(phone) -> boolean` (Indian mobile: 10 digits starting 6-9, optional 91 or 0, but not 712, Nagpur's landline code), `checkMailDomain(O, email, { resolver, now }) -> 'yes' | 'no' | 'unknown'` (MX, else A record; a null MX is `no`; `yes`/`no` cached 30 days), `composeBody(body, identity) -> string` (adds sender name, postal address, opt-out line).
   - `canSend(O, message, { now }) -> { ok: true } | { ok: false, reason, final }`. `final: true` cancels the message; `false` leaves it waiting.
   - `addDnc(O, { email, phone, reason, userId })`, `isDnc(O, { email, phone })`, `removeDnc(O, id, user)` (owner only). Emails lowercased; phones compared by last 10 digits.
   - `approve(O, messageId, user, { warningsAck })`, `undoApprove(O, messageId, user)`.

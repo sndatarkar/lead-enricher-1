@@ -129,21 +129,21 @@ APP_PASSWORD="choose-a-password" node server.mjs
 
 Start small, so you can see it work before running a big search.
 
-1. Open **Scrape** in the left menu.
+1. Open **Search** in the left menu.
 2. Fill in the form:
 
    | Field | Try this first |
    |---|---|
    | **City** | `Nagpur` |
-   | **Results per area × query** | `10` |
-   | **Areas** | `Dharampeth` |
-   | **Business / category queries** | `Dentist` |
+   | **Most results for each search** | `10` |
+   | **Areas to search** | `Dharampeth` |
+   | **Types of business** | `Dentist` |
 
-3. Click **Start scraping** and watch the progress. One search can take a few minutes.
+3. Click **Start searching** and watch the progress. One search can take a few minutes.
 4. Open **Leads** to see the results, best first. Click a business for details.
 5. Click **Export CSV** to open the list in Excel or Google Sheets.
 
-![Scrape screen](docs/images/scrape.png)
+![Search screen](docs/images/scrape.png)
 
 **Then go bigger.** Searches = areas × queries, so 20 areas × 3 queries = 60 searches, or about half an hour. You can stop at any time and press **Resume** on the Dashboard later; finished searches are not repeated.
 
@@ -155,14 +155,14 @@ Start small, so you can see it work before running a big search.
 
 | You see | It means |
 |---|---|
-| **P1** | Contact first |
-| **P2** | Good lead, contact next |
-| **P3** | Weak match, or no way to reach them |
+| **Contact first** | The best leads. Start here (P1 in exports) |
+| **Contact next** | Good leads (P2 in exports) |
+| **Check by hand** | Weak match, or no way to reach them (P3 in exports) |
 | **A to D** | How much help the business seems to need, and how able it is to pay. **A** is best |
-| **Gaps** | What is missing, such as no website or weak search setup |
-| **UNKNOWN** | The app could not check, which is *not* the same as "no" |
+| **What's missing** | Gaps we found, such as no website or weak search setup |
+| **Not checked** | The app could not check (UNKNOWN in exports), which is *not* the same as "no" |
 
-The score looks for established businesses with a weak or missing website, search or social presence. Use the filters above the table to narrow the list, for example to businesses with no website.
+The score looks for established businesses with a weak or missing website, search or social presence. Use the buttons above the list to see who to contact first, who has an email, or who has no website. **More filters** has the rest.
 
 Use the status and notes on each business to track who you contacted, who replied, and who said no.
 

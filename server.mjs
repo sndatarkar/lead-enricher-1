@@ -410,6 +410,9 @@ function startGmapsJob(jobId) {
   return { ok: true };
 }
 
+// sort choices for the Leads screen; anything unknown falls back to best match. key keeps paging stable.
+const TW_SORTS = { reviews: 'review_count DESC', rating: 'rating DESC, review_count DESC', name: 'name COLLATE NOCASE' };
+const twOrder = (url) => (Object.hasOwn(TW_SORTS, url.searchParams.get('sort') || '') ? TW_SORTS[url.searchParams.get('sort')] : 'tw_score DESC') + ', key';
 async function handleGmaps(req, res, url) {
   const p = url.pathname;
   const m = p.match(/^\/api\/gmaps\/jobs\/(\d+)(\/start|\/stop)?$/);
@@ -554,6 +557,7 @@ async function handleGmaps(req, res, url) {
     const outreach = url.searchParams.get('outreach'); if (outreach) { where.push('outreach_status=@outreach'); args.outreach = outreach; }
     const g = url.searchParams.get('tw_grade'); if (g) { where.push('tw_grade=@g'); args.g = g; }
     const pr = url.searchParams.get('tw_priority'); if (pr) { where.push('tw_priority=@pr'); args.pr = pr; }
+    if (url.searchParams.get('email') === '1') where.push("email IS NOT NULL AND email!=''");
     const gap = url.searchParams.get('gap'); if (gap) { where.push('tw_gap_json LIKE @gap'); args.gap = '%"' + gap + '"%'; }
     const wk = url.searchParams.get('web_kind'); if (wk) { where.push('web_kind=@wk'); args.wk = wk; }
     const wg = url.searchParams.get('web_group'); if (wg) { where.push('web_group=@wg'); args.wg = wg; }
@@ -563,7 +567,7 @@ async function handleGmaps(req, res, url) {
     const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
     const limit = Math.min(2000, Number(url.searchParams.get('limit')) || 500);
     const offset = Number(url.searchParams.get('offset')) || 0;
-    const rows = db.prepare(`SELECT * FROM gmaps_leads ${w} ORDER BY tw_score DESC LIMIT @limit OFFSET @offset`).all({ ...args, limit, offset });
+    const rows = db.prepare(`SELECT * FROM gmaps_leads ${w} ORDER BY ${twOrder(url)} LIMIT @limit OFFSET @offset`).all({ ...args, limit, offset });
     const total = db.prepare(`SELECT COUNT(*) n FROM gmaps_leads ${w}`).get(args).n;
     return send(res, 200, 'application/json', JSON.stringify({ rows, total }));
   }
@@ -577,12 +581,13 @@ async function handleGmaps(req, res, url) {
     const outreach = url.searchParams.get('outreach'); if (outreach) { where.push('outreach_status=@outreach'); args.outreach = outreach; }
     const g = url.searchParams.get('tw_grade'); if (g) { where.push('tw_grade=@g'); args.g = g; }
     const pr = url.searchParams.get('tw_priority'); if (pr) { where.push('tw_priority=@pr'); args.pr = pr; }
+    if (url.searchParams.get('email') === '1') where.push("email IS NOT NULL AND email!=''");
     const gap = url.searchParams.get('gap'); if (gap) { where.push('tw_gap_json LIKE @gap'); args.gap = '%"' + gap + '"%'; }
     const wk = url.searchParams.get('web_kind'); if (wk) { where.push('web_kind=@wk'); args.wk = wk; }
     const wg = url.searchParams.get('web_group'); if (wg) { where.push('web_group=@wg'); args.wg = wg; }
     const wp = url.searchParams.get('web_platform'); if (wp) { where.push('web_platform=@wp'); args.wp = wp; }
     const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
-    const rows = db.prepare(`SELECT * FROM gmaps_leads ${w} ORDER BY tw_score DESC`).all(args);
+    const rows = db.prepare(`SELECT * FROM gmaps_leads ${w} ORDER BY ${twOrder(url)}`).all(args);
     const tag = [g, pr, gap, wk, wg, wp].filter(Boolean).join('-') || 'all';
     const fname = `timewheel-leads-${tag}`;
     if (p.endsWith('.csv')) {
@@ -676,16 +681,16 @@ function bearerOk(req) {
 }
 const loginPage = (err) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Leader-One — sign in</title><style>
-:root{--bg:#0e0f0d;--card:#1a1c18;--txt:#ececdf;--dim:#8a8a7e;--accent:#5b8f6f;--line:#2a2d26}
-*{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:var(--bg);color:var(--txt);display:grid;place-items:center;min-height:100vh;margin:0}
-form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px;width:min(340px,90vw);display:flex;flex-direction:column;gap:14px}
-h1{margin:0 0 4px;font-size:20px}p{margin:0;color:var(--dim);font-size:13px}
-input{background:#0e0f0d;border:1px solid var(--line);border-radius:8px;padding:11px 13px;color:var(--txt);font-size:15px}
-button{background:var(--accent);border:0;border-radius:8px;padding:11px;color:#fff;font-weight:600;font-size:15px;cursor:pointer}
-.err{color:#e08a8a;font-size:13px;${err ? '' : 'display:none'}}</style>
-<form method=POST action=/api/login><h1>Leader-One</h1><p>Enter password to continue.</p>
-<input type=password name=password placeholder=Password autofocus required>
-<div class=err>Wrong password.</div><button>Sign in</button></form>`;
+@font-face{font-family:Anek;src:url(/fonts/anek-latin.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%}
+*{box-sizing:border-box}body{font:16px/1.45 Anek,'Segoe UI',system-ui,sans-serif;background:#2b1622;color:#fdf1f4;display:grid;place-items:center;min-height:100vh;margin:0}
+form{background:#3a1f2f;border-radius:8px;padding:32px;width:min(360px,90vw);display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:30px;line-height:1.1;font-stretch:108%}p{margin:0;color:#d6b3c1}
+input{background:#24121c;border:1px solid #8d6379;border-radius:6px;padding:11px 13px;color:#fdf1f4;font:inherit}
+button{background:#f0b45b;border:0;border-radius:6px;padding:11px;color:#2a1700;font:inherit;font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid #f0b45b;outline-offset:2px}.err{color:#ff9c94;${err ? '' : 'display:none'}}</style>
+<form method=POST action=/api/login><h1>Leader-One</h1><p>Enter the password to continue.</p>
+<input type=password name=password aria-label=Password placeholder=Password autofocus required>
+<div class=err role=alert>Wrong password. Try again.</div><button>Sign in</button></form>`;
 
 function listsIndex(LISTS) {
   let items = [];
@@ -713,6 +718,12 @@ li{margin:6px 0}h1{font-size:18px}@media(prefers-color-scheme:dark){body{backgro
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
+    // UI fonts: public, fixed names only
+    const font = url.pathname.match(/^\/fonts\/(anek-(?:latin|latin-ext|devanagari)\.woff2)$/);
+    if (req.method === 'GET' && font) {
+      res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=604800' });
+      return res.end(fs.readFileSync(path.join(__dirname, 'public', 'fonts', font[1])));
+    }
     // ---- login (open routes) ----
     if (req.method === 'GET' && url.pathname === '/login') {
       if (isAuthed(req)) { res.writeHead(302, { Location: '/' }); return res.end(); }
