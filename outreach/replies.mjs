@@ -31,7 +31,7 @@ export function readThread(O, id) {
     ...O.db.prepare('SELECT * FROM replies WHERE lead_key=? AND test=?').all(r.lead_key, r.test).map(x => ({ from: 'them', id: x.id, at: x.received_at, subject: x.subject, body: x.body, email: x.from_email, label: x.label })),
   ].sort((a, b) => a.at - b.at || a.id - b.id);
   const facts = JSON.parse(O.db.prepare(`SELECT a.facts_json f FROM messages m JOIN analyses a ON a.id=m.analysis_id WHERE m.lead_key=? AND m.kind='first' AND m.sent_at IS NOT NULL ORDER BY m.id DESC`).get(r.lead_key)?.f || '{}');
-  return { reply: r, items, booking: O.getSetting('booking', ''), notes: (facts.notes || []).map(n => n.note), ending: facts.ending || '', draft: queued.find(m => m.status === 'draft')?.body || '',
+  return { reply: r, items, booking: O.getSetting('booking', ''), notes: (facts.notes || []).map(n => n.note), ending: facts.ending || '', invite: facts.invite || '', draft: queued.find(m => m.status === 'draft')?.body || '',
     lead: O.db.prepare('SELECT key,name,category,locality,phone,email,website,maps_url,rating,review_count,outreach_status FROM gmaps_leads WHERE key=?').get(r.lead_key) ?? null };
 }
 
@@ -39,7 +39,7 @@ const leaving = (O, r) => O.db.prepare(`SELECT 1 FROM messages WHERE kind='reply
 
 export function sendReply(O, id, text, user, now = Date.now()) {
   const r = reply(O, id); if (!r) return GONE;
-  const body = String(text ?? '').replace(/\r\n?/g, '\n').trim(), gap = body.match(/\[[^\][\n]*\]/)?.[0];
+  const body = String(text ?? '').replace(/\r\n?/g, '\n').trim(), gap = body.match(/\[[^\][\n]*\](?!\(https:\/\/)/)?.[0];
   if (!body) return { error: 'Write your answer first.' };
   if (body.length > 10_000) return { error: 'This is too long.' };
   if (gap) return { error: `Fill in or remove ${gap} first.` };

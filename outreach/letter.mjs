@@ -18,11 +18,12 @@ const PICTURES = [picture('logo'), picture('seal')];
 
 const esc = (s) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/&#38;/g, '&amp;').replace(/&#60;/g, '&lt;').replace(/&#62;/g, '&gt;');
 const lines = (s) => esc(s).replace(/\n/g, '<br>');
-// Web addresses can be tapped. "Schedule It: https://..." shows only the words; the plain text keeps the address.
-const URL_IN_TEXT = /(?:(Schedule It): )?(https:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])/g;
+// Web addresses can be tapped. [words](https://...) shows only the words; the plain text puts the address after them.
+const NAMED = /\[([^\][\n]{1,80})\]\((https:\/\/[^\s<>"'`()]+)\)/g;
+const URL_IN_TEXT = new RegExp(`${NAMED.source}|(https:\\/\\/[^\\s<>"'\`]*[^\\s<>"'\`.,;:!?)\\]])`, 'g');
 function linked(s) {
   let out = '', at = 0;
-  for (const m of s.matchAll(URL_IN_TEXT)) { out += lines(s.slice(at, m.index)) + `<a href="${esc(m[2])}" style="color:${LINK}${m[1] ? ';font-weight:bold' : ''}">${esc(m[1] || m[2])}</a>`; at = m.index + m[0].length; }
+  for (const m of s.matchAll(URL_IN_TEXT)) { out += lines(s.slice(at, m.index)) + `<a href="${esc(m[2] || m[3])}" style="color:${LINK};text-decoration:underline">${esc(m[1] || m[3])}</a>`; at = m.index + m[0].length; }
   return out + lines(s.slice(at));
 }
 const row = (style, inside) => `<tr><td align="left" style="${style}">${inside}</td></tr>`;
@@ -59,5 +60,5 @@ export function composeEmail(body, who) {
     + row('padding:8px 24px 28px', signatureHtml(signature, business))
     + row(`background:${CREAM};border-top:1px solid ${LINE};padding:16px 24px 18px;${FONT}font-size:12px;line-height:19px;color:${SOFT}`, `<b style="color:${INK}">${esc(business)}</b><br>${lines(address)}<br>${esc(optOut)}`)
     + '</table></body></html>';
-  return { text: composeBody(body, who), html, attachments: PICTURES };
+  return { text: composeBody(String(body ?? '').replace(NAMED, '$1 ($2)'), who), html, attachments: PICTURES };
 }

@@ -31,6 +31,7 @@ test('a thread shows both sides in order, and the notes that were offered', () =
   const w = world(), a = w.sent({ ending: 'offer_notes' }), id = w.take(a, 'Yes, send them'); const t = readThread(w.O, id);
   assert.deepEqual(t.items.map(i => [i.from, i.body]), [['us', 'Hello from us'], ['them', 'Yes, send them']]); assert.deepEqual([t.notes, t.ending, t.lead.key], [NOTES.map(n => n.note), 'offer_notes', a.key]); assert.equal(readThread(w.O, 999), null);
   assert.equal(t.booking, ''); w.O.setSetting('booking', 'https://calls.example.in/asha'); assert.equal(readThread(w.O, id).booking, 'https://calls.example.in/asha');
+  assert.equal(t.invite, ''); w.db.exec(`UPDATE analyses SET facts_json=json_set(facts_json,'$.invite','To see it, [schedule it here].')`); assert.equal(readThread(w.O, id).invite, 'To see it, [schedule it here].');
 });
 test('an answer goes to the person who wrote, in the same conversation, and closes the reply', () => {
   const w = world(), a = w.sent(), id = w.take(a, 'Yes', { from: 'reception@clinic.in' }); assert.equal(sendReply(w.O, id, 'Here they are.', OWNER, w.clock.t).error, undefined);
@@ -42,6 +43,9 @@ test('an empty, unfinished or doubled answer is refused, and none goes to someon
   const w = world(), a = w.sent(), id = w.take(a, 'Yes'); for (const x of ['  ', 'Hello [name]', 'x'.repeat(10_001)]) assert.ok(sendReply(w.O, id, x, OWNER, w.clock.t).error); assert.ok(sendReply(w.O, 999, 'Hi', OWNER, w.clock.t).error);
   assert.equal(w.last().kind, 'first'); assert.equal(sendReply(w.O, id, 'One', OWNER, w.clock.t).error, undefined); assert.ok(sendReply(w.O, id, 'Two', OWNER, w.clock.t).error); // the first is still leaving
   const b = w.sent(), stop = w.take(b, 'Stop'); assert.ok(sendReply(w.O, stop, 'But why', OWNER, w.clock.t).error); assert.equal(w.db.prepare(`SELECT COUNT(*) n FROM messages WHERE kind='reply'`).get().n, 1);
+});
+test('a link inside a sentence is not taken for an unfinished gap', () => {
+  const w = world(), id = w.take(w.sent(), 'Yes'); assert.ok(sendReply(w.O, id, 'See [this], or [schedule it here](https://calls.example.in/a).', OWNER, w.clock.t).error); assert.equal(sendReply(w.O, id, 'Or [schedule it here](https://calls.example.in/a).', OWNER, w.clock.t).error, undefined);
 });
 test('an answer can be taken back and changed before it leaves', () => {
   const w = world(), a = w.sent(), id = w.take(a, 'Yes'); sendReply(w.O, id, 'One', OWNER, w.clock.t); undoApprove(w.O, w.last().id, OWNER); assert.equal(openReplies(w.O), 1);

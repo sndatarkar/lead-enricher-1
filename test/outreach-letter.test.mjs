@@ -50,5 +50,6 @@ test('a role and a website can share one line, and the website can still be tapp
 test('a web address in the letter can be tapped, and cannot smuggle in code', () => {
   const { html, text } = composeEmail('Pick a time here: https://calls.example.in/asha?a=1&b=2.\n\n"https://x.in/"onclick=x" <b>', WHO);
   assert.ok(html.includes('href="https://calls.example.in/asha?a=1&amp;b=2"')); assert.match(html, /b=2<\/a>\./); assert.doesNotMatch(html, /"onclick|<b>\s*<\/p>/); assert.match(text, /asha\?a=1&b=2\./);
-  const s = composeEmail('Schedule It: https://calls.example.in/asha', WHO); assert.match(s.html, /href="https:\/\/calls\.example\.in\/asha"[^>]*>Schedule It<\/a>/); assert.doesNotMatch(htmlToText(s.html), /calls\.example/); assert.match(s.text, /Schedule It: https:\/\/calls\.example\.in\/asha/);
+  const s = composeEmail('To go through these, [schedule it here](https://calls.example.in/asha).', WHO); assert.match(s.html, /these, <a href="https:\/\/calls\.example\.in\/asha"[^>]*>schedule it here<\/a>\./); assert.doesNotMatch(htmlToText(s.html), /calls\.example/); assert.match(s.text, /these, schedule it here \(https:\/\/calls\.example\.in\/asha\)\./);
+  assert.doesNotMatch(composeEmail('[x](javascript:alert(1))', WHO).html, /href="javascript/);
 });
