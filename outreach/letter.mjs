@@ -46,8 +46,7 @@ export function composeEmail(body, who) {
   const paragraphs = letter.split(/\n{2,}/).map(s => `<p style="margin:0 0 18px;${TEXT}">${lines(s)}</p>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${POPPINS}</head><body style="margin:0;padding:0;background:#ffffff">`
     + `<table ${TABLE} width="100%" align="left" style="width:100%;max-width:600px;background:#ffffff">`
-    + `<tr>${bar(ORANGE, '100%', 4)}</tr>`
-    + row(`padding:20px 24px 18px;border-bottom:1px solid ${LINE}`, img('logo', 132, 24, business))
+    + row(`padding:16px 24px 18px;border-bottom:1px solid ${LINE}`, img('logo', 131, 24, business))
     + row('padding:26px 24px 0', paragraphs)
     + row('padding:8px 24px 28px', signatureHtml(signature, business))
     + row(`background:${CREAM};border-top:1px solid ${LINE};padding:16px 24px 18px;${FONT}font-size:12px;line-height:19px;color:${SOFT}`, `<b style="color:${INK}">${esc(business)}</b><br>${lines(address)}<br>${esc(optOut)}`)

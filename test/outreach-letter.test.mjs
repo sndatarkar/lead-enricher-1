@@ -38,3 +38,8 @@ test('every piece of text asks for Poppins first', () => {
   const fonts = [...composeEmail('Hi', WHO).html.matchAll(/font-family:([^,;]+)/g)].map(m => m[1]); assert.ok(fonts.length > 3); assert.deepEqual([...new Set(fonts)], ['Poppins']);
 });
 test('the seal comes after the signature, so on a phone it drops below it', () => { const { html } = composeEmail('Hi', WHO); assert.ok(html.indexOf('cid:seal@letter') > html.indexOf('https://rajmudra.example')); });
+test('the letter opens with the logo, and both pictures have a see-through background', () => {
+  const { html, attachments } = composeEmail('Hi', WHO);
+  assert.match(html, /<body[^>]*><table[^>]*><tr><td[^>]*><img src="cid:logo@letter"/);
+  for (const a of attachments) assert.equal(a.content[25], 6, a.filename); // PNG colour type 6: has transparency
+});
