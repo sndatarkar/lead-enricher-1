@@ -1,5 +1,6 @@
 // outreach/claude.mjs — what the Claude app may do here: see who to write to, read about one business,
 // save a draft. It never sees an email address or phone number, and has no way to approve or send.
+import crypto from 'node:crypto';
 import { classifyWeb } from '../gmaps/web-kind.mjs';
 import { PLATFORM_PHRASE } from '../gmaps/pitch.mjs';
 import { checkText, shortName } from './compose.mjs';
@@ -39,11 +40,21 @@ STEP 3. WRITE three versions, each in a different shape from "shapes". A differe
 - The problem and its cost, in 1 or 2 sentences.
 - The result we offer, in 1 sentence. Our name and "based in Nagpur" fit here, once, in passing.
 - Proof only from our_past_work, and only if it fits this business.
-- End with one question they can answer in a word. It is the only question and the only thing you ask for.
+- End with one question they can answer in a word. It is the only question and the only thing you ask for. read_business gives the "ending" for this business, so that the two can be compared fairly:
+  offer_notes: say in your own words that you wrote down three things you would change on their website, then ask if they want them. The notes are free and there is no catch, so do not explain or sell them.
+  question: ask about their business. Do not mention the notes.
 - 50 to 80 words. Short paragraphs, simple English, Indian spelling. Subject: 2 to 4 plain words, no hype, no fake "Re:".
 - writing_samples show how the owner sounds: copy the rhythm and the thinking, never the sentences. learn_from_edits shows what a person changed in your earlier emails, so make those changes yourself. thrown_away shows emails nobody wanted.
 
-STEP 4. CHECK, and rewrite until every answer is yes
+STEP 4. WRITE THE THREE NOTES (personal tier, when website_text was read)
+These go to the owner if they say yes, so they must be worth reading on their own.
+- Each says one thing to change on the website and why it helps the people who come to them. 15 to 50 words, addressed to the owner.
+- Specific enough that somebody could do it this week without us. Three different things, the most useful first.
+- Each rests on a passage copied word for word from website_text.
+- You have read only text. Do not comment on how the website looks, its pictures or its speed.
+- Kind and plain. No selling, and no mention of us.
+
+STEP 5. CHECK, and rewrite until every answer is yes
 1. Personal tier: would this email be wrong if it went to someone else?
 2. Is every fact found in website_text, the facts or our_past_work?
 3. Is it more about them than us?
@@ -53,7 +64,7 @@ Then read the three as the owner, on a phone, between two customers. Save the on
 
 NEVER
 - Invent facts, numbers, customers, results or familiarity. Do not say you visited, called or are a customer.
-- Offer a mock-up, sample, picture, page or audit. We have nothing ready to show.
+- Offer a mock-up, sample, picture, page or audit. The three notes are the only thing we have ready.
 - Mention health, family, religion, money or anything else private about a person.
 - Use guilt, false urgency or criticism of their work. Never call a website broken, slow, old or insecure, or bring up poor reviews.
 - Add a link, email address, phone number, street address or sign-off. The app adds the signature, address and opt-out line.
@@ -64,11 +75,13 @@ const NOISE = [[/!/, 'an exclamation mark'], [/\u2014| \u2013 /, 'a long dash'],
   [/\b(leverag\w*|synerg\w*|seamless\w*|robust|empower\w*|unlock\w*|elevat\w*|holistic|ecosystem|cutting[- ]edge|game[- ]?chang\w*|revolutioni[sz]\w*|supercharge\w*|skyrocket\w*|boost\w*|digital presence|online presence|digital footprint|next level|tailored|bespoke|state[- ]of[- ]the[- ]art|passionate|in today's|streamlin\w*|leading)\b/i, ''],
   [/hope (this|you)[^.\n]{0,20}(finds|find|are doing|well)|\b(quick (question|call|chat)|just (checking in|following up)|following up on|reaching out|touch base|circle back|i stumbled|came across your profile)\b/i, '']];
 const noise = (t) => { for (const [re, name] of NOISE) { const m = t.match(re); if (m) return `Take out ${name || `"${m[0]}"`}. It sounds like marketing.`; } };
+const NOTE_WORDS = [12, 55], HARSH = /\b(broken|slow|outdated|old-fashioned|insecure|ugly|terrible|poor|bad|unprofessional|mistakes?)\b/i;
+const OFFER = /\bthree (\w+ ){0,2}(things|notes|changes|points|ideas)\b/i;
 const count = (t, re) => (t.match(re) || []).length;
 const OFFERS = /\b(mock-?ups?|audits?|prototypes?|(free|rough|quick|sample) (sample|picture|design|page|demo|draft|report|review)|sample of|picture of (how|your|that|the))\b/i;
 const GUESS = /\b(probably|perhaps|maybe|may|might|usually|often|guess(ing)?|suspect|seems?|likely|tends?|i think|i imagine)\b/i;
 const STUDIED = /\byour (web)?(site|page|listing)\b|\bi (saw|noticed|read|looked|found|see)\b|\breading your\b/i;
-const sentences = (b) => flat(b).split(/(?<=[.?])\s+/).filter(x => x.split(' ').length >= 7);
+const sentences = (b) => flat(b).split(/(?<=[.?])\s+/).filter(x => x.split(' ').length >= 7 && !OFFER.test(x)); // there are only so many ways to offer the notes
 
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const SHAPE = { type: 'string', enum: Object.keys(SHAPES) };
@@ -83,9 +96,14 @@ const TOOLS = [
       quotes: { type: 'array', items: { type: 'string' }, maxItems: 3, description: '1 to 3 short passages copied word for word from website_text that prove what the email says. Empty for the segment tier, or when the business has no website of its own.' },
       assumed_problem: { type: 'string', description: 'The problem you are guessing they have, and what it costs them. One sentence, for the person approving.' },
       alternate_subject: { type: 'string', description: 'A second subject, 2 to 4 words.' },
+      notes: { type: 'array', maxItems: 3, description: 'Exactly three for the personal tier when website_text was read, otherwise empty. See step 4.', items: obj({ note: { type: 'string' }, quote: { type: 'string', description: 'The passage it rests on, word for word from website_text.' } }, ['note', 'quote']) },
       other_versions: { type: 'array', minItems: 2, maxItems: 2, description: 'The two versions you did not choose, each in another shape. The person can pick them instead.', items: obj({ shape: SHAPE, subject: { type: 'string' }, body: { type: 'string' } }, ['shape', 'subject', 'body']) },
-      critique: { type: 'string', description: 'One or two plain sentences: what made the owner more likely to answer this version than the other two.' } }, ['id', 'tier', 'insight', 'scores', 'shape', 'subject', 'alternate_subject', 'body', 'quotes', 'assumed_problem', 'other_versions', 'critique']) },
+      critique: { type: 'string', description: 'One or two plain sentences: what made the owner more likely to answer this version than the other two.' } }, ['id', 'tier', 'insight', 'scores', 'shape', 'subject', 'alternate_subject', 'body', 'quotes', 'assumed_problem', 'notes', 'other_versions', 'critique']) },
 ];
+
+// Half the businesses are offered the notes and half only get a question, so the replies can be compared.
+// It depends on the business alone, so rewriting a draft never moves it to the other half.
+export const endingFor = (key) => (crypto.createHash('sha256').update(String(key)).digest()[0] % 2 ? 'offer_notes' : 'question');
 
 export function makeClaudeTools({ O, readSite, now = Date.now }) {
   const seen = new Map(); // what was read since the Claude app started, to check drafts against
@@ -103,7 +121,7 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
 
   // one version, checked the same way whether it was chosen or not
   const badSubject = (s) => { const n = s.split(' ').filter(Boolean).length; return n < 2 || n > 4 ? 'The subject must be 2 to 4 words.' : /^(re|fwd?):/i.test(s) ? 'Do not pretend this is a reply.' : ''; };
-  function problem({ shape, subject: s, body: b }, l, known, tier) {
+  function problem({ shape, subject: s, body: b }, l, known, tier, ending) {
     const words = b.split(/\s+/).length, outside = b.replace(/["\u201c][^"\u201d]*["\u201d]/g, ''); // a question they quote is not our question
     if (!SHAPES[shape]) return `Use one of these shapes: ${Object.keys(SHAPES).join(', ')}.`;
     if (shape === 'similar_work' && !O.getSetting('proof', '')) return 'There is no past work to mention. Use another shape.';
@@ -112,12 +130,24 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
     if (/\n\s*(best|regards|kind regards|warm regards|thanks|thank you|sincerely|cheers|dhanyavaad)\b[^\n]{0,30}(\n[^\n]{0,60}){0,3}$/i.test(b)) return 'Leave out the sign-off. The app adds the signature.';
     if (hidePeople(s + b) !== s + b) return 'Leave out email addresses and phone numbers.';
     if (count(outside, /\?/g) !== 1 || !b.endsWith('?')) return 'Ask exactly one question, at the very end.';
+    if (ending === 'offer_notes' && !OFFER.test(b)) return 'The ending for this business is offer_notes: say you wrote down three things you would change, and ask if they want them.';
+    if (ending === 'question' && OFFER.test(b)) return 'The ending for this business is a question. Do not offer the notes.';
     if (OFFERS.test(b)) return `Take out "${b.match(OFFERS)[0]}". We have nothing ready to show them.`;
     if (!GUESS.test(outside)) return 'The problem is a guess. Word it as one, such as "probably" or "usually means".';
     if (count(b, /\b(you|your|yours)\b/gi) <= count(b, /\b(we|our|us|my)\b/gi)) return 'It is more about us than them.';
     if (tier === 'segment' && STUDIED.test(outside)) return 'A segment email must not imply you looked at them.';
     const { missing, warnings } = checkText({ subject: s, body: b }, l, known);
     return missing ? `Fill in ${missing}.` : warnings.length ? warnings.join(' ') : noise(`${s}\n${b}`);
+  }
+
+  function badNote({ note, quote }, i, l, site, known) {
+    const words = note.split(/\s+/).length, at = `Note ${i + 1}: `;
+    if (quote.length < 12 || !flat(site).includes(flat(quote))) return `${at}its quote is not in website_text word for word, or is too short.`;
+    if (words < NOTE_WORDS[0] || words > NOTE_WORDS[1]) return `${at}it has ${words} words. Use 15 to 50.`;
+    if (hidePeople(note) !== note) return `${at}leave out email addresses and phone numbers.`;
+    if (HARSH.test(note)) return `${at}take out "${note.match(HARSH)[0]}". Say what to change, not what is wrong.`;
+    const { missing, warnings } = checkText({ subject: '', body: note }, l, known), p = missing ? `Fill in ${missing}.` : warnings.join(' ') || noise(note);
+    return p && at + p;
   }
 
   const run = {
@@ -130,9 +160,9 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
       const l = find(id); if (!l) return { error: "Can't find that business. Use an id from businesses_to_write." };
       const text = await readSite(l.website) || '', ok = text.length >= MIN_SITE || (text && classifyWeb(l.website).kind === 'own' && text.length > 80);
       seen.set(l.key, ok ? text : '');
-      return { ...about(l), website_text: ok ? text : classifyWeb(l.website).kind === 'own' ? 'The website could not be read. Use the segment tier, or skip this business. Do not guess what the website says.' : 'The page could not be read. Use only the facts above.' };
+      return { ...about(l), ending: ok ? endingFor(l.key) : 'question', website_text: ok ? text : classifyWeb(l.website).kind === 'own' ? 'The website could not be read. Use the segment tier, or skip this business. Do not guess what the website says.' : 'The page could not be read. Use only the facts above.' };
     },
-    save_draft({ id, tier, insight, scores, shape, subject, alternate_subject, body, quotes, assumed_problem, other_versions, critique }) {
+    save_draft({ id, tier, insight, scores, shape, subject, alternate_subject, body, quotes, assumed_problem, notes, other_versions, critique }) {
       const l = find(id); if (!l) return { error: "Can't find that business." };
       if (!seen.has(l.key)) return { error: 'Call read_business for this business first.' };
       const site = seen.get(l.key), own = classifyWeb(l.website).kind === 'own', q = (Array.isArray(quotes) ? quotes : []).map(s => String(s).trim()).filter(Boolean).slice(0, 3);
@@ -147,10 +177,15 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
 
       const tidy = (v) => ({ shape: v?.shape, subject: String(v?.subject ?? '').replace(/\s+/g, ' ').trim(), body: String(v?.body ?? '').replace(/\r\n?/g, '\n').trim() });
       const all = [tidy({ shape, subject, body }), ...(Array.isArray(other_versions) ? other_versions : []).map(tidy)], known = `${site}\n${O.getSetting('proof', '')}`;
-      for (const [i, v] of all.entries()) { const p = problem(v, l, known, tier); if (p) return { error: i ? `Version ${i + 1}: ${p}` : p }; }
+      const studied = tier === 'personal' && !!site, ending = studied ? endingFor(l.key) : 'question';
+      for (const [i, v] of all.entries()) { const p = problem(v, l, known, tier, ending); if (p) return { error: i ? `Version ${i + 1}: ${p}` : p }; }
       if (all.length !== 3 || new Set(all.map(v => v.shape)).size !== 3 || new Set(all.map(v => flat(v.body))).size !== 3) return { error: 'Send the best version and two other versions, each in a different shape.' };
       if (badSubject(text(alternate_subject))) return { error: `alternate_subject: ${badSubject(text(alternate_subject))}` };
       if (!String(critique ?? '').trim()) return { error: 'Say in critique why this version won.' };
+
+      const three = studied ? (Array.isArray(notes) ? notes : []).map(n => ({ note: text(n?.note), quote: text(n?.quote) })) : [];
+      if (studied && (three.length !== 3 || new Set(three.map(n => flat(n.note))).size !== 3)) return { error: 'Send three notes about their website, all different.' };
+      for (const [i, n] of three.entries()) { const p = badNote(n, i, l, site, known); if (p) return { error: p }; }
 
       const before = past('1=1', 31).filter(r => r.lead_key !== l.key);
       if (before[0]?.facts.shape === shape) return { error: `The email before this one also used the shape ${shape}. Choose one of your other versions, or write a new shape.` };
@@ -159,7 +194,7 @@ export function makeClaudeTools({ O, readSite, now = Date.now }) {
 
       const open = openDraft(O, l.key, null); if (open.error) return open;
       if (O.db.prepare('SELECT edited FROM messages WHERE id=?').get(open.id).edited) return { error: 'A person has already worked on this one. Leave it.' };
-      const note = Number(O.db.prepare(`INSERT INTO analyses (lead_key,reason,facts_json,status,created_at) VALUES (?,?,?,'claude',?)`).run(l.key, text(assumed_problem).slice(0, 500), JSON.stringify({ quotes: q, site: known, shape, tier, insight: text(insight).slice(0, 300), score: total, alternate_subject: text(alternate_subject), critique: String(critique).slice(0, 500), versions: all.slice(1), original: { subject: all[0].subject, body: all[0].body } }), now()).lastInsertRowid);
+      const note = Number(O.db.prepare(`INSERT INTO analyses (lead_key,reason,facts_json,status,created_at) VALUES (?,?,?,'claude',?)`).run(l.key, text(assumed_problem).slice(0, 500), JSON.stringify({ quotes: q, site: known, shape, tier, insight: text(insight).slice(0, 300), score: total, alternate_subject: text(alternate_subject), notes: three, ending, critique: String(critique).slice(0, 500), versions: all.slice(1), original: { subject: all[0].subject, body: all[0].body } }), now()).lastInsertRowid);
       O.db.prepare(`UPDATE messages SET subject=?, body=?, analysis_id=?, status='draft' WHERE id=? AND edited=0 AND status IN ('manual','draft')`).run(all[0].subject, all[0].body, note, open.id);
       O.log({ action: 'draft written by Claude', leadKey: l.key, detail: { message: open.id } });
       return { saved: true, note: 'It is under Emails, Drafts in Leader-One. A person must approve it.' };

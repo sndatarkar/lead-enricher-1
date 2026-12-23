@@ -46,7 +46,7 @@ const noteOf = (O, m) => { const a = m.analysis_id && O.db.prepare('SELECT reaso
 
 export function readEmail(O, id) {
   const m = message(O, id); if (!m) return null; const n = noteOf(O, m);
-  return { email: m, lead: lead(O, m.lead_key) ?? null, claude: n && { quotes: n.quotes || [], why: n.why || '', critique: n.critique || '', versions: n.versions || [], tier: n.tier || '', insight: n.insight || '', score: n.score ?? null, alternate: n.alternate_subject || '' } };
+  return { email: m, lead: lead(O, m.lead_key) ?? null, claude: n && { quotes: n.quotes || [], why: n.why || '', critique: n.critique || '', versions: n.versions || [], tier: n.tier || '', insight: n.insight || '', score: n.score ?? null, alternate: n.alternate_subject || '', notes: n.notes || [], ending: n.ending || '' } };
 }
 
 export function openDraft(O, key, user) {
