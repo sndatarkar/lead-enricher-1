@@ -35,7 +35,7 @@ function world({ live = true } = {}) {
 
 test('an approved email goes out with the footer and marks the lead contacted', async () => {
   const w = world(); const { key, id } = w.ready(); await w.go();
-  const [m] = w.mailer.out; assert.equal(m.to, w.lead(key).email); assert.equal(m.fromName, 'Asha'); assert.match(m.text, /1 Sample Road[\s\S]*Reply STOP/); assert.match(m.messageId, /^<[\w-]+@rajmudra\.example>$/);
+  const [m] = w.mailer.out; assert.equal(m.to, w.lead(key).email); assert.equal(m.fromName, 'Asha'); assert.match(m.text, /1 Sample Road[\s\S]*Reply STOP/); assert.match(m.html, /1 Sample Road[\s\S]*Reply STOP/); assert.equal(m.attachments.length, 2); assert.match(m.messageId, /^<[\w-]+@rajmudra\.example>$/);
   assert.deepEqual([w.msg(id).status, w.msg(id).test, w.lead(key).outreach_status, w.lead(key).contacted_at], ['sent', 0, 'contacted', START]);
 });
 test('a draft is never sent without approval', async () => {

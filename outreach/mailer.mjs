@@ -141,12 +141,12 @@ export function makeMailer(getSecrets, { smtp = realSmtp, imap = realImap, resol
     get ready() { const s = login(); return !!(s.smtpUser && s.smtpPass); },
     get address() { return address(); },
     get domain() { return address().split('@')[1]; },
-    async send({ to, fromName, subject, text, messageId, inReplyTo, references }) {
+    async send({ to, fromName, subject, text, html, attachments, messageId, inReplyTo, references }) {
       const s = usable(), t = smtp(s);
       try {
         // signing in first means these failures are certain: nothing was sent
         try { await t.verify(); } catch (e) { throw sendError(e, true); }
-        try { await t.sendMail({ from: { name: fromName, address: s.smtpUser }, to, subject, text, messageId, inReplyTo, references }); } catch (e) { throw sendError(e, false); }
+        try { await t.sendMail({ from: { name: fromName, address: s.smtpUser }, to, subject, text, html, attachments, messageId, inReplyTo, references }); } catch (e) { throw sendError(e, false); }
       } finally { t.close(); }
     },
     findSent, fetchNew, check,

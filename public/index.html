@@ -185,6 +185,7 @@
         <div style="flex:1 1 200px"><label for="mlName">Sender name</label><input id="mlName" style="width:100%" maxlength="80" required></div>
         <div style="flex:1 1 200px"><label for="mlLegal">Business name</label><input id="mlLegal" style="width:100%" maxlength="120" required></div>
         <div style="flex:1 1 320px"><label for="mlAddr">Postal address</label><input id="mlAddr" style="width:100%" maxlength="300" required></div>
+        <div style="flex:1 1 100%"><label for="mlSig">Signature, one detail on each line</label><textarea id="mlSig" rows="5" style="width:100%" maxlength="400" placeholder="Thank you,&#10;Your name&#10;Your role&#10;Phone number&#10;Website"></textarea></div>
         <div style="flex:1 1 240px"><label for="mlTest">Send test emails to</label><input id="mlTest" type="email" style="width:100%" required></div>
         <button>Save</button><button type="button" class="ghost" id="mlCheck">Check connection</button><button type="button" class="ghost" id="mlSend">Send me a test email</button></form>
       <div id="mlChecks" role="status" style="margin-top:12px"></div>
@@ -388,7 +389,7 @@ $('#bkForm').onsubmit=e=>{ e.preventDefault(); const f=$('#bkFolder').value.trim
 $('#bkNow').onclick=()=>postBackup('now',{},'Backed up');
 
 // ---------- email connection ----------
-const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address'}; let mlEdited=false;
+const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address',mlSig:'signature'}; let mlEdited=false;
 async function loadMail(){ try{ const r=await fetch('/api/outreach/settings'); if(!r.ok) return; const s=await r.json();
   $('#mlMode').textContent=s.live?'Live: approved emails go to businesses.':'Test mode: every email comes to you, never to a business.';
   $('#mlState').textContent=!s.connections.email?'No mailbox yet. Add it and its app password to the .env file.':s.inbox.error||(s.inbox.lastOkAt?'Replies last checked '+when(s.inbox.lastOkAt)+'.':'Replies have not been checked yet.'); $('#mlState').style.color=s.inbox.error?'var(--err)':'';
