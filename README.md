@@ -204,7 +204,7 @@ More detail: [technical troubleshooting](docs/REFERENCE.md#troubleshooting).
 
 ## 💾 Your data
 
-- Everything is saved in one file, **`leads.db`**, in the app's folder.
+- Everything is saved in **`leads.db`**, in the app's folder. If you also see `leads.db-wal` and `leads.db-shm`, they hold your newest changes. **Always copy all of them together**, with the app stopped.
 - **A backup is made every day** the app runs, in the `backups` folder. The last 7 days are kept.
 - **Never upload `leads.db` or exported lists to GitHub.** They hold people's contact details. Git ignores them by default, so don't force-add them.
 - **Keep a second copy in Google Drive**, in case this PC breaks:
@@ -218,7 +218,7 @@ More detail: [technical troubleshooting](docs/REFERENCE.md#troubleshooting).
 git pull
 ```
 
-- **To update from a ZIP:** stop the app, extract the new version to a new folder, and copy `leads.db` into it.
+- **To update from a ZIP:** stop the app, extract the new version to a new folder, and copy every file starting with `leads.db` into it. Copy your `.env` file and `backups` folder too, if you have them.
 
 ---
 
