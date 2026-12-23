@@ -77,6 +77,16 @@ export function mapGosom(raw, cell = {}) {
   };
 }
 
+// true when Docker answers. Used before starting searches nobody is watching.
+export function dockerReady(timeoutMs = 10_000) {
+  return new Promise((resolve) => {
+    const p = spawn('docker', ['info'], { stdio: 'ignore' });
+    const timer = setTimeout(() => { p.kill(); resolve(false); }, timeoutMs);
+    p.on('error', () => { clearTimeout(timer); resolve(false); });
+    p.on('close', (code) => { clearTimeout(timer); resolve(code === 0); });
+  });
+}
+
 // default exec: spawn gosom via docker for a single query line, return stdout text.
 // Reads results from a mounted temp dir. Injectable so the runner/tests can fake it.
 function dockerExec(line, opts) {

@@ -86,7 +86,7 @@ export function makeBackups({ db, O, dir, appDir, now = Date.now }) {
     return { first: O.getSetting('backupFirst', null), count, folder: folder(), second: folder() ? O.getSetting('backupSecond', null) : null };
   }
 
-  async function setFolder(input) {
+  async function setFolder(input, userId = null) {
     const want = String(input ?? '').trim().replace(/^"(.*)"$/, '$1').trim();
     if (want) {
       if (/^[\\/]{2}/.test(want)) return { error: 'Choose a folder on this PC, not a network address.' };
@@ -97,12 +97,12 @@ export function makeBackups({ db, O, dir, appDir, now = Date.now }) {
     }
     if (want !== folder()) O.setSetting('backupSecond', null);
     O.setSetting('backupFolder', want);
-    O.log({ action: want ? 'backup folder set' : 'backup folder removed' });
+    O.log({ userId, action: want ? 'backup folder set' : 'backup folder removed' });
     if (want) await runOnce({ force: true });
     return status();
   }
 
-  return { run: (o) => inOrder(() => runOnce(o)), setFolder: (f) => inOrder(() => setFolder(f)), status };
+  return { run: (o) => inOrder(() => runOnce(o)), setFolder: (f, userId) => inOrder(() => setFolder(f, userId)), status };
 }
 
 // The folder setting writes the whole lead list to disk, so only a browser on this PC may

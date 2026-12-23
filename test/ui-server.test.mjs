@@ -1,40 +1,21 @@
-// Boots the real server on a spare port with a throwaway database.
+// Leads list, fonts and backups through the real server.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { initGmaps } from '../gmaps/db.mjs';
+import { startApp } from './helpers/server.mjs';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leader-ui-'));
-const PORT = 20000 + (process.pid % 20000);
-const base = `http://localhost:${PORT}`;
-let child;
-
-function seed(file) {
-  const db = new DatabaseSync(file); initGmaps(db);
-  const add = db.prepare(`INSERT INTO gmaps_leads (key,name,email,rating,review_count,tw_score) VALUES (?,?,?,?,?,?)`);
-  add.run('a', 'Beta', 'b@clinic.in', 4.1, 10, 50);
-  add.run('b', 'alpha', '', 4.9, 5, 90);
-  add.run('c', 'Gamma', null, 4.5, 99, 70);
-  db.close();
-}
+let app, base, dir, cookie;
 before(async () => {
-  const file = path.join(dir, 'leads.db'); seed(file);
-  child = spawn(process.execPath, ['server.mjs'], { cwd: root, stdio: 'ignore', env: { ...process.env, PORT: String(PORT), DB_FILE: file, APP_PASSWORD: 'secret' } });
-  for (let i = 0; i < 100; i++) { try { await fetch(base + '/login'); return; } catch { await new Promise(r => setTimeout(r, 50)); } }
-  throw new Error('server did not start');
+  app = await startApp({ seed(db) {
+    const add = db.prepare(`INSERT INTO gmaps_leads (key,name,email,rating,review_count,tw_score) VALUES (?,?,?,?,?,?)`);
+    add.run('a', 'Beta', 'b@clinic.in', 4.1, 10, 50); add.run('b', 'alpha', '', 4.9, 5, 90); add.run('c', 'Gamma', null, 4.5, 99, 70);
+  } });
+  ({ base, dir } = app); cookie = await app.owner();
 });
-after(() => { child?.kill(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });
-
-async function login() {
-  const r = await fetch(base + '/api/login', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'password=secret' });
-  return { cookie: r.headers.get('set-cookie').split(';')[0] };
-}
+after(() => app?.stop());
+const login = async () => ({ cookie });
 const names = async (qs, headers) => (await (await fetch(`${base}/api/gmaps/tw-leads?${qs}`, { headers })).json()).rows.map(r => r.name);
 
 test('fonts load before login; nothing else in the folder does', async () => {

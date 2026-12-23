@@ -102,26 +102,42 @@ node server.mjs
 
 An "ExperimentalWarning: SQLite" message is normal.
 
-<details>
-<summary><b>🔒 On office or shared Wi-Fi? Set a password first</b></summary>
+### The first time: create your login
 
-<br>
+The page asks for a **set-up code**. It's in the terminal window that started the app. Copy it, then choose a username and a password of at least 10 characters.
 
-Without a password, other people on the same network may be able to open the app and see your leads. Start it like this instead.
+After that, the app always asks you to sign in. It opens **only on this PC**, so nobody else on your network can reach it.
 
-Windows PowerShell:
+### On Windows: lock the folder and start automatically
+
+Do this once if someone else will use this PC. Open PowerShell in the app's folder and run:
 
 ```powershell
-$env:APP_PASSWORD="choose-a-password"; node server.mjs
+powershell -ExecutionPolicy Bypass -File windows\setup.ps1
 ```
 
-Mac or Linux:
+It makes the app's folder private to your Windows account and starts Leader-One whenever you sign in. At the end it lists anything you still need to fix. You can run it again at any time.
+
+---
+
+## 👥 Add a GTM Engineer
+
+1. In Windows, open **Settings → Accounts → Other users** and add an account for them. Keep it a **Standard user**, not an administrator.
+2. In Leader-One, open **People** and add them with the role **GTM Engineer**.
+3. Stay signed in to Windows. When they need the PC, choose **Start → your picture → Switch user**. Signing out or shutting down stops the app.
+4. In their account, open <http://localhost:5178> and sign in with their Leader-One username.
+5. Check that they **can't** open the app's folder. If they can, run the script above again.
+
+| | Owner | GTM Engineer |
+|---|---|---|
+| Search, work on leads, update statuses | ✅ | ✅ |
+| Export, re-grade, backlinks, backups, people | ✅ | – |
+
+Forgot a password? The owner sets a new one under **People**. If the owner is locked out, stop the app and run this in its folder, with your own username:
 
 ```bash
-APP_PASSWORD="choose-a-password" node server.mjs
+node outreach/reset-password.mjs your-username
 ```
-
-</details>
 
 ---
 
@@ -175,7 +191,8 @@ Use the status and notes on each business to track who you contacted, who replie
 | `node` is not recognized | Install Node.js, then open a **new** terminal window |
 | `Cannot find module ... server.mjs` | You are in the wrong folder. Open the terminal inside the app's folder |
 | `No such built-in module: node:sqlite` | Your Node.js is too old. Install the current LTS version |
-| `EADDRINUSE` | The app is already running. Open <http://localhost:5178>, or close the other window |
+| `already running` | The app is already open. Open <http://localhost:5178>, or close the other window |
+| The page asks for a set-up code | It's in the terminal window that started the app. It changes each time the app starts |
 | Browser can't open the page | Check that the terminal is still open and shows the address |
 | Every search ends in an error | Open Docker Desktop, wait for the engine, then start a new job |
 | Many errors after a long run | Google may be slowing you down. Wait a few hours and run fewer searches |
@@ -210,7 +227,6 @@ git pull
 > [!NOTE]
 > These features are **planned, not built yet**.
 
-- [ ] Individual logins for the owner and the GTM Engineer
 - [ ] AI explains what each business is missing and which service fits
 - [ ] Drafted emails that a person approves before sending
 - [ ] Replies, opt-outs and follow-ups in one screen

@@ -20,7 +20,7 @@
   h2,h3 { margin:0; line-height:1.15; } p { margin:0; }
   a { color:var(--gold); text-decoration:none; } a:hover { text-decoration:underline; }
   :focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
-  .hidden { display:none !important; }
+  .hidden, body:not(.owner) .owner-only { display:none !important; }
   .dim { color:var(--soft); }
   .nums { font-variant-numeric:tabular-nums; }
 
@@ -43,7 +43,7 @@
   nav a { display:flex; justify-content:space-between; gap:10px; padding:9px 10px; border-radius:6px; color:var(--soft); }
   nav a:hover { color:var(--text); text-decoration:none; background:var(--panel); }
   nav a.on { background:var(--mute); color:var(--text); font-weight:600; }
-  .side-foot { margin-top:auto; padding:10px; color:var(--soft); }
+  .side-foot { margin-top:auto; padding:10px; color:var(--soft); } .side-foot p { margin:14px 0 8px; color:var(--text); overflow-wrap:anywhere; }
   .live-dot { display:inline-block; width:9px; height:9px; border-radius:50%; border:2px solid var(--edge); margin-right:8px; }
   .live-dot.on { background:var(--ok); border-color:var(--ok); }
 
@@ -122,13 +122,15 @@
   .statrow { display:flex; gap:12px 34px; flex-wrap:wrap; } .statrow b { display:block; font-size:27px; line-height:1.15; font-weight:600; } .statrow span { color:var(--soft); }
   #drop { display:block; width:100%; padding:36px; border:2px dashed var(--edge); border-radius:8px; background:transparent; color:var(--text); font-weight:400; } #drop:hover,#drop.hot { border-color:var(--gold); background:var(--panel); }
 
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--edge); border-radius:8px; padding:24px; width:min(420px,92vw); } dialog::backdrop { background:rgba(20,8,14,.7); } dialog h3 { font-size:20px; font-weight:600; }
+
   .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); font-weight:600; padding:11px 18px; border-radius:6px; z-index:30; opacity:0; pointer-events:none; transition:opacity .15s; } .toast.on { opacity:1; }
   #loadbar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:50; opacity:0; transition:width .2s; } #loadbar.on { opacity:1; }
 
   @media (max-width:1080px) { .split { grid-template-columns:minmax(0,1fr) 370px; } .summary { grid-template-columns:1fr; } }
   @media (max-width:860px) {
     body { display:flex; flex-direction:column; } main { flex:1; height:auto; min-height:0; width:100%; }
-    aside { height:auto; flex-direction:row; align-items:center; padding:10px 12px; overflow-x:auto; } .brand { padding:0 10px 0 4px; font-size:18px; white-space:nowrap; } nav { flex-direction:row; } nav a { white-space:nowrap; } nav a span:last-child:not(:first-child),.side-foot { display:none; }
+    aside { height:auto; flex-direction:row; align-items:center; padding:10px 12px; overflow-x:auto; } .brand { padding:0 10px 0 4px; font-size:18px; white-space:nowrap; } nav { flex-direction:row; } nav a { white-space:nowrap; } nav a span:last-child:not(:first-child),.live,.side-foot p { display:none; } .side-foot { margin:0 0 0 auto; padding:0 0 0 8px; } .side-foot button { white-space:nowrap; }
     .topbar { padding:14px 16px; } .topbar h2 { font-size:26px; } .view { padding:16px 16px 50px; } .grid2,.gm-form { grid-template-columns:1fr; } .facts { grid-template-columns:1fr 1fr; gap:18px 0; } .facts div:nth-child(3) { border:0; }
     .filters { padding:12px 16px; } .filters input { width:100%; } .split { grid-template-columns:1fr; } .lead { padding:12px 16px; gap:12px; }
     #lead { display:none; } #lead.open { display:block; position:fixed; inset:0; z-index:20; border:0; padding:18px 16px 40px; } #back { display:inline-block; }
@@ -146,17 +148,18 @@
     <a href="#dashboard" data-v="dashboard"><span>Dashboard</span></a>
     <a href="#leads" data-v="leads"><span>Leads</span><span class="nums" id="nav-leads"></span></a>
     <a href="#scrape" data-v="scrape"><span>Search</span></a>
-    <a href="#backlinks" data-v="backlinks"><span>Backlinks</span></a>
+    <a href="#backlinks" data-v="backlinks" class="owner-only"><span>Backlinks</span></a>
+    <a href="#people" data-v="people" class="owner-only"><span>People</span></a>
   </nav>
-  <div class="side-foot"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Not searching</span></div>
+  <div class="side-foot"><div class="live"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Not searching</span></div><p id="meName"></p><button class="ghost small" id="signOut">Sign out</button></div>
 </aside>
 
 <main>
   <div class="topbar">
     <h2 id="viewTitle">Dashboard</h2>
     <div class="spacer"></div>
-    <button class="ghost" id="regradeBtn">Re-grade all</button>
-    <button class="ghost" id="exportBtn">Export CSV</button>
+    <button class="ghost owner-only" id="regradeBtn">Re-grade all</button>
+    <button class="ghost owner-only" id="exportBtn">Export CSV</button>
   </div>
 
   <!-- ============ DASHBOARD ============ -->
@@ -267,8 +270,22 @@ Orthodontist</textarea></div>
     <div class="row" style="margin:18px 0;align-items:center"><button id="blStart" disabled>Find contact details</button><button class="ghost" id="blCsv" disabled>Export CSV</button><button class="ghost" id="blReset">Clear all</button><span class="dim" id="blSub">Choose a file to begin</span></div>
     <div class="panel tbl-wrap"><table id="blTbl"><thead><tr><th data-k="score">Score</th><th data-k="status">Status</th><th data-k="domain">Website</th><th data-k="intent">Type</th><th data-k="name">Name</th><th data-k="emails">Email</th><th data-k="phones">Phone</th><th data-k="ascore">Authority</th><th>Why</th></tr></thead><tbody id="blRows"></tbody></table></div>
   </section>
+
+  <!-- ============ PEOPLE (owner) ============ -->
+  <section class="view hidden" id="v-people">
+    <div class="panel"><h3 class="panel-h">Who can sign in</h3><div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Login</th><th></th></tr></thead><tbody id="peopleRows"></tbody></table></div></div>
+    <form class="panel" id="addPerson"><h3 class="panel-h">Add a person</h3><div class="panel-b"><div class="gm-form">
+      <div><label for="pName">Name</label><input id="pName" required autocomplete="off"></div>
+      <div><label for="pRole">Role</label><select id="pRole" style="width:100%"><option value="gtm_engineer">GTM Engineer</option><option value="owner">Owner</option></select></div>
+      <div><label for="pUser">Username</label><input id="pUser" required autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div><label for="pPass">Password, at least 10 characters</label><input id="pPass" type="password" required minlength="10" autocomplete="new-password"></div>
+      <p class="full dim">A GTM Engineer can search, work on leads and update statuses. Only an owner can export, re-grade, or see backlinks, backups and people.</p>
+      <div class="full"><button>Add person</button></div>
+    </div></div></form>
+  </section>
 </main>
 
+<dialog id="pwBox"><form method="dialog" id="pwForm"><h3 id="pwTitle"></h3><label for="pwNew" style="margin-top:16px">New password, at least 10 characters</label><input id="pwNew" type="password" required minlength="10" autocomplete="new-password" style="width:100%"><p class="dim" style="margin-top:10px">This signs them out everywhere.</p><div class="row" style="margin-top:16px"><button>Save password</button><button type="button" class="ghost" id="pwCancel">Cancel</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -288,6 +305,9 @@ const ST_CLS={contacted:'st-running',replied:'st-stopped',won:'st-done',lost:'st
 const JOB_ST={queued:'Waiting',running:'Running',done:'Done',stopped:'Stopped',error:'Failed'};
 const PRIO={P1:'Contact first',P2:'Contact next',P3:'Check by hand'};
 
+// signed out (or turned off) while the page was open: go back to the sign-in page
+const rawFetch=window.fetch.bind(window); window.fetch=async(...a)=>{ const r=await rawFetch(...a); if(r.status===401) location.href='/'; return r; };
+
 // ---------- top loading bar + fetch wrapper ----------
 let _loads=0;
 function loadStart(){ _loads++; const b=$('#loadbar'); b.classList.add('on'); b.style.width=(15+Math.random()*45)+'%'; }
@@ -295,10 +315,11 @@ function loadEnd(){ _loads=Math.max(0,_loads-1); if(_loads)return; const b=$('#l
 async function api(url,opts){ loadStart(); try{ return await (await fetch(url,opts)).json(); } finally{ loadEnd(); } }
 
 // ---------- routing ----------
-const VIEWS=['dashboard','leads','scrape','backlinks'];
-const TITLES={dashboard:'Dashboard',leads:'Leads',scrape:'Search Google Maps',backlinks:'Backlinks'};
+const VIEWS=['dashboard','leads','scrape','backlinks','people'];
+let ME={}; const isOwner=()=>ME.role==='owner';
+const TITLES={dashboard:'Dashboard',leads:'Leads',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
 function route(){
-  let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)) v='dashboard';
+  let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&(v==='backlinks'||v==='people'))) v='dashboard';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v));
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   $('#viewTitle').textContent=TITLES[v];
@@ -307,6 +328,7 @@ function route(){
   if(v==='leads') loadLeads();
   if(v==='scrape') loadSchedules();
   if(v==='backlinks') loadBacklinks();
+  if(v==='people') loadPeople();
 }
 window.addEventListener('hashchange',route);
 
@@ -315,7 +337,7 @@ let STATS=null;
 const pct = n => STATS&&STATS.total?`${Math.round(100*n/STATS.total)}% of leads`:'';
 function showTotal(){ $('#nav-leads').textContent = STATS.total?STATS.total.toLocaleString():''; }
 async function loadDash(){
-  loadBackup();
+  if(isOwner()) loadBackup();
   STATS = await api('/api/gmaps/stats'); showTotal();
   const g=STATS.grade||{}, pr=STATS.priority||{}, p1=pr.P1||0;
   $('#dashCards').innerHTML = `<div class="first"><b class="nums">${p1.toLocaleString()}</b><span>${p1===1?'business':'businesses'} to contact first</span><button id="openFirst">${p1?'Open the list':'Find businesses'}</button></div>
@@ -345,7 +367,7 @@ function paintBackup(s){
   if(document.activeElement!==$('#bkFolder')) $('#bkFolder').value=s.folder;
   $('#bkPanel').classList.remove('hidden');
 }
-async function loadBackup(){ try{ const r=await fetch('/api/backup'); if(r.ok) paintBackup(await r.json()); }catch{} } // hidden on other devices
+async function loadBackup(){ try{ const r=await fetch('/api/backup'); if(r.ok) paintBackup(await r.json()); }catch{} }
 async function postBackup(path,body,done){
   const b=$$('#bkForm button'); b.forEach(x=>x.disabled=true);
   try{ const r=await fetch('/api/backup/'+path,{method:'POST',body:JSON.stringify(body)}), s=await r.json(); if(!r.ok) toast(s.error); else { document.activeElement.blur(); paintBackup(s); toast((s.first&&!s.first.ok)||(s.second&&!s.second.ok)?'Backup problem. See the details below.':done); } }
@@ -582,8 +604,26 @@ $('#blStart').onclick=()=>{ fetch('/api/start',{method:'POST'}); setLive(true); 
 $('#blCsv').onclick=()=>location.href='/api/export.csv';
 $('#blReset').onclick=async()=>{ if(!confirm('Delete all backlink data?'))return; await fetch('/api/reset',{method:'POST'}); BL=[];blByKey.clear();blRender(); $('#blStart').disabled=true; };
 
+// ---------- people (owner) ----------
+let PEOPLE=[]; const ROLE={owner:'Owner',gtm_engineer:'GTM Engineer'};
+const postPeople=async(path,body)=>{ try{ const r=await fetch('/api/outreach/users'+path,{method:'POST',body:JSON.stringify(body)}), j=await r.json(); if(!r.ok){ toast(j.error); return null; } loadPeople(); return j; }catch{ toast('Not saved. Check that the app is still running, then try again.'); return null; } };
+async function loadPeople(){
+  PEOPLE=(await api('/api/outreach/users')).users;
+  $('#peopleRows').innerHTML=PEOPLE.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${ROLE[u.role]}</td><td><span class="st ${u.active?'st-done':'st-stopped'}">${u.active?'On':'Off'}</span></td>
+    <td><button class="ghost small" data-pw="${u.id}">Set new password</button>${u.username===ME.username?'':` <button class="ghost small" data-act="${u.id}">${u.active?'Turn off login':'Turn on login'}</button>`}</td></tr>`).join('');
+}
+$('#peopleRows').onclick=e=>{ const a=e.target.dataset.act, w=e.target.dataset.pw, u=PEOPLE.find(x=>String(x.id)===(a||w)); if(!u) return;
+  if(a){ if(!u.active||confirm(`Turn off the login for ${u.name}? They will be signed out now.`)) postPeople('/'+u.id,{active:!u.active}); return; }
+  $('#pwTitle').textContent=`Set a new password for ${u.name}`; $('#pwForm').dataset.id=u.id; $('#pwNew').value=''; $('#pwBox').showModal(); };
+$('#pwCancel').onclick=()=>$('#pwBox').close();
+$('#pwForm').onsubmit=async e=>{ e.preventDefault(); const id=$('#pwForm').dataset.id, me=PEOPLE.find(u=>String(u.id)===id)?.username===ME.username;
+  if(await postPeople('/'+id,{password:$('#pwNew').value})){ $('#pwBox').close(); toast('Password saved'); if(me) location.reload(); } };
+$('#addPerson').onsubmit=async e=>{ e.preventDefault(); if(await postPeople('',{name:$('#pName').value,username:$('#pUser').value,password:$('#pPass').value,role:$('#pRole').value})){ e.target.reset(); toast('Added. Give them the username and password in person.'); } };
+$('#signOut').onclick=async()=>{ await fetch('/api/logout',{method:'POST'}); location.href='/'; };
+
 // ---------- boot ----------
 (async function(){
+  ME=await (await fetch('/api/me')).json(); document.body.classList.toggle('owner',isOwner()); $('#meName').textContent=ME.name;
   gmEstimate(); route();
   try{ const s=await (await fetch('/api/gmaps/stats')).json(); STATS=STATS||s; showTotal();
     $('#fJob').innerHTML='<option value="">Any</option>'+(s.jobs||[]).map(j=>`<option value="${j.id}">${esc(j.label||'Search')} (${j.id})</option>`).join('');

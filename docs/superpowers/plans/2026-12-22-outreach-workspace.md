@@ -110,9 +110,10 @@ test('backup runs once a day and keeps 7')                    // 9 days -> 7 fil
   - `canAccess(user, method, path) -> boolean`: an allow-list for GTM Engineers; unknown paths are denied.
   - `loadSecrets(file) -> { smtpUser, smtpPass, aiKey, status() }`; `status()` returns booleans only.
   - `makeRoutes(deps) -> async (req, res, url, user) => boolean`, handling `/api/outreach/*`.
-  - `createApp({ dbFile, deps }) -> http.Server` exported from `server.mjs`, so tests can start it on port 0.
+  - `startApp({ seed, env })` in `test/helpers/server.mjs` runs the real app on a spare port. Used instead of the planned `createApp`; route modules are tested by passing fakes to `makeRoutes`.
+  - `isLocalRequest` guards every route. `outreach/reset-password.mjs` rescues a locked-out owner. A minimal People screen came forward from Task 10.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```js
 test('owner creation needs the setup code and works only once')
@@ -129,11 +130,11 @@ test('server listens on 127.0.0.1')
 test('settings status shows booleans, never secret values')
 ```
 
-- [ ] **Step 2:** Run both test files. Expected: FAIL.
-- [ ] **Step 3:** Implement. Sessions last 30 days; store only a SHA-256 of the token. Remove `APP_PASSWORD`, `SYNC_TOKEN` and `/api/sync/leads`. Load `.env` with `process.loadEnvFile`. On start, resume jobs whose status is `running` through `startGmapsJob`. Print the setup code to the console only.
-- [ ] **Step 4:** Write `windows/setup.ps1`: check Node >= 22.9 and Docker, run `npm install`, create `.env` from the example, remove inherited permissions on the app folder and grant only the current user, SYSTEM and Administrators (`icacls`), register `start.cmd` to run when the owner signs in, then print the resulting permissions. It warns if the GTM Engineer's account is an administrator.
-- [ ] **Step 5:** Run `npm test`. Expected: pass.
-- [ ] **Step 6:** Commit: `require individual logins and lock the app to this PC`.
+- [x] **Step 2:** Run both test files. Expected: FAIL.
+- [x] **Step 3:** Implement. Sessions last 30 days; store only a SHA-256 of the token. Remove `APP_PASSWORD`, `SYNC_TOKEN` and `/api/sync/leads`. Read `.env` with `util.parseEnv`, not into `process.env`, so child processes don't inherit secrets. On start, resume jobs whose status is `running` once Docker answers. Print the setup code to the console only.
+- [x] **Step 4:** Write `windows/setup.ps1`: check Node >= 22.9 and Docker, run `npm install`, create `.env` from the example, remove inherited permissions on the app folder and grant only the current user, SYSTEM and Administrators (`icacls`), register `start.cmd` to run when the owner signs in, then print the resulting permissions. It warns if the GTM Engineer's account is an administrator.
+- [x] **Step 5:** Run `npm test`. Expected: pass.
+- [x] **Step 6:** Commit: `require individual logins and lock the app to this PC`.
 - [ ] **Step 7 (owner, on the real PC):** Run `windows/setup.ps1`, create the GTM Engineer's standard Windows account, choose Switch user, and confirm from that account that `http://localhost:5178` opens and `.env` and `leads.db` cannot be opened. **Stop and rethink section 1 of the spec if this fails.**
 
 ### Task 3: Remove the old sender

@@ -1,0 +1,101 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { startApp } from './helpers/server.mjs';
+
+let app, owner, eng;
+before(async () => {
+  app = await startApp({ seed: (db) => db.prepare(`INSERT INTO gmaps_leads (key,name) VALUES ('k1','Alpha')`).run() });
+  fs.writeFileSync(path.join(app.dir, '.env'), 'SMTP_USER=me@x.in\nSMTP_PASS=topsecretpass\n');
+});
+after(() => app?.stop());
+
+test('before setup every page leads to setup and the API stays shut', async () => {
+  assert.match(await (await app.req('/')).text(), /set-up code/i);
+  for (const p of ['/api/gmaps/stats', '/api/gmaps/tw-leads', '/api/rows', '/api/progress', '/api/backup', '/api/me', '/api/outreach/users', '/admin/lists', '/api/nope'])
+    assert.equal((await app.req(p)).status, 401, p);
+  assert.equal((await app.req('/api/setup', { method: 'POST', form: { code: 'WRONG', name: 'x', username: 'xxxx', password: 'long enough' } })).status, 400);
+});
+test('setup signs the owner in with a safe cookie, then closes', async () => {
+  const code = app.output().match(/set-up code: (\S+)/i)[1];
+  const r = await app.req('/api/setup', { method: 'POST', form: { code, name: 'Olive Owner', username: 'owner', password: 'owner password' } });
+  const c = r.headers.get('set-cookie'); assert.equal(r.status, 303); assert.match(c, /HttpOnly/); assert.match(c, /SameSite=Strict/); assert.match(c, /Path=\//);
+  owner = c.split(';')[0]; eng = await app.engineer(owner);
+  assert.match(await (await app.req('/')).text(), /Sign in/);
+  assert.equal((await app.req('/api/setup', { method: 'POST', form: { code, name: 'x', username: 'evil', password: 'long enough' } })).status, 400);
+});
+test('a wrong password shows a message and does not echo what was typed', async () => {
+  const r = await app.req('/api/login', { method: 'POST', form: { username: '<b>x', password: 'zzzzzz' } }), html = await r.text();
+  assert.equal(r.status, 401); assert.equal(r.headers.get('set-cookie'), null); assert.match(html, /role=alert/); assert.ok(!html.includes('<b>x') && !html.includes('zzzzzz'));
+});
+test('each person is told who they are', async () => {
+  assert.deepEqual(await (await app.req('/api/me', { as: eng })).json(), { name: 'Gita Sample', username: 'gita', role: 'gtm_engineer' });
+});
+test('GTM Engineer gets 403 on owner routes and can do daily work', async () => {
+  for (const [m, p] of [['GET', '/api/gmaps/tw-export.csv'], ['GET', '/api/gmaps/export.csv'], ['POST', '/api/gmaps/tw-regrade-all'], ['GET', '/admin/lists'], ['GET', '/api/rows'], ['POST', '/api/reset'], ['GET', '/api/backup'], ['GET', '/api/outreach/users'], ['GET', '/api/outreach/settings'], ['GET', '/api/gmaps/%74w-export.csv']])
+    assert.equal((await app.req(p, { as: eng, method: m })).status, 403, p);
+  assert.equal((await (await app.req('/api/gmaps/tw-leads', { as: eng })).json()).total, 1);
+  assert.equal((await app.req('/api/gmaps/leads/k1/status', { as: eng, method: 'POST', body: { status: 'contacted' } })).status, 200);
+});
+test('a status change records who made it', () => {
+  const r = app.open(db => db.prepare(`SELECT u.username, a.lead_key, a.detail_json FROM activity a JOIN users u ON u.id=a.user_id WHERE a.action='status'`).get());
+  assert.equal(r.username, 'gita'); assert.equal(r.lead_key, 'k1'); assert.match(r.detail_json, /contacted/);
+});
+test('settings show only connected or not, never the secret', async () => {
+  const text = await (await app.req('/api/outreach/settings', { as: owner })).text();
+  assert.deepEqual(JSON.parse(text).connections, { email: true, ai: false }); assert.ok(!text.includes('topsecret') && !text.includes('me@x.in'));
+});
+test('the owner can disable a person, which signs them out', async () => {
+  const people = (await (await app.req('/api/outreach/users', { as: owner })).json()).users; assert.ok(!JSON.stringify(people).includes('scrypt'));
+  const id = people.find(u => u.username === 'gita').id;
+  assert.equal((await app.req(`/api/outreach/users/${id}`, { as: owner, method: 'POST', body: { active: false } })).status, 200);
+  assert.equal((await app.req('/api/me', { as: eng })).status, 401);
+  await app.req(`/api/outreach/users/${id}`, { as: owner, method: 'POST', body: { active: true } }); eng = await app.signIn('gita', 'engineer pass');
+  assert.equal((await app.req('/api/outreach/users', { as: owner, method: 'POST', body: { name: 'x', username: 'gita', password: 'long enough', role: 'gtm_engineer' } })).status, 400);
+});
+test('other websites and other host names are refused', async () => {
+  assert.equal((await app.req('/api/gmaps/leads/k1/status', { as: owner, method: 'POST', body: {}, headers: { Origin: 'https://evil.example' } })).status, 403);
+  const code = await new Promise((ok, no) => http.get({ host: '127.0.0.1', port: app.port, path: '/', headers: { Host: 'evil.example' } }, r => { r.resume(); ok(r.statusCode); }).on('error', no));
+  assert.equal(code, 403);
+});
+test('other computers cannot connect', async (t) => {
+  const ip = Object.values(os.networkInterfaces()).flat().find(i => i.family === 'IPv4' && !i.internal)?.address;
+  if (!ip) return t.skip('no network');
+  await assert.rejects(fetch(`http://${ip}:${app.port}/`));
+});
+test('live progress hides backlink contacts from the GTM Engineer', async () => {
+  const listen = async (as) => { const c = new AbortController(), r = await fetch(app.base + '/api/progress', { headers: { cookie: as }, signal: c.signal }); let text = ''; (async () => { try { for await (const x of r.body) text += Buffer.from(x); } catch { /* closed */ } })(); return { get text() { return text; }, stop: () => c.abort() }; };
+  const a = await listen(owner), b = await listen(eng);
+  await app.req('/api/start', { as: owner, method: 'POST' });
+  await app.until(() => a.text.includes('"done"'), 'the owner to hear it'); await new Promise(r => setTimeout(r, 100));
+  assert.ok(!b.text.includes('"type"')); a.stop(); b.stop();
+});
+test('signing out works', async () => {
+  const c = await app.signIn('owner', 'owner password'); assert.equal((await app.req('/api/logout', { as: c, method: 'POST' })).status, 200);
+  assert.equal((await app.req('/api/me', { as: c })).status, 401); assert.equal((await app.req('/api/me', { as: owner })).status, 200);
+});
+
+const RUNNING = (db) => { db.prepare(`INSERT INTO jobs (id,city,params_json,status,total_cells,done_cells) VALUES (1,'Nagpur','{"cap":5}','running',1,0)`).run(); db.prepare(`INSERT INTO searches (job_id,area,query,status) VALUES (1,'Sadar','Dentist','pending')`).run(); };
+const job = (a) => a.open(db => ({ ...db.prepare('SELECT status FROM jobs').get(), cell: db.prepare('SELECT status FROM searches').get().status }));
+test('an interrupted search waits while Docker is not ready, instead of failing every step', async (t) => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'nodocker-')); const a = await startApp({ seed: RUNNING, env: { PATH: empty, Path: empty } });
+  t.after(async () => { await a.stop(); fs.rmSync(empty, { recursive: true, force: true }); });
+  await a.until(() => /Waiting for Docker/.test(a.output()), 'the waiting message');
+  assert.deepEqual(job(a), { status: 'queued', cell: 'pending' });
+});
+test('an interrupted search carries on by itself once Docker is ready', { skip: process.platform === 'win32' }, async (t) => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'docker-')); fs.writeFileSync(path.join(bin, 'docker'), '#!/bin/sh\n[ "$1" = info ] && exit 0\nexit 1\n', { mode: 0o755 });
+  const a = await startApp({ seed: RUNNING, env: { PATH: bin + path.delimiter + process.env.PATH } });
+  t.after(async () => { await a.stop(); fs.rmSync(bin, { recursive: true, force: true }); });
+  await a.until(() => job(a).status === 'done', 'the search to finish');
+});
+test('opening the app twice leaves the first one and its searches alone', async (t) => {
+  const { spawnSync } = await import('node:child_process'); const a = await startApp(); t.after(() => a.stop());
+  a.open(RUNNING);
+  const r = spawnSync(process.execPath, ['server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(a.port), DB_FILE: a.file }, encoding: 'utf8', timeout: 10_000 });
+  assert.equal(r.status, 3); assert.match(r.stderr, /already running/);
+  assert.deepEqual(job(a), { status: 'running', cell: 'pending' });
+});

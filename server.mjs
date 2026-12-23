@@ -12,13 +12,16 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { parseCSV, renderAdminHTML } from './admin-template.mjs';
 import { initGmaps } from './gmaps/db.mjs';
 import { initOutreach } from './outreach/db.mjs';
 import { backupNow, makeBackups, needsUpgradeBackup, isLocalRequest } from './outreach/backup.mjs';
-import { provider } from './gmaps/provider.mjs';
+import { makeAuth, canAccess, sessionCookie } from './outreach/auth.mjs';
+import { loadSecrets } from './outreach/secrets.mjs';
+import { makeRoutes } from './outreach/routes.mjs';
+import { loginPage, setupPage } from './outreach/pages.mjs';
+import { provider, dockerReady } from './gmaps/provider.mjs';
 import { runJob, createJob, coverageReport } from './gmaps/runner.mjs';
 import { loadScoringConfig } from './gmaps/scoring.mjs';
 import * as gexport from './gmaps/export.mjs';
@@ -33,10 +36,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // ---------- config ----------
 const PORT        = Number(process.env.PORT) || 5178;
 const DB_FILE     = process.env.DB_FILE || path.join(__dirname, 'leads.db');
-// online deploy: password gate for the UI + bearer token for the home→cloud sync.
-// Both unset in local dev = wide open, unchanged. Set on Render to lock it down.
-const APP_PASSWORD = process.env.APP_PASSWORD || '';
-const SYNC_TOKEN   = process.env.SYNC_TOKEN || '';
+const ENV_FILE    = process.env.ENV_FILE || path.join(__dirname, '.env');
 const CONCURRENCY = 30;          // balanced
 const REQ_DELAY   = 150;         // ms jitter between a worker's requests (politeness)
 const TIMEOUT_MS  = 12000;
@@ -144,6 +144,8 @@ const allRows   = db.prepare(`SELECT * FROM sources
 const G = initGmaps(db);
 const O = MAIN ? initOutreach(db) : null;
 const backups = MAIN ? makeBackups({ db, O, dir: BACKUP_DIR, appDir: __dirname }) : null;
+const auth = MAIN ? makeAuth(O) : null;
+const outreachRoutes = MAIN ? makeRoutes({ auth, secrets: () => loadSecrets(ENV_FILE), readBody }) : null;
 const gmapsRunning = new Set();
 const gmapsStop = new Set();
 // hard concurrency cap — the box OOMs past ~2 parallel scrapers. Enforced HERE
@@ -376,7 +378,9 @@ let running = false;
 const clients = new Set();
 function broadcast(obj) {
   const line = `data: ${JSON.stringify(obj)}\n\n`;
-  for (const res of clients) { try { res.write(line); } catch {} }
+  for (const res of clients) {
+    if (!res.ownerOnly && !String(obj.type).startsWith('gmaps')) continue; // backlink rows are for the owner
+    try { res.write(line); } catch {} }
 }
 async function runEnrichment() {
   if (running) return;
@@ -423,7 +427,7 @@ function startGmapsJob(jobId) {
 // sort choices for the Leads screen; anything unknown falls back to best match. key keeps paging stable.
 const TW_SORTS = { reviews: 'review_count DESC', rating: 'rating DESC, review_count DESC', name: 'name COLLATE NOCASE' };
 const twOrder = (url) => (Object.hasOwn(TW_SORTS, url.searchParams.get('sort') || '') ? TW_SORTS[url.searchParams.get('sort')] : 'tw_score DESC') + ', key';
-async function handleGmaps(req, res, url) {
+async function handleGmaps(req, res, url, user) {
   const p = url.pathname;
   const m = p.match(/^\/api\/gmaps\/jobs\/(\d+)(\/start|\/stop)?$/);
 
@@ -459,6 +463,7 @@ async function handleGmaps(req, res, url) {
     // stamp first contact time when moving off 'new'
     const contacted_at = (outreach_status !== 'new' && !lead.contacted_at) ? Date.now() : (lead.contacted_at || null);
     G.updateOutreach.run({ key, outreach_status, notes, contacted_at });
+    O.log({ userId: user.id, action: 'status', leadKey: key, detail: { from: lead.outreach_status || 'new', to: outreach_status } });
     return send(res, 200, 'application/json', JSON.stringify({ ok: true, key, outreach_status }));
   }
 
@@ -675,33 +680,6 @@ function readBody(req) {
 }
 const send = (res, code, type, body) => { res.writeHead(code, { 'Content-Type': type }); res.end(body); };
 
-// ---------- auth (only active when APP_PASSWORD / SYNC_TOKEN set — local dev stays open) ----------
-const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
-const AUTH_COOKIE = APP_PASSWORD ? sha('sl:' + APP_PASSWORD) : '';
-function isAuthed(req) {
-  if (!APP_PASSWORD) return true;
-  const cookie = req.headers.cookie || '';
-  const m = cookie.match(/(?:^|;\s*)sl_auth=([a-f0-9]{64})/);
-  return !!m && m[1] === AUTH_COOKIE;
-}
-function bearerOk(req) {
-  if (!SYNC_TOKEN) return false;
-  const h = req.headers.authorization || '';
-  return h === 'Bearer ' + SYNC_TOKEN;
-}
-const loginPage = (err) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Leader-One — sign in</title><style>
-@font-face{font-family:Anek;src:url(/fonts/anek-latin.woff2) format('woff2');font-weight:100 800;font-stretch:75% 125%}
-*{box-sizing:border-box}body{font:16px/1.45 Anek,'Segoe UI',system-ui,sans-serif;background:#2b1622;color:#fdf1f4;display:grid;place-items:center;min-height:100vh;margin:0}
-form{background:#3a1f2f;border-radius:8px;padding:32px;width:min(360px,90vw);display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:30px;line-height:1.1;font-stretch:108%}p{margin:0;color:#d6b3c1}
-input{background:#24121c;border:1px solid #8d6379;border-radius:6px;padding:11px 13px;color:#fdf1f4;font:inherit}
-button{background:#f0b45b;border:0;border-radius:6px;padding:11px;color:#2a1700;font:inherit;font-weight:600;cursor:pointer}
-:focus-visible{outline:3px solid #f0b45b;outline-offset:2px}.err{color:#ff9c94;${err ? '' : 'display:none'}}</style>
-<form method=POST action=/api/login><h1>Leader-One</h1><p>Enter the password to continue.</p>
-<input type=password name=password aria-label=Password placeholder=Password autofocus required>
-<div class=err role=alert>Wrong password. Try again.</div><button>Sign in</button></form>`;
-
 function listsIndex(LISTS) {
   let items = [];
   try {
@@ -728,44 +706,39 @@ li{margin:6px 0}h1{font-size:18px}@media(prefers-color-scheme:dark){body{backgro
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
+    // this PC only: also stops other websites open in the browser from calling the app
+    if (!isLocalRequest(req)) return send(res, 403, 'text/plain', 'Leader-One opens only on the PC that runs it.');
     // UI fonts: public, fixed names only
     const font = url.pathname.match(/^\/fonts\/(anek-(?:latin|latin-ext|devanagari)\.woff2)$/);
     if (req.method === 'GET' && font) {
       res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=604800' });
       return res.end(fs.readFileSync(path.join(__dirname, 'public', 'fonts', font[1])));
     }
-    // ---- login (open routes) ----
-    if (req.method === 'GET' && url.pathname === '/login') {
-      if (isAuthed(req)) { res.writeHead(302, { Location: '/' }); return res.end(); }
-      return send(res, 200, 'text/html; charset=utf-8', loginPage(false));
+    // ---- who is asking ----
+    const html = (code, page) => send(res, code, 'text/html; charset=utf-8', page);
+    const signIn = (username, password) => {
+      const r = auth.login(username, password); if (r.error) return html(401, loginPage(r.error));
+      res.writeHead(303, { 'Set-Cookie': sessionCookie(r.token), Location: '/' }); res.end();
+    };
+    if (req.method === 'POST' && (url.pathname === '/api/login' || url.pathname === '/api/setup')) {
+      const f = Object.fromEntries(new URLSearchParams(await readBody(req)));
+      if (url.pathname === '/api/login') return signIn(f.username, f.password);
+      const r = auth.createOwner(f.code, f);
+      return r.error ? html(400, auth.needsSetup() ? setupPage(r.error, f) : loginPage(r.error)) : signIn(f.username, f.password);
     }
-    if (req.method === 'POST' && url.pathname === '/api/login') {
-      const body = new URLSearchParams(await readBody(req));
-      if (APP_PASSWORD && sha('sl:' + (body.get('password') || '')) === AUTH_COOKIE) {
-        res.writeHead(302, { 'Set-Cookie': `sl_auth=${AUTH_COOKIE}; HttpOnly; Path=/; Max-Age=2592000; SameSite=Lax`, Location: '/' });
-        return res.end();
-      }
-      return send(res, 200, 'text/html; charset=utf-8', loginPage(true));
+    const user = auth.userFor(req.headers.cookie);
+    if (!user) {
+      if (req.method === 'GET' && url.pathname === '/') return html(200, auth.needsSetup() ? setupPage() : loginPage());
+      return send(res, 401, 'application/json', JSON.stringify({ error: 'Sign in first.' }));
     }
-    // ---- home → cloud lead sync (bearer-guarded, bypasses cookie gate) ----
-    if (req.method === 'POST' && url.pathname === '/api/sync/leads') {
-      if (!bearerOk(req)) return send(res, 401, 'application/json', JSON.stringify({ error: 'bad token' }));
-      const { leads = [], jobs = [] } = JSON.parse((await readBody(req)) || '{}');
-      let up = 0;
-      const tx = db.prepare('BEGIN'); tx.run();
-      try {
-        for (const j of jobs) G.syncUpsertJob.run(j);
-        for (const l of leads) { G.syncUpsertLead.run(l); up++; }
-        db.prepare('COMMIT').run();
-      } catch (e) { db.prepare('ROLLBACK').run(); throw e; }
-      return send(res, 200, 'application/json', JSON.stringify({ ok: true, upserted: up, jobs: jobs.length }));
+    // ---- signed in: every route below is checked against the role ----
+    if (!canAccess(user, req.method, url.pathname)) return send(res, 403, 'application/json', JSON.stringify({ error: 'Only the owner can do this.' }));
+    if (req.method === 'GET' && url.pathname === '/api/me') return send(res, 200, 'application/json', JSON.stringify({ name: user.name, username: user.username, role: user.role }));
+    if (req.method === 'POST' && url.pathname === '/api/logout') {
+      auth.logout(req.headers.cookie);
+      res.writeHead(200, { 'Set-Cookie': sessionCookie(''), 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
     }
-    // ---- cookie gate: everything below needs auth when APP_PASSWORD is set ----
-    if (!isAuthed(req)) {
-      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/login'))
-        return send(res, 200, 'text/html; charset=utf-8', loginPage(false));
-      return send(res, 401, 'application/json', JSON.stringify({ error: 'auth required' }));
-    }
+    if (url.pathname.startsWith('/api/outreach/') && await outreachRoutes(req, res, url, user)) return;
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
     }
@@ -785,6 +758,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/progress') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
       res.write('retry: 3000\n\n');
+      res.ownerOnly = user.role === 'owner';
       clients.add(res);
       req.on('close', () => clients.delete(res));
       return;
@@ -804,16 +778,15 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/backup' || url.pathname.startsWith('/api/backup/')) {
       const json = (code, o) => send(res, code, 'application/json', JSON.stringify(o));
-      if (!isLocalRequest(req)) return json(403, { error: 'Backups can only be changed on the PC that runs the app.' });
       if (req.method === 'GET' && url.pathname === '/api/backup') return json(200, backups.status());
       if (req.method === 'POST' && url.pathname === '/api/backup/now') { await backups.run({ force: true }); return json(200, backups.status()); }
       if (req.method === 'POST' && url.pathname === '/api/backup/folder') {
-        const r = await backups.setFolder(JSON.parse((await readBody(req)) || '{}').folder);
+        const r = await backups.setFolder(JSON.parse((await readBody(req)) || '{}').folder, user.id);
         return json(r.error ? 400 : 200, r);
       }
       return json(404, { error: 'not found' });
     }
-    if (url.pathname.startsWith('/api/gmaps/')) return handleGmaps(req, res, url);
+    if (url.pathname.startsWith('/api/gmaps/')) return handleGmaps(req, res, url, user);
 
     // ---- saved lists admin: /admin/lists , /admin/lists/<name>/<period>[.csv] ----
     if (req.method === 'GET' && url.pathname.startsWith('/admin/lists')) {
@@ -845,14 +818,42 @@ const server = http.createServer(async (req, res) => {
 export { deriveSignals, classifyEmail, pickPrimary, isPlatform, intentOf, fetchText, extract };
 
 if (MAIN) {
+  server.on('error', (e) => {
+    if (e.code !== 'EADDRINUSE') throw e;
+    console.error(`Leader-One is already running. Open http://localhost:${PORT}`); process.exit(3);
+  });
+  server.listen(PORT, '127.0.0.1', () => {
+    if (auth.needsSetup()) console.log(`\nFirst time here? Your set-up code: ${auth.setupCode}\n`);
+    console.log(`Leader-One → http://localhost:${PORT}`);
+    startWork(); // only once the port is ours, so opening the app twice can't disturb the first one
+  });
+}
+
+function startWork() {
   // daily backup: at start, then hourly so a new day or a returning drive is picked up
   backups.run();
   setInterval(() => backups.run(), 3600_000);
 
-  server.listen(PORT, () => console.log(`Leader-One → http://localhost:${PORT}`));
+  // Carry on with searches a restart cut short. They are remembered until started, and wait
+  // for Docker: without it every remaining step would be marked as failed.
+  const interrupted = [...new Set([...O.getSetting('resumeJobs', []), ...G.listJobs.all().filter(j => j.status === 'running').map(j => j.id)])];
+  for (const id of interrupted) G.setJobStatus.run({ id, status: 'queued', completed_at: null });
+  O.setSetting('resumeJobs', interrupted);
+  let told = false;
+  const resume = async () => {
+    const left = O.getSetting('resumeJobs', []).filter(id => G.getJob.get(id)?.status === 'queued');
+    if (left.length && !await dockerReady()) {
+      if (!told) console.log('Waiting for Docker before carrying on with interrupted searches.'); told = true;
+      setTimeout(resume, 15_000); return;
+    }
+    O.setSetting('resumeJobs', []);
+    for (const id of left) if (startGmapsJob(id).ok) console.log(`Carrying on with search ${id}`);
+  };
+  resume();
 
   // schedule ticker — check every 60s for due schedules
-  setInterval(() => {
+  setInterval(async () => {
+    if (!G.dueSchedules.all(Date.now()).length || !await dockerReady()) return; // stays due until Docker is up
     const now = Date.now();
     for (const sched of G.dueSchedules.all(now)) {
       const { areas, queries, cap } = JSON.parse(sched.params_json || '{}');
