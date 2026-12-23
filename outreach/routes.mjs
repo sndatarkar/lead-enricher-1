@@ -1,10 +1,34 @@
 // outreach/routes.mjs — /api/outreach/*. The caller has already checked the login and role.
-import { approve, undoApprove, settleUnsure, pause, resume, sendingState, sentToday, todaysCap } from './queue.mjs';
+import { approve, undoApprove, settleUnsure, pause, resume, sendingState, setSending, sentToday, todaysCap } from './queue.mjs';
 import { addDnc, removeDnc, listDnc } from './dnc.mjs';
+import { composeBody, isUsableEmail } from './policy.mjs';
 
 const json = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); return true; };
 
-export function makeRoutes({ O, auth, secrets, readBody, now = Date.now }) {
+// who the emails come from. Going live is a separate, later step and can't be switched on here.
+function saveSender(O, user, b) {
+  const line = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+  const who = { senderName: line(b.senderName), legalName: line(b.legalName), address: String(b.address ?? '').replace(/\r\n?/g, '\n').trim() }, testAddress = line(b.testAddress);
+  if (!who.senderName || !who.legalName || !who.address) return { error: 'Fill in the sender name, business name and postal address.' };
+  if (who.senderName.length > 80 || who.legalName.length > 120 || who.address.length > 300) return { error: 'One of these is too long.' };
+  if (!isUsableEmail(testAddress)) return { error: 'Enter your own email address for test emails.' };
+  O.setSetting('identity', { ...O.getSetting('identity', {}), ...who }); setSending(O, { testAddress });
+  O.log({ userId: user.id, action: 'sender details saved' });
+  return { ok: true };
+}
+
+async function sendTest(O, user, mailer) {
+  const who = O.getSetting('identity', {}), to = O.getSetting('sending', {}).testAddress;
+  if (!who.senderName || !to) return { error: 'Save the sender details first.' };
+  if (!mailer.ready) return { error: 'Add the mailbox and its app password to the .env file first.' };
+  try {
+    await mailer.send({ to, fromName: who.senderName, subject: '[Test] Leader-One can send email', text: composeBody('This is a test from Leader-One. If you can read it, sending works.', who) });
+  } catch (e) { return { error: e.kind === 'rejected' ? 'Gmail refused your test address. Check it.' : e.kind ? e.message : 'The connection dropped. Look in your inbox to see whether the test arrived.' }; }
+  O.log({ userId: user.id, action: 'connection test email sent' });
+  return { ok: true };
+}
+
+export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now = Date.now }) {
   return async function outreach(req, res, url, user) {
     const p = url.pathname.slice('/api/outreach'.length), at = `${req.method} ${p}`;
     const body = async () => JSON.parse((await readBody(req)) || '{}');
@@ -32,7 +56,13 @@ export function makeRoutes({ O, auth, secrets, readBody, now = Date.now }) {
     if (at === 'POST /dnc') { const b = await body(); try { return json(res, 200, { id: addDnc(O, { email: b.email, phone: b.phone, reason: String(b.reason || ''), userId: user.id, now: now() }) }); } catch (e) { return json(res, 400, { error: e.message }); } }
     const gone = req.method === 'DELETE' && p.match(/^\/dnc\/(\d+)$/);
     if (gone) return answer(removeDnc(O, gone[1], user));
-    if (at === 'GET /settings') return json(res, 200, { connections: secrets().status() });
+    if (at === 'GET /settings') {
+      const { lastOkAt = null, error = null } = O.getSetting('inbox') ?? {}, { senderName = '', legalName = '', address = '' } = O.getSetting('identity', {}), s = sendingState(O);
+      return json(res, 200, { connections: secrets().status(), live: s.live, identity: { senderName, legalName, address }, testAddress: s.testAddress || '', inbox: { lastOkAt, error } });
+    }
+    if (at === 'POST /settings') return answer(saveSender(O, user, await body()));
+    if (at === 'POST /check-mail') { const checks = await mailer.check(); if (checks.imap.ok) mailLoop.reset(); return json(res, 200, { checks }); }
+    if (at === 'POST /test-email') return answer(await sendTest(O, user, mailer));
     return false;
   };
 }

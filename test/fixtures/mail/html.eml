@@ -1,0 +1,9 @@
+From: asha@clinic.example.in
+To: namaskar@rajmudra.example
+Subject: Re: Hi
+Message-ID: <r2@clinic.example.in>
+In-Reply-To: <out1@rajmudra.example>
+Content-Type: text/html; charset=utf-8
+
+<html><head><style>p{color:red}</style></head><body><p>Please call &amp; explain</p><script>alert('x')</script><img src=x onerror=alert(1)>
+<div class="gmail_quote"><blockquote>Not interested? Reply STOP</blockquote></div></body></html>

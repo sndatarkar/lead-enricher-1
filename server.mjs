@@ -19,6 +19,9 @@ import { initOutreach } from './outreach/db.mjs';
 import { backupNow, makeBackups, needsUpgradeBackup, isLocalRequest } from './outreach/backup.mjs';
 import { makeAuth, canAccess, sessionCookie } from './outreach/auth.mjs';
 import { loadSecrets } from './outreach/secrets.mjs';
+import { makeMailer } from './outreach/mailer.mjs';
+import { pollInbox } from './outreach/inbox.mjs';
+import { makeWorker, makeMailLoop } from './outreach/worker.mjs';
 import { makeRoutes } from './outreach/routes.mjs';
 import { loginPage, setupPage } from './outreach/pages.mjs';
 import { provider, dockerReady } from './gmaps/provider.mjs';
@@ -145,7 +148,10 @@ const G = initGmaps(db);
 const O = MAIN ? initOutreach(db) : null;
 const backups = MAIN ? makeBackups({ db, O, dir: BACKUP_DIR, appDir: __dirname }) : null;
 const auth = MAIN ? makeAuth(O) : null;
-const outreachRoutes = MAIN ? makeRoutes({ O, auth, secrets: () => loadSecrets(ENV_FILE), readBody }) : null;
+const secrets = () => loadSecrets(ENV_FILE);
+const mailer = MAIN ? makeMailer(secrets) : null;
+const mailLoop = MAIN ? makeMailLoop({ mailer, worker: makeWorker({ O, mailer }), poll: () => pollInbox({ O, mailer }) }) : null;
+const outreachRoutes = MAIN ? makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody }) : null;
 const gmapsRunning = new Set();
 const gmapsStop = new Set();
 // hard concurrency cap — the box OOMs past ~2 parallel scrapers. Enforced HERE
@@ -838,6 +844,9 @@ function startWork() {
   // daily backup: at start, then hourly so a new day or a returning drive is picked up
   backups.run();
   setInterval(() => backups.run(), 3600_000);
+
+  // replies, then approved emails. Does nothing until the mailbox is in .env. MAIL_OFF is for tests.
+  if (process.env.MAIL_OFF !== '1') { mailLoop.run(); setInterval(() => mailLoop.run(), 60_000); }
 
   // Carry on with searches a restart cut short. They are remembered until started, and wait
   // for Docker: without it every remaining step would be marked as failed.

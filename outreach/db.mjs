@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_messages_status ON messages(status);
 -- last line of defence: the database itself refuses a second real first email to an address
 CREATE UNIQUE INDEX IF NOT EXISTS one_first_per_address ON messages(to_email) WHERE kind='first' AND test=0 AND status IN ('sending','sent','unsure');
 CREATE TABLE IF NOT EXISTS replies (id INTEGER PRIMARY KEY, lead_key TEXT, message_id TEXT UNIQUE, in_reply_to TEXT, from_email TEXT, subject TEXT, body TEXT,
-  received_at INTEGER, label TEXT, label_source TEXT, handled_at INTEGER, for_owner INTEGER NOT NULL DEFAULT 0);
+  received_at INTEGER, label TEXT, label_source TEXT, handled_at INTEGER, for_owner INTEGER NOT NULL DEFAULT 0, test INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_replies_lead ON replies(lead_key);
 CREATE TABLE IF NOT EXISTS dnc (id INTEGER PRIMARY KEY, email TEXT COLLATE NOCASE, phone TEXT, reason TEXT, added_by INTEGER, ts INTEGER);
 CREATE INDEX IF NOT EXISTS idx_dnc_email ON dnc(email);
@@ -42,6 +42,7 @@ export function initOutreach(db, now = Date.now) {
   db.exec(SCHEMA);
   // columns added after a table first shipped
   if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'bounced_at')) db.exec('ALTER TABLE messages ADD COLUMN bounced_at INTEGER');
+  if (!db.prepare('PRAGMA table_info(replies)').all().some(c => c.name === 'test')) db.exec('ALTER TABLE replies ADD COLUMN test INTEGER NOT NULL DEFAULT 0');
   const get = db.prepare('SELECT value_json FROM settings WHERE key=?');
   const put = db.prepare('INSERT INTO settings (key,value_json) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json');
   const add = db.prepare('INSERT INTO activity (user_id,action,lead_key,detail_json,ts) VALUES (?,?,?,?,?)');

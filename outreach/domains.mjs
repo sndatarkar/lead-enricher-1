@@ -5,7 +5,13 @@ const FRESH = 30 * 86400_000;
 const domainOf = (email) => String(email).split('@').pop().toLowerCase();
 const NOTHING = new Set(['ENODATA', 'ENOTFOUND']); // a real answer: there is no such record
 
-export const defaultResolver = () => new dns.Resolver({ timeout: 5000, tries: 2 });
+// On some Windows PCs Node can't see the network's DNS server and asks this PC instead, where
+// nothing answers. Every check would then fail and no email could leave, so ask Google.
+export function defaultResolver(found = dns.getServers()) {
+  const r = new dns.Resolver({ timeout: 5000, tries: 2 });
+  r.setServers(found.some(s => !/^(127\.|\[?::1\b)/.test(s)) ? found : ['8.8.8.8', '8.8.4.4']);
+  return r;
+}
 
 // the remembered answer, or null when we have to ask
 export function knownDomain(O, email, now) {

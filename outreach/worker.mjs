@@ -74,3 +74,22 @@ export function makeWorker({ O, mailer, resolver = defaultResolver(), now = Date
   let busy = null;
   return { recover, tick() { busy ??= once().finally(() => { busy = null; }); return busy; } };
 }
+
+// Reads mail every 5 minutes, then sends. Run once a minute: after the PC slept, the last read
+// is long ago, so replies are always read before anything goes out.
+const POLL_EVERY = 5 * MIN, REFUSED_WAIT = 60 * MIN; // asking again and again with a wrong password can lock the mailbox
+export function makeMailLoop({ mailer, worker, poll, now = Date.now, report = console.error }) {
+  let nextPoll = 0, busy = null;
+  async function once() {
+    try {
+      if (!mailer.ready) return;
+      if (now() >= nextPoll || nextPoll - now() > REFUSED_WAIT) { // the second: the PC's clock was put back
+        const r = await poll();
+        nextPoll = now() + (r.kind === 'auth' ? REFUSED_WAIT : POLL_EVERY);
+        if (!r.ok) return;
+      }
+      await worker.tick();
+    } catch (e) { report('Outreach email:', e.message); }
+  }
+  return { reset() { nextPoll = 0; }, run() { busy ??= once().finally(() => { busy = null; }); return busy; } };
+}

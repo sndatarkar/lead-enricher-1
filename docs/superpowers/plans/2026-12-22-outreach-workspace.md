@@ -218,6 +218,8 @@ test('approve records who and when; undo works until sending starts')
 
 **Files:** Create `outreach/mailer.mjs`, `outreach/inbox.mjs`, `test/outreach-inbox.test.mjs`, `test/fixtures/mail/*.eml` (invented people only). Modify `outreach/worker.mjs` (timers), `server.mjs`, `package.json` (add imapflow, mailparser).
 
+**As built:** `makeMailer` takes a function that returns the secrets, so a corrected password works without a restart. `fetchNew` also returns `more` when another batch is waiting. The timer is `makeMailLoop` in `outreach/worker.mjs`. `processIncoming` also returns the label `bounce`, which is not stored as a reply. `replies` has a `test` column: a reply to a test email never changes the real lead, and Task 10 must ignore those rows after going live. `POST /api/outreach/settings`, `/check-mail` and `/test-email` are owner-only, and the Dashboard has an Email card; Task 10's settings screen can absorb it.
+
 **Interfaces:**
 - Consumes: Task 4's mailer interface, `addDnc`.
 - Produces:
@@ -226,7 +228,7 @@ test('approve records who and when; undo works until sending starts')
   - `label`: `interested | not_now | no | stop | auto | unsure`. Until Task 8 adds AI, non-stop human replies get `unsure`.
 - Gmail: `smtp.gmail.com:465`, `imap.gmail.com:993`. Read with IMAP `BODY.PEEK`, INBOX and Spam, never changing flags.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```js
 test('matches by In-Reply-To, then sender, then company domain')
@@ -243,10 +245,10 @@ test('HTML reply with <script> is stored as plain text')
 test('failed poll leaves lastOkAt unchanged')
 ```
 
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement. `isStop` applies only when the unquoted text is 12 words or fewer. The timer polls, then ticks; after a gap over 10 minutes (sleep) it polls before any send.
-- [ ] **Step 4:** Run `npm test`. Expected: pass.
-- [ ] **Step 5:** Commit: `read replies, opt-outs and bounces from Gmail`.
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Implement. `isStop` applies only when the unquoted text is 12 words or fewer. The timer polls, then ticks; after a gap over 10 minutes (sleep) it polls before any send.
+- [x] **Step 4:** Run `npm test`. Expected: pass.
+- [x] **Step 5:** Commit: `read replies, opt-outs and bounces from Gmail`.
 - [ ] **Step 6 (owner):** Create the app password, fill `.env`, run Test connection, and send one test-mode email to yourself. Fix any SPF, DKIM or DMARC failure before Phase 6.
 
 ---

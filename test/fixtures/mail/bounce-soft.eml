@@ -1,0 +1,33 @@
+From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>
+To: namaskar@rajmudra.example
+Subject: Delivery Status Notification (Failure)
+Message-ID: <bounce-soft.eml@mail.gmail.com>
+Auto-Submitted: auto-replied
+MIME-Version: 1.0
+Content-Type: multipart/report; boundary="b1"; report-type=delivery-status
+
+--b1
+Content-Type: text/plain; charset=utf-8
+
+Your message was not delivered.
+
+--b1
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; googlemail.com
+
+Final-Recipient: rfc822; asha@clinic.example.in
+Action: failed
+Status: 4.4.1
+
+--b1
+Content-Type: message/rfc822
+
+From: namaskar@rajmudra.example
+To: asha@clinic.example.in
+Subject: Hi
+Message-ID: <out1@rajmudra.example>
+
+Body
+
+--b1--

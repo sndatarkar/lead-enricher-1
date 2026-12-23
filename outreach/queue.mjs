@@ -12,7 +12,7 @@ const REAL = `test=0 AND sent_at IS NOT NULL AND kind IN ('first','followup1','f
 const message = (O, id) => O.db.prepare('SELECT * FROM messages WHERE id=?').get(Number(id) || 0);
 const leadOf = (O, m) => O.db.prepare('SELECT key,email,phone,outreach_status FROM gmaps_leads WHERE key=?').get(m.lead_key);
 export const sendingState = (O) => ({ paused: false, live: false, ...O.getSetting('sending', {}) });
-const setSending = (O, change) => O.setSetting('sending', { ...O.getSetting('sending', {}), ...change });
+export const setSending = (O, change) => O.setSetting('sending', { ...O.getSetting('sending', {}), ...change });
 
 // ---------- people ----------
 export function approve(O, id, user, { warningsAck = false, now = Date.now() } = {}) {
@@ -89,7 +89,7 @@ export function canSend(O, m, { now = Date.now() } = {}) {
       || db.prepare(`SELECT 1 FROM outreach_sends WHERE status='sent' AND lower(email)=lower(?)`).get(m.to_email)) return never('address already emailed');
   }
   if (PREVIOUS[m.kind]) {
-    if (db.prepare(`SELECT 1 FROM replies WHERE lead_key=? AND label IS NOT 'auto'`).get(m.lead_key) || ['replied', 'interested'].includes(status)) return never('they replied');
+    if (db.prepare(`SELECT 1 FROM replies WHERE lead_key=? AND label IS NOT 'auto' AND test<=?`).get(m.lead_key, s.live ? 0 : 1) || ['replied', 'interested'].includes(status)) return never('they replied');
     if (m.due_at && now < m.due_at) return wait('not due yet');
     if (!db.prepare(`SELECT 1 FROM messages WHERE lead_key=? AND kind=? AND status='sent' AND test=?`).get(m.lead_key, PREVIOUS[m.kind], s.live ? 0 : 1)) return wait('the email before it has not been sent');
   }

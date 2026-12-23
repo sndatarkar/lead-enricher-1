@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { makeWorld, seedLead } from './helpers/outreach.mjs';
 import { initOutreach } from '../outreach/db.mjs';
 import { addDnc, isDnc, removeDnc } from '../outreach/dnc.mjs';
-import { checkMailDomain } from '../outreach/domains.mjs';
+import { checkMailDomain, defaultResolver } from '../outreach/domains.mjs';
 import { approve, undoApprove, canSend, pause, resume, recordBounce, settleUnsure } from '../outreach/queue.mjs';
 import { makeWorker } from '../outreach/worker.mjs';
 
@@ -162,6 +162,7 @@ test('a domain with no mail server is refused; a DNS failure waits instead', asy
   assert.equal(await ask(r([{ exchange: 'mx.d.in', priority: 5 }])), 'yes'); assert.equal(await ask(r([{ exchange: '', priority: 0 }], ['1.2.3.4'])), 'no'); assert.equal(await ask(r(code('ENODATA'), ['1.2.3.4']))
     , 'yes'); assert.equal(await ask(r(code('ENOTFOUND'), code('ENOTFOUND'))), 'no'); assert.equal(await ask(r(code('ETIMEOUT'), ['1.2.3.4'])), 'unknown'); assert.equal(await ask(r(code('ENODATA'), code('ESERVFAIL'))), 'unknown');
 });
+test('when Windows hides the DNS server, a public one is asked', () => { assert.deepEqual(defaultResolver(['127.0.0.1']).getServers(), ['8.8.8.8', '8.8.4.4']); assert.deepEqual(defaultResolver(['192.168.1.1']).getServers(), ['192.168.1.1']); });
 test('domain answers are remembered for 30 days; failures are not', async () => {
   const w = world(); let calls = 0, mx = code('ETIMEOUT'); const resolver = { resolveMx: async () => { calls++; if (mx instanceof Error) throw mx; return mx; } }; const ask = (now) => checkMailDomain(w.O, 'x@Clinic.in', { resolver, now });
   await ask(START); mx = [{ exchange: 'm', priority: 1 }]; await ask(START); await ask(START + 29 * DAY); assert.equal(calls, 2); await ask(START + 31 * DAY); assert.equal(calls, 3);
