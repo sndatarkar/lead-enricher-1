@@ -30,6 +30,7 @@ test('replies from people wait for an answer; automatic ones and opt-outs do not
 test('a thread shows both sides in order, and the notes that were offered', () => {
   const w = world(), a = w.sent({ ending: 'offer_notes' }), id = w.take(a, 'Yes, send them'); const t = readThread(w.O, id);
   assert.deepEqual(t.items.map(i => [i.from, i.body]), [['us', 'Hello from us'], ['them', 'Yes, send them']]); assert.deepEqual([t.notes, t.ending, t.lead.key], [NOTES.map(n => n.note), 'offer_notes', a.key]); assert.equal(readThread(w.O, 999), null);
+  assert.equal(t.booking, ''); w.O.setSetting('booking', 'https://calls.example.in/asha'); assert.equal(readThread(w.O, id).booking, 'https://calls.example.in/asha');
 });
 test('an answer goes to the person who wrote, in the same conversation, and closes the reply', () => {
   const w = world(), a = w.sent(), id = w.take(a, 'Yes', { from: 'reception@clinic.in' }); assert.equal(sendReply(w.O, id, 'Here they are.', OWNER, w.clock.t).error, undefined);

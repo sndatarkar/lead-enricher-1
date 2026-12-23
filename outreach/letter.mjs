@@ -18,6 +18,13 @@ const PICTURES = [picture('logo'), picture('seal')];
 
 const esc = (s) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/&#38;/g, '&amp;').replace(/&#60;/g, '&lt;').replace(/&#62;/g, '&gt;');
 const lines = (s) => esc(s).replace(/\n/g, '<br>');
+// Web addresses can be tapped. "Schedule It: https://..." shows only the words; the plain text keeps the address.
+const URL_IN_TEXT = /(?:(Schedule It): )?(https:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])/g;
+function linked(s) {
+  let out = '', at = 0;
+  for (const m of s.matchAll(URL_IN_TEXT)) { out += lines(s.slice(at, m.index)) + `<a href="${esc(m[2])}" style="color:${LINK}${m[1] ? ';font-weight:bold' : ''}">${esc(m[1] || m[2])}</a>`; at = m.index + m[0].length; }
+  return out + lines(s.slice(at));
+}
 const row = (style, inside) => `<tr><td align="left" style="${style}">${inside}</td></tr>`;
 const img = (name, w, h, alt) => `<img src="cid:${name}@letter" width="${w}" height="${h}" alt="${esc(alt)}" style="display:block;border:0">`;
 const bar = (color, w, h) => `<td width="${w}" height="${h}" style="background:${color};font-size:0;line-height:${h}px">&nbsp;</td>`;
@@ -44,7 +51,7 @@ function signatureHtml(signature, business) {
 
 export function composeEmail(body, who) {
   const { letter, signature, business, address, optOut } = emailParts(body, who);
-  const paragraphs = letter.split(/\n{2,}/).map(s => `<p style="margin:0 0 18px;${TEXT}">${lines(s)}</p>`).join('');
+  const paragraphs = letter.split(/\n{2,}/).map(s => `<p style="margin:0 0 18px;${TEXT}">${linked(s)}</p>`).join('');
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${POPPINS}</head><body style="margin:0;padding:0;background:#ffffff">`
     + `<table ${TABLE} width="100%" align="left" style="width:100%;max-width:600px;background:#ffffff">`
     + row(`padding:16px 24px 18px;border-bottom:1px solid ${LINE}`, img('logo', 40, 40, business))
