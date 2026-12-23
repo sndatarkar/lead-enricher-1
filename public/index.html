@@ -179,6 +179,16 @@
       <form class="row" id="bkForm" style="margin-top:16px"><div style="flex:1 1 320px"><label for="bkFolder">Folder for the second copy</label><input id="bkFolder" style="width:100%" placeholder="G:\My Drive" autocomplete="off" spellcheck="false"></div><button>Save folder</button><button type="button" class="ghost" id="bkNow">Back up now</button></form>
       <p class="dim" style="margin-top:10px">Backups hold people's contact details, so use a private folder that isn't shared. Leave it empty to keep copies on this PC only.</p>
     </div></div>
+    <div class="panel hidden" id="mlPanel"><h3 class="panel-h">Email</h3><div class="panel-b">
+      <p id="mlMode"></p><p id="mlState" style="margin-top:4px"></p>
+      <form class="row" id="mlForm" style="margin-top:16px">
+        <div style="flex:1 1 200px"><label for="mlName">Sender name</label><input id="mlName" style="width:100%" maxlength="80" required></div>
+        <div style="flex:1 1 200px"><label for="mlLegal">Business name</label><input id="mlLegal" style="width:100%" maxlength="120" required></div>
+        <div style="flex:1 1 320px"><label for="mlAddr">Postal address</label><input id="mlAddr" style="width:100%" maxlength="300" required></div>
+        <div style="flex:1 1 240px"><label for="mlTest">Send test emails to</label><input id="mlTest" type="email" style="width:100%" required></div>
+        <button>Save</button><button type="button" class="ghost" id="mlCheck">Check connection</button><button type="button" class="ghost" id="mlSend">Send me a test email</button></form>
+      <div id="mlChecks" role="status" style="margin-top:12px"></div>
+    </div></div>
   </section>
 
   <!-- ============ LEADS ============ -->
@@ -337,7 +347,7 @@ let STATS=null;
 const pct = n => STATS&&STATS.total?`${Math.round(100*n/STATS.total)}% of leads`:'';
 function showTotal(){ $('#nav-leads').textContent = STATS.total?STATS.total.toLocaleString():''; }
 async function loadDash(){
-  if(isOwner()) loadBackup();
+  if(isOwner()){ loadBackup(); loadMail(); }
   STATS = await api('/api/gmaps/stats'); showTotal();
   const g=STATS.grade||{}, pr=STATS.priority||{}, p1=pr.P1||0;
   $('#dashCards').innerHTML = `<div class="first"><b class="nums">${p1.toLocaleString()}</b><span>${p1===1?'business':'businesses'} to contact first</span><button id="openFirst">${p1?'Open the list':'Find businesses'}</button></div>
@@ -376,6 +386,25 @@ async function postBackup(path,body,done){
 }
 $('#bkForm').onsubmit=e=>{ e.preventDefault(); const f=$('#bkFolder').value.trim(); postBackup('folder',{folder:f},f?'Folder saved and backed up':'Second copy turned off'); };
 $('#bkNow').onclick=()=>postBackup('now',{},'Backed up');
+
+// ---------- email connection ----------
+const ML={mlName:'senderName',mlLegal:'legalName',mlAddr:'address'}; let mlEdited=false;
+async function loadMail(){ try{ const r=await fetch('/api/outreach/settings'); if(!r.ok) return; const s=await r.json();
+  $('#mlMode').textContent=s.live?'Live: approved emails go to businesses.':'Test mode: every email comes to you, never to a business.';
+  $('#mlState').textContent=!s.connections.email?'No mailbox yet. Add it and its app password to the .env file.':s.inbox.error||(s.inbox.lastOkAt?'Replies last checked '+when(s.inbox.lastOkAt)+'.':'Replies have not been checked yet.'); $('#mlState').style.color=s.inbox.error?'var(--err)':'';
+  if(!mlEdited){ for(const id in ML) $('#'+id).value=s.identity[ML[id]]; $('#mlTest').value=s.testAddress; }
+  $('#mlPanel').classList.remove('hidden'); }catch{} }
+async function postMail(path,body,done){
+  const b=$$('#mlForm button'); b.forEach(x=>x.disabled=true); let out=null;
+  try{ const r=await fetch('/api/outreach/'+path,{method:'POST',body:JSON.stringify(body||{})}), j=await r.json(); if(!r.ok) toast(j.error); else { out=j; if(done) toast(done); } }
+  catch{ toast('Something went wrong. Check that the app is still running, then try again.'); }
+  b.forEach(x=>x.disabled=false); return out;
+}
+$('#mlForm').oninput=()=>{ mlEdited=true; };
+$('#mlForm').onsubmit=async e=>{ e.preventDefault(); const b={testAddress:$('#mlTest').value}; for(const id in ML) b[ML[id]]=$('#'+id).value; if(await postMail('settings',b,'Saved')){ mlEdited=false; loadMail(); } };
+$('#mlSend').onclick=()=>postMail('test-email',{},'Sent. Look in your inbox.');
+$('#mlCheck').onclick=async()=>{ $('#mlChecks').textContent='Checking…'; const r=await postMail('check-mail');
+  $('#mlChecks').innerHTML=r?[['smtp','Sending'],['imap','Reading replies'],['spf','SPF'],['dkim','DKIM'],['dmarc','DMARC']].map(([k,n])=>`<p style="margin-top:4px${r.checks[k].ok?'':';color:var(--err)'}"><strong>${n}: ${r.checks[k].ok?'OK':'needs fixing'}.</strong> ${esc(r.checks[k].detail)}</p>`).join(''):''; loadMail(); };
 
 $('#jobsRows').addEventListener('click',e=>{
   const re=e.target.closest('[data-resume]'), sp=e.target.closest('[data-stop]'), row=e.target.closest('[data-job]');

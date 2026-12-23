@@ -116,3 +116,12 @@ test('the GTM Engineer can approve, undo, pause and add do-not-contact, but not 
   const { list } = await (await app.req('/api/outreach/dnc', { as: owner })).json(); assert.equal(list[0].email, 'stop@clinic.in');
   assert.equal((await app.req('/api/outreach/dnc/' + list[0].id, { as: eng, method: 'DELETE' })).status, 403); assert.equal((await app.req('/api/outreach/dnc/' + list[0].id, { as: owner, method: 'DELETE' })).status, 200);
 });
+test('the owner saves sender details; the GTM Engineer cannot see or change email settings', async () => {
+  const post = (p, as, body = {}) => app.req('/api/outreach' + p, { as, method: 'POST', body });
+  for (const p of ['/settings', '/check-mail', '/test-email']) assert.equal((await post(p, eng)).status, 403, p);
+  const early = await post('/test-email', owner); assert.equal(early.status, 400); assert.match((await early.json()).error, /sender/i);
+  const good = { senderName: 'Asha\r\nBcc: x@y.in', legalName: 'Rajmudra Media', address: '1 Sample Road\nNagpur', testAddress: 'owner@me.in' };
+  for (const bad of [{ ...good, senderName: ' ' }, { ...good, address: '' }, { ...good, testAddress: 'nope' }, { ...good, legalName: 'x'.repeat(500) }]) assert.equal((await post('/settings', owner, bad)).status, 400);
+  assert.equal((await post('/settings', owner, { ...good, live: true })).status, 200);
+  const s = await (await app.req('/api/outreach/settings', { as: owner })).json(); assert.deepEqual(s.identity, { senderName: 'Asha Bcc: x@y.in', legalName: 'Rajmudra Media', address: '1 Sample Road\nNagpur' }); assert.equal(s.testAddress, 'owner@me.in'); assert.equal(s.live, false);
+});

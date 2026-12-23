@@ -212,13 +212,31 @@ More detail: [technical troubleshooting](docs/REFERENCE.md#troubleshooting).
   2. In the app, open **Dashboard** and scroll down to **Backups**.
   3. Enter your Drive folder, usually `G:\My Drive`, and click **Save folder**. Copies go into a `Leader-One backups` folder there. Don't share that folder.
 - **To restore a backup:** stop the app. Move `leads.db`, `leads.db-wal` and `leads.db-shm` out of the app's folder (the last two may not exist). Copy in the backup you want, rename it to `leads.db`, and start the app.
-- **To update with Git:** stop the app, run the command below, and start it again.
+- **To update with Git:** stop the app, run these two commands, and start it again.
 
 ```bash
 git pull
 ```
 
-- **To update from a ZIP:** stop the app, extract the new version to a new folder, and copy every file starting with `leads.db` into it. Copy your `.env` file and `backups` folder too, if you have them.
+```bash
+npm install --omit=dev
+```
+
+- **To update from a ZIP:** stop the app, extract the new version to a new folder, and copy every file starting with `leads.db` into it. Copy your `.env` file and `backups` folder too, if you have them. Then run `npm install --omit=dev` in the new folder.
+
+---
+
+## ✉ Connect your mailbox
+
+The app can send and read email through Google Workspace. It starts in **test mode**: every email comes to you, never to a business.
+
+1. Turn on 2-Step Verification for the mailbox, then create an [app password](https://myaccount.google.com/apppasswords).
+2. Copy `.env.example` to a file named `.env`, if you don't have one. Enter the mailbox after `SMTP_USER=` and the app password after `SMTP_PASS=`.
+3. In the app, open **Dashboard** and scroll down to **Email**. Fill in the sender details and click **Save**.
+4. Click **Check connection**, and fix anything marked "needs fixing".
+5. Click **Send me a test email**.
+
+Once connected, the app reads the inbox and spam folder every 5 minutes. It never marks, moves or deletes your mail, and keeps only replies from businesses you emailed. Anyone who answers "stop" goes on the do-not-contact list.
 
 ---
 
