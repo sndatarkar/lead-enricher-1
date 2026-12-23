@@ -257,6 +257,8 @@ Claude first picks one thing worth mentioning and scores it out of 12. If nothin
 
 For each business Claude writes three versions in different styles, picks the one an owner would most likely answer, and saves all three. They appear under **Emails > Drafts**, with the lines from the website they are based on. Click **Use this one** to switch versions.
 
+With every personal email Claude also writes three notes: small things that business could change on its website. Half the emails offer them, and the other half only ask a question, so you can compare which gets more replies. If someone says yes, open their email in Leader-One, check the notes, click **Copy the notes** and send them as your reply.
+
 In **Dashboard > Email** you can list what you offer, paste messages you wrote so Claude can copy your style, and add work you have really done. Claude also learns from the changes you make before approving, and from drafts you skip as "Nothing useful to say".
 
 The app refuses a draft that uses marketing words, repeats a sentence from another email, or has the same style as the one before it.
