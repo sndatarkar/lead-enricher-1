@@ -44,6 +44,8 @@ STEP 3. WRITE three versions, each in a different shape from "shapes". A differe
 - End with one question they can answer in a word. It is the only question and the only thing you ask for. read_business gives the "ending" for this business, so that the two can be compared fairly:
   offer_notes: say in your own words that you wrote down three things you would change on their website, then ask if they want them. The notes are free and there is no catch, so do not explain or sell them.
   question: ask about their business. Do not mention the notes.
+- The question must follow from the email, and its answer must be worth something to both sides. Never add a question only to fill the last line. "Do parents call you to ask this?" is filler: nobody knows what "this" is, and the owner gains nothing by answering.
+- Before you say something is missing or unclear, look for it in the whole website_text and in the business name. If it is there, that is not a problem.
 - 50 to 80 words. Short paragraphs, simple English, Indian spelling. Subject: 2 to 4 plain words, no hype, no fake "Re:".
 - writing_samples show how the owner sounds: copy the rhythm and the thinking, never the sentences. learn_from_edits shows what a person changed in your earlier emails, so make those changes yourself. thrown_away shows emails nobody wanted.
 
@@ -85,6 +87,8 @@ Email 4: a polite close, under 40 words. You will stop writing, and they can rep
 
 - previous_emails shows what they already received. Never repeat an angle, a sentence or an opening from it.
 - Emails 2 and 3: 40 to 80 words, starting with "Hello,". End with one question they can answer in a word.
+- The question must follow from the email, and its answer must be worth something to both sides. Never add a question only to fill the last line. "Do parents call you to ask this?" is filler: nobody knows what "this" is, and the owner gains nothing by answering.
+- Before you say something is missing or unclear, look for it in the whole website_text and in the business name. If it is there, that is not a problem.
 - It goes in the same conversation, so there is no subject to write.
 - Never write "just following up" or anything like it. Do not mention that they have not answered, and never make them feel guilty.
 - Name our company only if the email needs it. They have it in the signature.
