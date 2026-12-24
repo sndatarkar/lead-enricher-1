@@ -261,7 +261,7 @@ Claude first picks one thing worth mentioning and scores it out of 12. If nothin
 
 For each business Claude writes three versions in different styles, picks the one an owner would most likely answer, and saves all three. They appear under **Emails > Drafts**, with the lines from the website they are based on. Click **Use this one** to switch versions.
 
-With every personal email Claude also writes three notes: small things that business could change on its website. Half the emails offer them, and the other half only ask a question, so you can compare which gets more replies. If someone says yes, open their email in Leader-One, check the notes, click **Copy the notes** and send them as your reply.
+Every email has the same pattern: a short opening, three pointers the business can use without you, and a line that offers a call with a link to your booking page. Claude writes the opening and the pointers, and Leader-One adds the last line. When Claude could read the website, each pointer rests on words from it, shown beside the draft. Otherwise the pointers are general advice for that type of business. Emails 2 and 3 bring three new pointers each, and email 4 is a short goodbye.
 
 In **Dashboard > Email** you can list what you offer, paste messages you wrote so Claude can copy your style, and add work you have really done. Claude also learns from the changes you make before approving, and from drafts you skip as "Nothing useful to say".
 
@@ -286,9 +286,9 @@ A business that doesn't answer can get up to three more emails, 3, 7 and 7 worki
 
 ### Answer replies
 
-Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. If your email offered the three notes, **Put in the three notes** adds them for you. **Offer a call** adds a sentence that fits what you wrote, with a link to your booking page, which you set in **Dashboard > Email**. Anyone who asks to stop is blocked at once.
+Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. **Offer a call** adds a sentence that fits what you wrote, with a link to your booking page, which you set in **Dashboard > Email**. Anyone who asks to stop is blocked at once.
 
-**What works** compares the replies to emails that offer the notes with those that only ask a question.
+**What works** shows how many businesses replied, were interested or asked to stop.
 
 ---
 
