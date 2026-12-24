@@ -62,4 +62,4 @@ export function checkText({ subject, body }, lead = {}, site = '', booking = '')
 const call = (booking) => (booking ? `[schedule it here](${booking})` : '');
 export const withPointers = (opening, pointers, { booking = '', studied = true } = {}) => [opening, ...pointers.map((p, i) => `${i + 1}. ${p}`),
   `These are ${studied ? 'the three changes I noted' : 'three changes I would start with'}. You can do them yourself, or if you need my help, ${booking ? `we can have a quick call. You can ${call(booking)}.` : 'reply to this email.'}`].join('\n\n');
-export const withGoodbye = (body, booking) => `${body}\n\nIf you want my help later, ${booking ? `you can ${call(booking)}` : 'reply to this email'}.`;
+export const withGoodbye = (body, booking) => `${body}\n\nIf you need my help later, ${booking ? `we can have a quick call. You can ${call(booking)}` : 'reply to this email'}.`;
