@@ -75,6 +75,6 @@ export function results(O) {
   const rows = O.db.prepare(`WITH firsts AS (SELECT DISTINCT m.lead_key k, COALESCE(json_extract(a.facts_json,'$.ending'),'other') ending FROM messages m LEFT JOIN analyses a ON a.id=m.analysis_id WHERE m.kind='first' AND m.status='sent' AND m.test=0),
       said AS (SELECT lead_key k, MAX(label NOT IN ('auto','stop')) replied, MAX(label='interested') interested, MAX(label='stop') stopped FROM replies WHERE test=0 GROUP BY lead_key)
     SELECT ending, COUNT(*) sent, COALESCE(SUM(replied),0) replied, COALESCE(SUM(interested),0) interested, COALESCE(SUM(stopped),0) stopped FROM firsts LEFT JOIN said USING (k) GROUP BY ending`).all();
-  const all = ['offer_notes', 'question', 'other'].map(ending => ({ ending, sent: 0, replied: 0, interested: 0, stopped: 0, ...rows.find(r => r.ending === ending) }));
-  return { rows: all, tests: O.db.prepare(`SELECT COUNT(*) n FROM messages WHERE kind='first' AND status='sent' AND test=1`).get().n, enough: all[0].sent >= ENOUGH && all[1].sent >= ENOUGH, need: ENOUGH };
+  const all = ['three_pointers', 'offer_notes', 'question', 'other'].map(ending => ({ ending, sent: 0, replied: 0, interested: 0, stopped: 0, ...rows.find(r => r.ending === ending) }));
+  return { rows: all, tests: O.db.prepare(`SELECT COUNT(*) n FROM messages WHERE kind='first' AND status='sent' AND test=1`).get().n, enough: all[0].sent >= ENOUGH, need: ENOUGH };
 }

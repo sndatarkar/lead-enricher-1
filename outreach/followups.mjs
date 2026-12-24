@@ -41,5 +41,5 @@ export function openFollowup(O, key, user, now = Date.now()) {
 }
 
 // what this business has already received
-export const earlier = (O, m) => O.db.prepare(`SELECT kind, subject, body, sent_at FROM messages WHERE lead_key=? AND id<? AND status='sent' AND test=? AND (kind='first' OR kind LIKE 'followup%') ORDER BY id`)
+export const earlier = (O, m) => O.db.prepare(`SELECT kind, subject, body, sent_at, analysis_id FROM messages WHERE lead_key=? AND id<? AND status='sent' AND test=? AND (kind='first' OR kind LIKE 'followup%') ORDER BY id`)
   .all(m.lead_key, m.id, m.status === 'sent' ? m.test : sendingState(O).live ? 0 : 1);
