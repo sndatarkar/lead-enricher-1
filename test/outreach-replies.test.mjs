@@ -66,6 +66,6 @@ test('answering a test never touches the real business', () => {
 test('results count people, not messages, and leave out tests and automatic replies', () => {
   const w = world(), a = w.sent({ ending: 'offer_notes' }), b = w.sent({ ending: 'offer_notes' }), c = w.sent({ ending: 'question' }); w.sent({ ending: 'question' }); w.sent(); const t = w.sent({ test: 1, ending: 'question' });
   labelReply(w.O, w.take(a, 'Yes'), 'interested', OWNER, w.clock.t); w.take(a, 'And more'); w.take(b, 'stop'); w.take(c, 'Away', { auto: true }); w.take(t, 'Yes', { from: 'owner@me.in' });
-  const r = results(w.O); assert.deepEqual(r.rows, [{ ending: 'offer_notes', sent: 2, replied: 1, interested: 1, stopped: 1 }, { ending: 'question', sent: 2, replied: 0, interested: 0, stopped: 0 }, { ending: 'other', sent: 1, replied: 0, interested: 0, stopped: 0 }]);
+  const r = results(w.O); assert.deepEqual(r.rows, [{ ending: 'three_pointers', sent: 0, replied: 0, interested: 0, stopped: 0 }, { ending: 'offer_notes', sent: 2, replied: 1, interested: 1, stopped: 1 }, { ending: 'question', sent: 2, replied: 0, interested: 0, stopped: 0 }, { ending: 'other', sent: 1, replied: 0, interested: 0, stopped: 0 }]);
   assert.equal(r.tests, 1); assert.equal(r.enough, false);
 });

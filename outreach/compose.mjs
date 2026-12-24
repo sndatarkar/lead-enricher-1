@@ -37,14 +37,16 @@ export function starter(lead, { legalName = '' } = {}) {
 }
 
 // a bare name needs a small-letter ending, so "Dr.Garg" is not taken for a website
+const NAMED_LINK = /\[([^\][\n]*)\]\((https:\/\/[^\s()]+)\)/g;
 const LINK = /(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/|[Ww]{3}\.)\S+|(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?/g;
 const host = (u) => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
 const numbers = (s) => (String(s ?? '').match(/\d[\d,.]*/g) || []).map(n => n.replace(/[,.]+$/, ''));
 
 // missing: a gap still to fill in, which stops approval. warnings: a person must say they checked these.
-// site: website text Claude read, so its facts count as known
-export function checkText({ subject, body }, lead = {}, site = '') {
-  const text = `${subject || ''}\n${body || ''}`, own = host(lead.website || ''), known = new Set([lead.name, lead.rating, lead.review_count, lead.address, lead.locality, site].flatMap(numbers));
+// site: website text Claude read, so its facts count as known. booking: our own page, the one link we may always send.
+export function checkText({ subject, body }, lead = {}, site = '', booking = '') {
+  const said = String(body || '').replace(NAMED_LINK, (all, words, url) => (booking && url === booking ? words : all)).replace(/^[1-3]\. /gm, ''); // the numbers of a list are not facts
+  const text = `${subject || ''}\n${said}`, own = host(lead.website || ''), known = new Set([lead.name, lead.rating, lead.review_count, lead.address, lead.locality, site].flatMap(numbers));
   const links = text.match(LINK) || [];
   return {
     missing: text.match(GAP)?.[0] ?? null,
@@ -54,3 +56,10 @@ export function checkText({ subject, body }, lead = {}, site = '') {
     ],
   };
 }
+
+// The owner's pattern for every email: an opening, three pointers they can use without us, and an easy way to ask for help.
+// The app writes the closing line, so it is always the owner's own words and the link is always right.
+const call = (booking) => (booking ? `[schedule it here](${booking})` : '');
+export const withPointers = (opening, pointers, { booking = '', studied = true } = {}) => [opening, ...pointers.map((p, i) => `${i + 1}. ${p}`),
+  `These are ${studied ? 'the three changes I noted' : 'three changes I would start with'}. You can do them yourself, or if you need my help, ${booking ? `we can have a quick call. You can ${call(booking)}.` : 'reply to this email.'}`].join('\n\n');
+export const withGoodbye = (body, booking) => `${body}\n\nIf you want my help later, ${booking ? `you can ${call(booking)}` : 'reply to this email'}.`;
