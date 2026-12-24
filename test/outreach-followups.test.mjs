@@ -73,5 +73,5 @@ test('follow-ups that nag, repeat, promise or guess are refused', async () => {
 });
 test('email 4 is a short goodbye that may end without a question', async () => {
   const w = world(), { key } = w.first(); for (const d of [4, 9]) { w.clock.add(d * DAY); w.sent(w.write(key).id); } w.clock.add(9 * DAY); const bye = { email_number: 4, angle: 'A polite close', why: 'Leaves the door open', body: 'Hello,\n\nI will stop here, since this may not be the right time. I hope the pointers are useful to you.' };
-  assert.match((await w.call('save_followup', { id: key, ...bye, body: bye.body + ' And more.'.repeat(10) })).error, /words/); assert.equal((await w.call('save_followup', { id: key, ...bye })).error, undefined); assert.match(w.db.prepare('SELECT body b FROM messages ORDER BY id DESC').get().b, /want my help later, you can \[schedule it here\]/);
+  assert.match((await w.call('save_followup', { id: key, ...bye, body: bye.body + ' And more.'.repeat(10) })).error, /words/); assert.equal((await w.call('save_followup', { id: key, ...bye })).error, undefined); assert.match(w.db.prepare('SELECT body b FROM messages ORDER BY id DESC').get().b, /If you need my help later, we can have a quick call\. You can \[schedule it here\]/);
 });
