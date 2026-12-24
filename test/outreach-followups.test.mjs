@@ -66,7 +66,7 @@ test('Claude is given the earlier emails and the website, and saves the next one
 });
 test('follow-ups that nag, repeat, promise or guess are refused', async () => {
   const w = world(), { key } = w.first(); w.clock.add(4 * DAY); const bad = async (o, re) => { const r = await w.call('save_followup', { id: key, ...TWO, ...o }); assert.match(r.error || '', re, JSON.stringify(o).slice(0, 90)); }, put = (x) => ({ body: TWO.body.replace('I would put', x + ' I would put') });
-  await bad({ email_number: 3 }, /email 2/); await bad({ quotes: [] }, /quote/); await bad({ quotes: ['we have the best lasers'] }, /quote/); await bad(put('Just following up.'), /marketing/); await bad(put('I have not heard back from you.'), /guilt/); await bad(put('Hello, you let children sit in the chair before any treatment.'), /already/);
+  await bad({ email_number: 3 }, /email 2/); await bad({ quotes: [] }, /quote/); w.db.exec(`UPDATE analyses SET facts_json=replace(facts_json,'Open since','Clinic Video Tour. Open since')`); await bad({ quotes: ['Clinic Video Tour'] }, /not seen/); await bad({ quotes: ['we have the best lasers'] }, /quote/); await bad(put('Just following up.'), /marketing/); await bad(put('I have not heard back from you.'), /guilt/); await bad(put('Hello, you let children sit in the chair before any treatment.'), /already/);
   await bad(put('I can send a free audit.'), /nothing ready/); await bad(put('It costs 4999.'), /4999/); await bad(put('Is it far?'), /one question/); await bad({ body: 'Hello,\n\nToo short?' }, /words/); await bad(put('I wrote down three things I would change.'), /notes/); await bad({ angle: 'The chair first' }, /different/);
   assert.ok((await w.call('save_followup', { id: 'nobody', ...TWO })).error);
 });

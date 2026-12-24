@@ -161,3 +161,8 @@ test('the line that offers a call fits the business and marks the words to click
   for (const x of [undefined, '', '[schedule it here]', INVITE.replace(/[[\]]/g, ''), INVITE + ' [Again].', INVITE.replace('page', 'page at www.x.com'), INVITE.replace('page', 'page for 4999'), 'Unlock your potential when you [schedule it here] with our team today.']) assert.match(await save(x), /invite/, x);
   assert.equal(await save(INVITE), undefined); assert.equal(JSON.parse(w.db.prepare('SELECT facts_json f FROM analyses ORDER BY id DESC').get().f).invite, INVITE);
 });
+test('nothing is based on a video or photo, because Claude reads only the words', async () => {
+  const w = world({ site: SITE + ' Watch our clinic video tour. See the photo gallery of smiles.' }); await w.call('read_business', { id: w.key }); const save = async (o) => (await w.call('save_draft', { id: w.key, ...GOOD, ...o })).error;
+  assert.match(await save({ quotes: ['Watch our clinic video tour'] }), /not seen/); assert.match(await save({ notes: [NOTES[0], NOTES[1], { note: NOTES[2].note, quote: 'the photo gallery of smiles' }] }), /note 3.*not seen/i);
+  assert.equal(await save({ notes: [NOTES[0], NOTES[1], { note: 'Show the chair visit in one short video at the top, because a parent believes what they can see for themselves.', quote: Q }] }), undefined); // suggesting a new one is fine
+});
