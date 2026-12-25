@@ -108,3 +108,13 @@ export function addNote(O, text, user, now) {
   if (t.length > 1000) return { error: 'Keep it under 1,000 characters.' };
   return { id: Number(O.db.prepare(`INSERT INTO poster_ideas (source,title,happened_at,state,added_by,created_at) VALUES ('box',?,?,'new',?,?)`).run(t, now, user.id, now).lastInsertRowid) };
 }
+
+// what people typed that Claude has not used yet, and how many true things came in this week
+export const notes = (O, now) => ({
+  notes: O.db.prepare(`SELECT id, title text, added_by addedBy FROM poster_ideas WHERE source='box' AND state='new' ORDER BY id DESC LIMIT 30`).all(),
+  notesThisWeek: O.db.prepare(`SELECT COUNT(*) n FROM poster_ideas WHERE source='box' AND state<>'passed' AND created_at>=?`).get(now - 7 * DAY).n,
+});
+export function removeNote(O, id, user) {
+  const gone = O.db.prepare(`UPDATE poster_ideas SET state='passed' WHERE id=? AND source='box' AND (added_by=? OR ?)`).run(Number(id) || 0, user.id, Number(user.role === 'owner')).changes;
+  return gone ? { ok: true } : { error: 'Only the person who added it, or the owner, can remove it.' };
+}

@@ -23,6 +23,8 @@ import { makeMailer } from './outreach/mailer.mjs';
 import { pollInbox } from './outreach/inbox.mjs';
 import { makeWorker, makeMailLoop } from './outreach/worker.mjs';
 import { makeRoutes } from './outreach/routes.mjs';
+import { initPoster } from './poster/db.mjs';
+import { makePosterRoutes } from './poster/routes.mjs';
 import { loginPage, setupPage } from './outreach/pages.mjs';
 import { provider, dockerReady } from './gmaps/provider.mjs';
 import { runJob, createJob, coverageReport } from './gmaps/runner.mjs';
@@ -145,13 +147,14 @@ const allRows   = db.prepare(`SELECT * FROM sources
 
 // ---------- google maps source (own tables in the same db; sources untouched) ----------
 const G = initGmaps(db);
-const O = MAIN ? initOutreach(db) : null;
+const O = MAIN ? initOutreach(db) : null; if (O) initPoster(O);
 const backups = MAIN ? makeBackups({ db, O, dir: BACKUP_DIR, appDir: __dirname }) : null;
 const auth = MAIN ? makeAuth(O) : null;
 const secrets = () => loadSecrets(ENV_FILE);
 const mailer = MAIN ? makeMailer(secrets) : null;
 const mailLoop = MAIN ? makeMailLoop({ mailer, worker: makeWorker({ O, mailer }), poll: () => pollInbox({ O, mailer }) }) : null;
 const outreachRoutes = MAIN ? makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody }) : null;
+const posterRoutes = MAIN ? makePosterRoutes({ O, readBody }) : null;
 const gmapsRunning = new Set();
 const gmapsStop = new Set();
 // hard concurrency cap — the box OOMs past ~2 parallel scrapers. Enforced HERE
@@ -745,6 +748,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Set-Cookie': sessionCookie(''), 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
     }
     if (url.pathname.startsWith('/api/outreach/') && await outreachRoutes(req, res, url, user)) return;
+    if (url.pathname.startsWith('/api/poster/') && await posterRoutes(req, res, url, user)) return;
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
     }
