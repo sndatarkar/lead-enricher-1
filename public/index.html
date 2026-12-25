@@ -148,6 +148,15 @@
   .rp-msg { background:var(--panel); border-radius:8px; padding:12px 16px 14px; max-width:92%; } .rp-msg.us { justify-self:end; background:var(--mute); } .rp-msg p { white-space:pre-line; overflow-wrap:anywhere; margin-top:4px; }
   .rp-labels { flex-wrap:wrap; margin-top:10px; } .rp-labels > * { flex:0 1 auto; } #rpForm { margin-top:22px; } #rpBody { width:100%; min-height:190px; resize:vertical; line-height:1.5; } #rpResults { overflow:auto; padding:24px 26px 60px; }
 
+  /* poster */
+  .po-h { font-size:20px; font-weight:600; margin:28px 0 12px; } .po-list { display:grid; gap:14px; } .po-list > * { max-width:860px; }
+  .po-card { background:var(--panel); border-radius:8px; padding:16px 20px 18px; min-width:0; } .po-card > * + * { margin-top:10px; } .po-card textarea { width:100%; min-height:130px; resize:vertical; line-height:1.5; }
+  .po-text { white-space:pre-line; overflow-wrap:anywhere; font-size:18px; line-height:1.45; } .po-who { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--soft); } .po-who b { color:var(--gold); font-weight:600; }
+  .po-side { overflow-wrap:anywhere; color:var(--soft); } .po-warn { color:var(--warn); } .po-err { color:var(--err); }
+  .po-notes { list-style:none; margin:12px 0 0; padding:0; } .po-notes li { display:flex; gap:14px; justify-content:space-between; padding:8px 0; border-top:1px solid var(--line); white-space:pre-line; overflow-wrap:anywhere; } .po-notes li > span { min-width:0; } .po-notes .copy { flex:none; color:var(--soft); }
+  .po-place { display:grid; grid-template-columns:54px 92px minmax(0,1fr); gap:10px; padding:7px 0; border-top:1px solid var(--line); } .po-place:first-child { border:0; } .po-place > :last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .po-nums label { display:block; margin:0; color:var(--soft); } .po-nums input { width:110px; margin-top:4px; }
+
   /* search form */
   .gm-form { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .gm-form .full { grid-column:1/-1; } .gm-form input,.gm-form textarea { width:100%; } .gm-form textarea { min-height:190px; resize:vertical; }
   .row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
@@ -200,7 +209,10 @@
     <a href="#emails" data-v="emails"><span>Emails</span><span class="nums" id="nav-emails"></span></a>
     <a href="#replies" data-v="replies"><span>Replies</span><span class="nums" id="nav-replies"></span></a>
     <a href="#mail-settings" data-v="mail-settings" class="owner-only"><span>Settings</span></a>
-    <a href="#poster" data-v="poster"><span>Coming soon</span></a>
+    <a href="#poster" data-v="poster"><span>Today</span><span class="nums" id="nav-poster"></span></a>
+    <a href="#poster-week" data-v="poster-week"><span>Week</span></a>
+    <a href="#poster-posted" data-v="poster-posted"><span>Posted</span></a>
+    <a href="#poster-settings" data-v="poster-settings" class="owner-only"><span>Settings</span></a>
   </nav>
   <div class="live"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Not searching</span></div>
 </aside>
@@ -305,7 +317,36 @@
 
   <!-- ============ POSTER ============ -->
   <section class="view hidden" id="v-poster">
-    <div class="panel"><h3 class="panel-h">Social media posts will live here</h3><div class="panel-b"><p>Poster isn't built yet. Leader and Mailer work as before.</p></div></div>
+    <form class="panel" id="poBox"><div class="panel-b">
+      <label for="poNote">What happened today? A story, a number, a mistake, or something you saw. Add one thing at a time.</label>
+      <textarea id="poNote" rows="3" maxlength="1000" style="width:100%"></textarea>
+      <div class="row" style="margin-top:10px;align-items:center"><button>Add</button><span class="dim" id="poWeekly"></span></div>
+      <ul id="poNotes" class="po-notes"></ul>
+    </div></form>
+    <div class="grid2" id="poPlaces"></div>
+    <h3 class="po-h">Drafts to check</h3><div id="poDrafts" class="po-list"></div>
+    <h3 class="po-h">Ready to post</h3><div id="poReady" class="po-list"></div>
+    <div class="panel"><h3 class="panel-h">Last round</h3><div class="panel-b"><div id="poLast"></div>
+      <div class="row owner-only" style="margin-top:14px"><button type="button" class="ghost" data-extra="round">Allow a round now</button><button type="button" class="ghost" data-extra="week">Allow a weekly plan now</button></div>
+      <p id="poExtra" role="status" style="margin-top:10px"></p></div></div>
+  </section>
+  <section class="view hidden" id="v-poster-week">
+    <div class="row owner-only" style="align-items:center"><button id="poMany" disabled>Approve ticked</button><span class="dim">Posts with facts to check are approved one at a time.</span></div>
+    <div id="poWeek"></div>
+  </section>
+  <section class="view hidden" id="v-poster-posted"><div id="poSummary"></div><div id="poPosted" class="po-list"></div></section>
+  <section class="view hidden" id="v-poster-settings">
+    <form class="panel" id="poSet"><div class="panel-b"><div class="gm-form">
+      <div><label for="psFa">Founder's account</label><input id="psFa" required spellcheck="false" autocomplete="off"></div><div><label for="psBa">Brand's account</label><input id="psBa" required spellcheck="false" autocomplete="off"></div>
+      <div><label for="psFl">Founder's posts a day, at most</label><input id="psFl" type="number" min="1" max="20" required></div><div><label for="psBl">Brand's posts a day, at most</label><input id="psBl" type="number" min="1" max="20" required></div>
+      <div><label for="psFt">Founder's times, one on each line</label><textarea id="psFt"></textarea></div><div><label for="psBt">Brand's times, one on each line</label><textarea id="psBt"></textarea></div>
+      <p class="full dim">After each time write what goes there: planned, search, pr (a merged change) or any (the best one left).</p>
+      <div class="full"><label for="psRules">Brand rules</label><textarea id="psRules" maxlength="8000"></textarea></div>
+      <div class="full"><label for="psFacts">Product facts, such as prices. Both accounts must follow these</label><textarea id="psFacts" maxlength="8000"></textarea></div>
+      <div class="full"><label for="psSearch">Search questions, 21 lines. Each round uses the next three</label><textarea id="psSearch" style="min-height:460px"></textarea></div>
+      <div class="full"><label for="psDates">Dates coming up, one on each line</label><textarea id="psDates" maxlength="8000" placeholder="1 January: New Year"></textarea></div>
+      <div class="full row" style="align-items:center"><button>Save</button><span id="psSaid" role="status"></span></div>
+    </div></div></form>
   </section>
 
   <!-- ============ SEARCH ============ -->
@@ -426,12 +467,12 @@ function loadEnd(){ _loads=Math.max(0,_loads-1); if(_loads)return; const b=$('#l
 async function api(url,opts){ loadStart(); try{ return await (await fetch(url,opts)).json(); } finally{ loadEnd(); } }
 
 // ---------- routing ----------
-const VIEWS=['dashboard','leads','scrape','backlinks','emails','replies','mail-settings','poster','people'];
-const OWNER_VIEWS=['backlinks','people','mail-settings'];
-const TOOLS={leader:['dashboard','leads','scrape','backlinks'],mailer:['emails','replies','mail-settings'],poster:['poster']}; // People belongs to no tool
+const VIEWS=['dashboard','leads','scrape','backlinks','emails','replies','mail-settings','poster','poster-week','poster-posted','poster-settings','people'];
+const OWNER_VIEWS=['backlinks','people','mail-settings','poster-settings'];
+const TOOLS={leader:['dashboard','leads','scrape','backlinks'],mailer:['emails','replies','mail-settings'],poster:['poster','poster-week','poster-posted','poster-settings']}; // People belongs to no tool
 let TOOL='', railOpen=true; const LAST={}; // LAST: the screen each tool was left on
 let ME={}; const isOwner=()=>ME.role==='owner';
-const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies','mail-settings':'Email settings',poster:'Poster',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
+const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies','mail-settings':'Email settings',poster:'Today','poster-week':'Week','poster-posted':'Posted','poster-settings':'Poster settings',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
 function route(){
   let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&OWNER_VIEWS.includes(v))) v='dashboard';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v));
@@ -448,6 +489,7 @@ function route(){
   if(v==='scrape') loadSchedules();
   if(v==='backlinks') loadBacklinks();
   if(v==='people') loadPeople();
+  if(v==='poster-settings') loadPoSettings(); else if(v.startsWith('poster')) loadPoster();
 }
 window.addEventListener('hashchange',route);
 function paintRails(){
@@ -459,6 +501,101 @@ function paintRails(){
 // another tool: open it where it was left. The open tool: hide or show its screens.
 $('#rail').onclick=e=>{ const t=e.target.closest('[data-tool]')?.dataset.tool; if(!t) return;
   if(t===TOOL){ railOpen=!railOpen; paintRails(); } else { railOpen=true; location.hash='#'+(LAST[t]||TOOLS[t][0]); } };
+
+// ---------- poster ----------
+const PO_KIND={story:'Story',joke:'Joke',question:'Question',tip:'Tip',numbers:'Numbers',product:'Product change',news:'News',research:'Research'}, PO_LANE={planned:'Planned',search:'Search',pr:'Merged PR',any:'Best one left'}, PO_NO=['not true','not funny','not us','too late'];
+const PO={byId:new Map(), open:{}, ticks:{}, err:{}, many:new Set(), days:[], accounts:{}}; // open: cards being edited, skipped or posted. Kept here so a refresh never loses typing
+const poDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const poTime=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
+const poView=()=>(location.hash||'').slice(1);
+async function poPost(path,body){ try{ return await api('/api/poster'+path,{method:'POST',body:JSON.stringify(body||{})}); }catch{ return {error:"Leader-One isn't answering. Check that it is running."}; } }
+
+function poCard(p){
+  const id=p.id, o=PO.open[id], own=isOwner(), draft=p.status==='draft', ready=p.status==='approved', b=(act,label,cls='ghost')=>`<button type="button" class="${cls}" data-po="${act}">${label}</button>`;
+  const ticks=PO.ticks[id]||(PO.ticks[id]=new Set()), all=p.confirm.every((_,i)=>ticks.has(i));
+  const src=p.source?`<span>${p.source.name?esc(p.source.name)+', ':''}${/^\d/.test(p.source.date||'')?poDay(p.source.date)+' '+esc(p.source.date.slice(0,4)):esc(p.source.date||'undated')} ${link(p.source.url,'Open source')}</span>`:'';
+  let h=`<div class="po-who"><b>${cap(p.voice)}</b><span>${PO_KIND[p.kind]}</span>${src}${draft&&p.expiresAt?`<span>Post before ${poTime(p.expiresAt)}</span>`:''}${ready?`<span>Post from ${esc(PO.accounts[p.voice]||'')}${p.place?' at '+p.place:''}</span>`:''}${p.postedAt?`<span>${poTime(p.postedAt)} ${p.url?link(p.url,'Open on X'):''}</span>`:''}</div>`;
+  if(o?.mode==='edit') h+=`<label>The post<textarea data-f="text">${esc(o.text)}</textarea></label><label>First reply, for a link<input data-f="firstReply" style="width:100%" value="${esc(o.firstReply)}"></label>`;
+  else h+=`<p class="po-text">${esc(p.text)}</p>`;
+  if(o?.mode!=='edit'&&!p.postedAt){
+    const reply=p.firstReply||p.source?.url;
+    if(reply) h+=`<p class="po-side">First reply: ${copyable(reply)}</p>`; if(p.picture) h+=`<p class="po-side">Picture: ${esc(p.picture)}</p>`;
+    if(p.confirm.length) h+=`<div><p class="dim">Check before approving:</p>${p.confirm.map((c,i)=>draft&&own?`<label class="check"><input type="checkbox" data-tick="${i}" ${ticks.has(i)?'checked':''}> <span>${esc(c)}</span></label>`:`<p>${esc(c)}</p>`).join('')}</div>`;
+    h+=p.warnings.map(w=>`<p class="po-warn">${esc(w.message)}</p>`).join('')+`<p class="dim nums">${p.length} of 280</p>`;
+  }
+  if(PO.err[id]) h+=`<p class="po-err" role="alert">${esc(PO.err[id])}</p>`;
+  if(o?.mode==='edit') h+=`<div class="row">${b('save','Save','')}${b('close','Cancel')}</div>`;
+  else if(o?.mode==='skip') h+=`<div class="row" style="align-items:center"><span>Why?</span>${PO_NO.map(r=>`<button type="button" class="ghost" data-po="no" data-why="${r}">${cap(r)}</button>`).join('')}${b('close','Cancel')}</div>`;
+  else if(o?.mode==='posted') h+=`<div class="row"><label style="flex:1 1 280px">Link of the post on X, if you have it<input data-f="url" style="width:100%" value="${esc(o.url)}" placeholder="https://x.com/"></label>${b('done','Mark as posted','')}${b('close','Cancel')}</div>`;
+  else if(o?.mode==='results') h+=`<div class="row po-nums">${['views','likes','replies','saves'].map(k=>`<label>${cap(k)}<input data-f="${k}" inputmode="numeric" value="${esc(o[k])}"></label>`).join('')}${b('results','Save results','')}${b('close','Cancel')}</div>`;
+  else if(draft) h+=`<div class="row">${own?`<button type="button" data-po="approve" ${all?'':'disabled'}>${all?'Approve':'Approve once checked'}</button>`:''}${b('edit','Edit')}${own?b('skip','Skip'):''}</div>`;
+  else if(ready) h+=`<div class="row"><button type="button" data-copy="${esc(p.text)}">Copy</button><a class="btn ghost" href="https://x.com/intent/post?text=${encodeURIComponent(p.text)}" target="_blank" rel="noopener">Open in X</a>${b('posted','Mark as posted')}${own?b('back','Back to draft'):''}</div>`;
+  else if(p.postedAt) h+=(p.views??p.likes??p.replies??p.saves)==null?`<div class="row" style="align-items:center">${b('numbers','Enter results',p.due?'':'ghost')}${p.due?'<span class="dim">Two days have passed. How did it do?</span>':''}</div>`
+    :`<div class="row" style="align-items:center"><span class="nums">${['views','likes','replies','saves'].filter(k=>p[k]!=null).map(k=>`${p[k].toLocaleString('en-IN')} ${k}`).join(' · ')}</span>${b('numbers','Change')}</div>`;
+  if(poView()==='poster-week'&&own&&!o) h+=`<div class="row" style="align-items:center">${draft&&!p.confirm.length?`<label class="check" style="margin:0"><input type="checkbox" data-many ${PO.many.has(id)?'checked':''}> Tick to approve</label>`:''}<label>Day <select data-move><option value="">Spare</option>${PO.days.map(d=>`<option value="${d}" ${d===p.day?'selected':''}>${poDay(d)}</option>`).join('')}</select></label>${ready?'<span class="st st-done">Approved</span>':''}</div>`;
+  return `<article class="po-card" data-id="${id}">${h}</article>`;
+}
+const poList=(sel,list,none)=>{ $(sel).innerHTML=list.map(poCard).join('')||`<p class="dim">${none}</p>`; };
+const poKeep=list=>{ PO.byId=new Map(list.map(p=>[p.id,p])); };
+
+async function loadPoster(){
+  const v=poView(); let j; try{ j=await api('/api/poster/'+({'poster-week':'week','poster-posted':'posted'}[v]||'today')); }catch{ return toast("Leader-One isn't answering"); }
+  if(v!==poView()||j.error) return; PO.last=j; paintPoster();
+}
+function paintPoster(){
+  const v=poView(), j=PO.last;
+  if(v==='poster-week'){
+    PO.days=j.days.map(d=>d.day); poKeep([...j.days.flatMap(d=>d.posts),...j.spares]); PO.many=new Set([...PO.many].filter(i=>PO.byId.get(i)?.status==='draft'));
+    $('#poWeek').innerHTML=j.days.map(d=>`<h3 class="po-h">${poDay(d.day)}</h3><div class="po-list">${d.posts.map(poCard).join('')||'<p class="dim">Nothing planned.</p>'}</div>`).join('')+`<h3 class="po-h">Spares</h3><div class="po-list">${j.spares.map(poCard).join('')||'<p class="dim">No spares.</p>'}</div>`;
+    poMany(); return;
+  }
+  if(v==='poster-posted'){
+    poKeep(j.posts); $('#poSummary').innerHTML=j.summary.length?`<div class="panel" style="margin-bottom:20px"><h3 class="panel-h">What does best</h3><div class="tbl-wrap"><table><thead><tr><th>Account</th><th>Kind</th><th>Posts</th><th>Usual views</th></tr></thead><tbody>${j.summary.map(r=>`<tr><td>${cap(r.voice)}</td><td>${PO_KIND[r.kind]}</td><td class="nums">${r.count}</td><td class="nums">${r.views.toLocaleString('en-IN')}</td></tr>`).join('')}</tbody></table></div></div>`:'<p class="dim" style="margin-bottom:16px">Kinds of post are compared here once a kind has five results.</p>';
+    poList('#poPosted',j.posts,'Nothing posted yet.'); return;
+  }
+  PO.accounts=j.accounts; poKeep([...j.drafts,...j.ready]); $('#nav-poster').textContent=j.drafts.length||'';
+  $('#poWeekly').textContent=`${j.notesThisWeek} true ${j.notesThisWeek===1?'thing':'things'} added in the last 7 days. The Sunday plan needs about ten.`;
+  $('#poNotes').innerHTML=j.notes.map(n=>`<li><span>${esc(n.text)}</span>${n.canRemove?`<button type="button" class="copy" data-unnote="${n.id}">Remove</button>`:''}</li>`).join('');
+  $('#poPlaces').innerHTML=['founder','brand'].map(w=>`<div class="panel"><h3 class="panel-h">${cap(w)} <span class="dim nums" style="font-size:16px;font-weight:400">${j.counts[w].posted} of ${j.counts[w].limit} posted</span></h3><div class="panel-b">${j.places[w].map(x=>`<div class="po-place"><span class="nums">${x.time||''}</span><span class="dim">${w==='brand'&&x.lane==='search'?'Research':PO_LANE[x.lane]||''}</span>${x.post?`<span title="${esc(x.post.text)}">${x.post.status==='posted'?'<span class="st st-done">Posted</span> ':''}${esc(x.post.text)}</span>`:'<span class="dim">Empty</span>'}</div>`).join('')}</div></div>`).join('');
+  poList('#poDrafts',j.drafts,'No drafts waiting.');
+  const min=t=>{ if(!t) return 9999; const [h,m]=t.split(':'); return h*60+ +m; }; poList('#poReady',[...j.ready].sort((a,b)=>min(a.place)-min(b.place)),'Nothing approved yet.');
+  const l=j.last; $('#poLast').innerHTML=l?`<p>${l.kind==='week'?'Weekly plan':'Round'} at ${poTime(l.startedAt)}. ${l.saved} ${l.saved===1?'draft':'drafts'} saved.${l.finishedAt?'':' Not finished.'}</p>${l.reason?`<p class="dim">${esc(l.reason)}</p>`:''}${l.failed.length?`<p class="po-warn">Couldn't read: ${esc(l.failed.join(', '))}. The rest worked.</p>`:''}`:'<p class="dim">No round yet.</p>';
+}
+const poMany=()=>{ const b=$('#poMany'); b.disabled=!PO.many.size; b.textContent=PO.many.size?`Approve ${PO.many.size} ticked`:'Approve ticked'; };
+
+$('main').addEventListener('click',async e=>{
+  const card=e.target.closest('.po-card'), act=e.target.closest('[data-po]')?.dataset.po; if(!card||!act) return;
+  const id=+card.dataset.id, p=PO.byId.get(id), o=PO.open[id]; if(!p) return; delete PO.err[id];
+  const open=(x)=>{ PO.open[id]=x; paintPoster(); $(`.po-card[data-id="${id}"] [data-f]`)?.focus(); };
+  if(act==='edit') return open({mode:'edit',text:p.text,firstReply:p.firstReply||'',seen:p.text});
+  if(act==='skip') return open({mode:'skip'}); if(act==='posted') return open({mode:'posted',url:''});
+  if(act==='numbers') return open({mode:'results',views:p.views??'',likes:p.likes??'',replies:p.replies??'',saves:p.saves??''});
+  if(act==='close'){ delete PO.open[id]; return paintPoster(); }
+  const [path,body]={ save:['save',o], no:['skip',{reason:e.target.dataset.why}], approve:['approve',{confirmed:[...PO.ticks[id]],seen:p.text}], back:['back'], done:['posted',{url:o?.url,place:p.place}], results:['results',o] }[act];
+  e.target.disabled=true; const r=await poPost(`/posts/${id}/${path}`,body);
+  if(r.error) PO.err[id]=r.error; else { delete PO.open[id]; if(act==='save') delete PO.ticks[id]; toast(r.warning||{save:'Saved',no:'Skipped',approve:'Approved',back:'Back in drafts',done:'Marked as posted',results:'Saved'}[act]); }
+  await loadPoster();
+});
+$('main').addEventListener('input',e=>{ const id=e.target.closest('.po-card')?.dataset.id, f=e.target.dataset.f; if(id&&f&&PO.open[id]) PO.open[id][f]=e.target.value; });
+$('main').addEventListener('change',async e=>{
+  const id=+e.target.closest('.po-card')?.dataset.id; if(!id) return; const d=e.target.dataset;
+  if(d.tick!==undefined){ PO.ticks[id][e.target.checked?'add':'delete'](+d.tick); const p=PO.byId.get(id), all=p.confirm.every((_,i)=>PO.ticks[id].has(i)), b=e.target.closest('.po-card').querySelector('[data-po=approve]'); if(b){ b.disabled=!all; b.textContent=all?'Approve':'Approve once checked'; } }
+  if(d.many!==undefined){ PO.many[e.target.checked?'add':'delete'](id); poMany(); }
+  if(d.move!==undefined){ const r=await poPost(`/posts/${id}/day`,{day:e.target.value}); if(r.error) PO.err[id]=r.error; loadPoster(); }
+});
+$('#poMany').onclick=async()=>{ const r=await poPost('/approve-many',{ids:[...PO.many]}); PO.many.clear(); toast(r.error||`${r.approved} approved${r.left?`, ${r.left} need another look`:''}`); loadPoster(); };
+$('#poBox').onsubmit=async e=>{ e.preventDefault(); const r=await poPost('/ideas',{text:$('#poNote').value}); if(r.error) return toast(r.error); $('#poNote').value=''; toast('Added'); loadPoster(); };
+$('#poNotes').onclick=async e=>{ const id=e.target.dataset.unnote; if(!id) return; const r=await poPost(`/ideas/${id}/remove`); toast(r.error||'Removed'); loadPoster(); };
+$('#v-poster').addEventListener('click',async e=>{ const kind=e.target.dataset.extra; if(!kind) return; const r=await poPost('/extra',{kind}); $('#poExtra').innerHTML=r.error?esc(r.error):`Allowed once. Now open Claude and send: ${copyable(kind==='week'?'Run the Poster weekly plan in Leader-One':'Run a Poster round in Leader-One')}`; });
+
+const poTimes=a=>a.map(t=>`${t.time} ${t.lane}`).join('\n'), poUntimes=s=>s.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [time,lane]=l.toLowerCase().split(/\s+/); return {time,lane}; });
+async function loadPoSettings(){
+  let s; try{ s=await api('/api/poster/settings'); }catch{ return toast("Leader-One isn't answering"); } if(s.error) return; $('#psSaid').textContent='';
+  Object.entries({Fa:s.accounts.founder,Ba:s.accounts.brand,Fl:s.limits.founder,Bl:s.limits.brand,Ft:poTimes(s.times.founder),Bt:poTimes(s.times.brand),Rules:s.brandRules,Facts:s.facts,Search:s.searches.join('\n'),Dates:s.dates}).forEach(([k,v])=>{ $('#ps'+k).value=v; });
+}
+$('#poSet').onsubmit=async e=>{ e.preventDefault(); const v=k=>$('#ps'+k).value;
+  const r=await poPost('/settings',{accounts:{founder:v('Fa'),brand:v('Ba')},limits:{founder:v('Fl'),brand:v('Bl')},times:{founder:poUntimes(v('Ft')),brand:poUntimes(v('Bt'))},brandRules:v('Rules'),facts:v('Facts'),searches:v('Search').split('\n').map(x=>x.trim()).filter(Boolean),dates:v('Dates')});
+  $('#psSaid').className=r.error?'po-err':'dim'; $('#psSaid').textContent=r.error||'Saved.'; };
 
 // ---------- dashboard ----------
 let STATS=null;

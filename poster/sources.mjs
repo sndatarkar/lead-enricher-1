@@ -110,8 +110,8 @@ export function addNote(O, text, user, now) {
 }
 
 // what people typed that Claude has not used yet, and how many true things came in this week
-export const notes = (O, now) => ({
-  notes: O.db.prepare(`SELECT id, title text, added_by addedBy FROM poster_ideas WHERE source='box' AND state='new' ORDER BY id DESC LIMIT 30`).all(),
+export const notes = (O, now, user) => ({
+  notes: O.db.prepare(`SELECT id, title text, added_by FROM poster_ideas WHERE source='box' AND state='new' ORDER BY id DESC LIMIT 30`).all().map(n => ({ id: n.id, text: n.text, canRemove: user.role === 'owner' || n.added_by === user.id })),
   notesThisWeek: O.db.prepare(`SELECT COUNT(*) n FROM poster_ideas WHERE source='box' AND state<>'passed' AND created_at>=?`).get(now - 7 * DAY).n,
 });
 export function removeNote(O, id, user) {

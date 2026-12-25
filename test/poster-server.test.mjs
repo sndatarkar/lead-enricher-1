@@ -39,6 +39,7 @@ test('the owner approves, moves, skips and approves several', async () => {
 });
 test('a note can be taken back by the person who added it, or by the owner', async () => {
   const add = async (as) => (await ask(as, 'POST', '/ideas', { text: 'oops' }))[1].id, mine = await add(owner), hers = await add(eng), hers2 = await add(eng);
+  const mayRemove = async (as) => (await ask(as, 'GET', '/today'))[1].notes.filter(i => i.canRemove).map(i => i.id); assert.ok(!(await mayRemove(eng)).includes(mine)); assert.ok((await mayRemove(eng)).includes(hers)); assert.ok((await mayRemove(owner)).includes(hers2));
   assert.equal((await ask(eng, 'POST', `/ideas/${mine}/remove`, {}))[0], 400); for (const [as, id] of [[eng, hers], [owner, hers2], [owner, mine]]) assert.equal((await ask(as, 'POST', `/ideas/${id}/remove`, {}))[0], 200); assert.ok(!(await ask(owner, 'GET', '/today'))[1].notes.some(i => i.text === 'oops'));
 });
 test('bad settings are refused and change nothing', async () => {

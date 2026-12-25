@@ -131,6 +131,8 @@ It makes the app's folder private to your Windows account and starts Leader-One 
 | | Owner | GTM Engineer |
 |---|---|---|
 | Search, work on leads, update statuses | ✅ | ✅ |
+| Add notes for posts, edit drafts, post, type results | ✅ | ✅ |
+| Approve posts, change Poster settings | ✅ | – |
 | Export, re-grade, backlinks, backups, people | ✅ | – |
 
 Forgot a password? The owner sets a new one under **People**. If the owner is locked out, stop the app and run this in its folder, with your own username:
@@ -292,6 +294,28 @@ Replies show under **Replies** within 5 minutes. Say what they meant, write your
 
 ---
 
+## 📣 Write posts for X with Poster
+
+Poster plans a day of X posts for two accounts, the founder's and the brand's. The Claude app writes the drafts. A person approves every post and posts it by hand. The app never posts by itself.
+
+1. Connect the Claude app as in [Let Claude write the emails](#let-claude-write-the-emails). For the founder's posts, also add the `shubham-ceo-on-twitter` skill to Claude. Without it, Claude writes only the brand's posts.
+2. In **Poster > Settings**, check the accounts, times, brand rules, product facts and search questions.
+3. In **Poster > Today**, type things that really happened. About ten a week gives Claude enough for the founder's plan.
+4. In a new Claude chat, ask: *Run a Poster round in Leader-One.* For the week's plan, ask: *Run the Poster weekly plan in Leader-One.*
+5. Tick the facts Claude asks you to check, then **Approve**, **Edit** or **Skip**.
+6. Click **Open in X**, check that X shows the right account, and post. Then click **Mark as posted**.
+7. Two days later, type the results under **Posted**. Claude learns from them, from your edits and from what you skipped.
+
+Each round reads the product's changelog, merged changes and RBI press releases, and gives Claude three questions to search the web for. A round saves at most 3 drafts, and may save none. Rounds run from 9 AM to 10 PM, India time, at least 90 minutes apart. **Allow a round now** lets one run outside that. A news draft leaves the screen if it is not posted within three days.
+
+The app refuses a post that is too long for X, claims "0% commission" without saying it is for appointments on Pro, or repeats an earlier post.
+
+A GTM Engineer can add notes, edit drafts, post, and type results. Only the owner approves, skips, moves posts and changes settings.
+
+Claude never gets anything about your leads here. Don't type private things about clients in the box, because Claude reads it to write public posts.
+
+---
+
 ## 🗺 What's coming
 
 > [!NOTE]
@@ -301,6 +325,7 @@ Replies show under **Replies** within 5 minutes. Say what they meant, write your
 - [x] Emails that a person checks and approves before sending
 - [x] Replies and opt-outs in one screen
 - [x] Follow-up emails
+- [x] Social media posts, drafted by Claude and approved by a person
 - [ ] A call list for businesses without an email address
 
 **Working on the project?** Start with the [task overview](../../issues/3), which explains every task and who does it.

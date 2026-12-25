@@ -76,6 +76,7 @@ test('every screen sits in one tool and can be opened from the rails', async () 
     const menu = page.match(new RegExp(`<a href="#${v}"[^>]*>`))[0];
     assert.equal(menu.includes('owner-only'), ownerOnly.includes(v), v);
   }
-  assert.deepEqual(ownerOnly, ['backlinks', 'people', 'mail-settings']);
+  assert.deepEqual(ownerOnly, ['backlinks', 'people', 'mail-settings', 'poster-settings']);
   assert.ok(page.indexOf('id="mlPanel"') > page.indexOf('id="v-mail-settings"'), 'email settings are in Mailer');
+  assert.deepEqual(tools.poster, ['poster', 'poster-week', 'poster-posted', 'poster-settings']); assert.doesNotMatch(page, /Coming soon|isn't built yet/);
 });
