@@ -145,7 +145,7 @@ node outreach/reset-password.mjs your-username
 
 Start small, so you can see it work before running a big search.
 
-1. Open **Search** in the left menu.
+1. On the far left, choose **Leader**, then **Search**. Leader, Mailer and Poster are the tools; the menu beside them shows the screens of the open one. Click the open tool again to hide that menu.
 2. Fill in the form:
 
    | Field | Try this first |
@@ -232,7 +232,7 @@ The app can send and read email through Google Workspace. It starts in **test mo
 
 1. Turn on 2-Step Verification for the mailbox, then create an [app password](https://myaccount.google.com/apppasswords).
 2. Copy `.env.example` to a file named `.env`, if you don't have one. Enter the mailbox after `SMTP_USER=` and the app password after `SMTP_PASS=`.
-3. In the app, open **Dashboard** and scroll down to **Email**. Fill in the sender details and your signature, then click **Save**. In the signature, put one detail on each line: thanks, your name, your role, then phone, email or website.
+3. In the app, open **Mailer > Settings**. Fill in the sender details and your signature, then click **Save**. In the signature, put one detail on each line: thanks, your name, your role, then phone, email or website.
 4. Click **Check connection**, and fix anything marked "needs fixing".
 5. Click **Send me a test email**. It shows the design your emails use: logo on top, your signature, then the address and opt-out line.
 
@@ -240,7 +240,7 @@ To use your own logo and seal, replace `logo.png` and `seal.png` in `outreach/br
 
 ### Send to real businesses
 
-Only the owner can do this. In **Dashboard > Email**, click **Turn on real sending**. The app checks your mailbox, domain, details and replies first, and you confirm two points. Anything already approved goes back to **Drafts**, so nothing leaves by surprise. The daily limit starts at 20. **Switch back to test mode** works at any time.
+Only the owner can do this. In **Mailer > Settings**, click **Turn on real sending**. The app checks your mailbox, domain, details and replies first, and you confirm two points. Anything already approved goes back to **Drafts**, so nothing leaves by surprise. The daily limit starts at 20. **Switch back to test mode** works at any time.
 
 Once connected, the app reads the inbox and spam folder every 5 minutes. It never marks, moves or deletes your mail, and keeps only replies from businesses you emailed. Anyone who answers "stop" goes on the do-not-contact list.
 
@@ -263,7 +263,7 @@ For each business Claude writes three versions in different styles, picks the on
 
 Every email has the same pattern: a short opening, three pointers the business can use without you, and a line that offers a call with a link to your booking page. Claude writes the opening and the pointers, and Leader-One adds the last line. When Claude could read the website, each pointer rests on words from it, shown beside the draft. Otherwise the pointers are general advice for that type of business. Emails 2 and 3 bring three new pointers each, and email 4 is a short goodbye.
 
-In **Dashboard > Email** you can list what you offer, paste messages you wrote so Claude can copy your style, and add work you have really done. Claude also learns from the changes you make before approving, and from drafts you skip as "Nothing useful to say".
+In **Mailer > Settings** you can list what you offer, paste messages you wrote so Claude can copy your style, and add work you have really done. Claude also learns from the changes you make before approving, and from drafts you skip as "Nothing useful to say".
 
 The app refuses a draft that uses marketing words, repeats a sentence from another email, or has the same style as the one before it.
 
@@ -286,7 +286,7 @@ A business that doesn't answer can get up to three more emails, 3, 7 and 7 worki
 
 ### Answer replies
 
-Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. **Offer a call** adds a sentence that fits what you wrote, with a link to your booking page, which you set in **Dashboard > Email**. Anyone who asks to stop is blocked at once.
+Replies show under **Replies** within 5 minutes. Say what they meant, write your answer and click **Send**. **Offer a call** adds a sentence that fits what you wrote, with a link to your booking page, which you set in **Mailer > Settings**. Anyone who asks to stop is blocked at once.
 
 **What works** shows how many businesses replied, were interested or asked to stop.
 
