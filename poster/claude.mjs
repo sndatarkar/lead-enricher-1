@@ -38,6 +38,7 @@ IDEAS
 - Ideas from "box" are true things typed by our own people. Use them first.
 - A PR and a changelog line about the same change are one idea. Put both ids in idea_ids.
 - "used_by" names the voices that already have a post from an idea. Write it for the other voice. Only an idea from the box may be used twice by one voice.
+- Ideas from "news" are only headlines from news sites. Open the link and read it first. For a rule, tax or fee, check the official source too, or add a confirm line.
 - A product post says what changed for a host or guest. No code, names of people, PR numbers, internal numbers or internal detail.
 - Regular features to try: "India asks Google" once a week, from the box. "What we broke this week" once a week, from fixes. "The monthly receipt" on the 1st, only with numbers from the box.
 
@@ -60,7 +61,7 @@ const TOOLS = [
   { name: 'poster_round', title: 'Start a Poster round', annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, description: 'Starts a round of drafting X posts for Meeticulous in Poster. Returns ideas, search questions, both voices\' rules and what was learned. If it says nothing_to_do, stop.',
     inputSchema: obj({ kind: { type: 'string', enum: ['round', 'week'], description: '"round" for one of the rounds of the day, "week" for the weekly plan.' } }, ['kind']) },
   { name: 'save_post', title: 'Save a post draft', annotations: { readOnlyHint: false, destructiveHint: false }, description: 'Saves one X post as a draft for a person to check. Nothing is posted. If it is refused, fix what it says and try once more.',
-    inputSchema: obj({ round: ROUND, voice: { type: 'string', enum: VOICES }, lane: { type: 'string', enum: LANES, description: 'planned: from the box or a lesson. search: from web search or RBI. pr: a released product change.' }, kind: { type: 'string', enum: KINDS }, text: text('The post, at most 280 characters.'),
+    inputSchema: obj({ round: ROUND, voice: { type: 'string', enum: VOICES }, lane: { type: 'string', enum: LANES, description: 'planned: from the box or a lesson. search: from web search, RBI or business news. pr: a released product change.' }, kind: { type: 'string', enum: KINDS }, text: text('The post, at most 280 characters.'),
       idea_ids: { type: 'array', items: { type: 'integer' }, description: 'Every idea it uses.' }, source_name: text('Who published the source.'), source_url: text('Link to the page you read.'), source_date: text('When it was published, like 2026-12-31, or "undated".'),
       confirm: { type: 'array', items: { type: 'string' }, maxItems: 6, description: 'Facts a person must check before approving.' }, picture: text('What picture to take or make, if one would help.'), first_reply: text('The first reply, for a link.'), day: text('For a planned post: the day, like 2026-12-31.') }, ['round', 'voice', 'lane', 'kind', 'text']) },
   { name: 'finish_round', title: 'Finish the round', annotations: { readOnlyHint: false, destructiveHint: false }, description: 'Ends the round.',
