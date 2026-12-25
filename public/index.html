@@ -16,7 +16,7 @@
     --ok:#86d9a5; --warn:#ffd08a; --err:#ff9c94; }
   * { box-sizing:border-box; }
   html,body { height:100%; }
-  body { margin:0; font:400 16px/1.45 Anek,'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:196px minmax(0,1fr); }
+  body { margin:0; font:400 16px/1.45 Anek,'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text); display:flex; }
   h2,h3 { margin:0; line-height:1.15; } p { margin:0; }
   a { color:var(--gold); text-decoration:none; } a:hover { text-decoration:underline; }
   :focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
@@ -36,19 +36,26 @@
   input::placeholder,textarea::placeholder { color:var(--soft); opacity:1; }
   label { display:block; margin-bottom:5px; }
 
-  /* side menu */
-  aside { background:var(--nav); display:flex; flex-direction:column; padding:22px 14px; height:100vh; }
-  .brand { font-weight:700; font-size:21px; font-stretch:112%; padding:0 10px 20px; }
+  /* two rails: the tools, then the open tool's screens */
+  aside { background:var(--nav); display:flex; flex-direction:column; flex:none; width:196px; height:100vh; padding:22px 14px; overflow-y:auto; }
+  #rail { width:92px; padding:16px 8px; gap:4px; border-right:1px solid var(--line); }
+  #rail .mark { font-size:26px; line-height:1; text-align:center; padding:2px 0 16px; color:var(--gold); }
+  #rail .tool { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 4px; border:0; border-radius:6px; background:transparent; color:var(--soft); font-weight:400; font-size:15px; line-height:1.2; }
+  #rail .tool:hover { background:var(--panel); color:var(--text); text-decoration:none; } #rail .tool.on { background:var(--mute); color:var(--text); font-weight:600; }
+  #rail svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .badge { position:absolute; top:5px; right:12px; min-width:20px; padding:1px 5px; border-radius:10px; background:var(--gold); color:var(--on-gold); font-size:13px; font-weight:700; text-align:center; } .badge:empty { display:none; }
+  .rail-foot { margin-top:auto; display:flex; flex-direction:column; gap:4px; } #meName { padding:8px 2px 0; font-size:14px; text-align:center; color:var(--soft); overflow-wrap:anywhere; }
+  #toolName { font-weight:700; font-size:21px; font-stretch:112%; padding:0 10px 20px; }
   nav { display:flex; flex-direction:column; gap:2px; }
   nav a { display:flex; justify-content:space-between; gap:10px; padding:9px 10px; border-radius:6px; color:var(--soft); }
   nav a:hover { color:var(--text); text-decoration:none; background:var(--panel); }
   nav a.on { background:var(--mute); color:var(--text); font-weight:600; }
-  .side-foot { margin-top:auto; padding:10px; color:var(--soft); } .side-foot p { margin:14px 0 8px; color:var(--text); overflow-wrap:anywhere; }
+  .live { margin-top:auto; padding:10px; color:var(--soft); }
   .live-dot { display:inline-block; width:9px; height:9px; border-radius:50%; border:2px solid var(--edge); margin-right:8px; }
   .live-dot.on { background:var(--ok); border-color:var(--ok); }
 
   /* page frame */
-  main { min-width:0; height:100vh; display:flex; flex-direction:column; }
+  main { flex:1; min-width:0; height:100vh; display:flex; flex-direction:column; }
   .topbar { display:flex; align-items:center; gap:10px 12px; flex-wrap:wrap; padding:20px 26px 16px; border-bottom:1px solid var(--line); }
   .topbar h2 { font-size:30px; font-weight:700; font-stretch:108%; }
   .topbar .spacer { flex:1; }
@@ -156,8 +163,9 @@
   @media (max-width:1240px) { .em-cols { grid-template-columns:1fr; } }
   @media (max-width:1080px) { .split { grid-template-columns:minmax(0,1fr) 370px; } .summary { grid-template-columns:1fr; } }
   @media (max-width:860px) {
-    body { display:flex; flex-direction:column; } main { flex:1; height:auto; min-height:0; width:100%; }
-    aside { height:auto; flex-direction:row; align-items:center; padding:10px 12px; overflow-x:auto; } .brand { padding:0 10px 0 4px; font-size:18px; white-space:nowrap; } nav { flex-direction:row; } nav a { white-space:nowrap; } nav a span:last-child:not(:first-child),.live,.side-foot p { display:none; } .side-foot { margin:0 0 0 auto; padding:0 0 0 8px; } .side-foot button { white-space:nowrap; }
+    body { flex-direction:column; } main { flex:1; height:auto; min-height:0; width:100%; }
+    aside,#rail { width:100%; height:auto; flex-direction:row; align-items:center; padding:8px 12px; overflow-x:auto; } #rail { border-right:0; border-bottom:1px solid var(--line); } #rail .tool { padding:7px 8px; font-size:14px; white-space:nowrap; } #rail .badge { top:2px; right:4px; }
+    .rail-foot { flex-direction:row; align-items:center; margin:0 0 0 auto; } #rail .mark,#meName,#toolName,.live { display:none; } nav { flex-direction:row; } nav a { white-space:nowrap; }
     .topbar { padding:14px 16px; } .topbar h2 { font-size:26px; } .view { padding:16px 16px 50px; } .grid2,.gm-form { grid-template-columns:1fr; } .facts { grid-template-columns:1fr 1fr; gap:18px 0; } .facts div:nth-child(3) { border:0; }
     .filters { padding:12px 16px; } .filters input { width:100%; } .split { grid-template-columns:1fr; } .lead { padding:12px 16px; gap:12px; }
     #lead { display:none; } #lead.open { display:block; position:fixed; inset:0; z-index:20; border:0; padding:18px 16px 40px; } #back,.back { display:inline-block; }
@@ -171,18 +179,30 @@
 <body>
 <div id="loadbar"></div>
 
-<aside>
-  <div class="brand">Leader-One</div>
+<aside id="rail" aria-label="Tools">
+  <div class="mark" title="Leader-One" aria-hidden="true">◆</div>
+  <button class="tool" data-tool="leader" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg><span>Leader</span></button>
+  <button class="tool" data-tool="mailer" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg><span>Mailer</span><span class="badge nums" id="toolReplies"></span></button>
+  <button class="tool" data-tool="poster" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M15.5 8.5h.01"/></svg><span>Poster</span></button>
+  <div class="rail-foot">
+    <a href="#people" data-v="people" class="tool owner-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 5.5a3.5 3.5 0 0 1 0 6.5M18 15c2.2.8 3.5 2.5 3.5 5"/></svg><span>People</span></a>
+    <p id="meName"></p>
+    <button class="tool" id="signOut">Sign out</button>
+  </div>
+</aside>
+<aside id="rail2" aria-labelledby="toolName">
+  <div id="toolName"></div>
   <nav id="nav">
     <a href="#dashboard" data-v="dashboard"><span>Dashboard</span></a>
     <a href="#leads" data-v="leads"><span>Leads</span><span class="nums" id="nav-leads"></span></a>
-    <a href="#emails" data-v="emails"><span>Emails</span><span class="nums" id="nav-emails"></span></a>
-    <a href="#replies" data-v="replies"><span>Replies</span><span class="nums" id="nav-replies"></span></a>
     <a href="#scrape" data-v="scrape"><span>Search</span></a>
     <a href="#backlinks" data-v="backlinks" class="owner-only"><span>Backlinks</span></a>
-    <a href="#people" data-v="people" class="owner-only"><span>People</span></a>
+    <a href="#emails" data-v="emails"><span>Emails</span><span class="nums" id="nav-emails"></span></a>
+    <a href="#replies" data-v="replies"><span>Replies</span><span class="nums" id="nav-replies"></span></a>
+    <a href="#mail-settings" data-v="mail-settings" class="owner-only"><span>Settings</span></a>
+    <a href="#poster" data-v="poster"><span>Coming soon</span></a>
   </nav>
-  <div class="side-foot"><div class="live"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Not searching</span></div><p id="meName"></p><button class="ghost small" id="signOut">Sign out</button></div>
+  <div class="live"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Not searching</span></div>
 </aside>
 
 <main>
@@ -209,22 +229,6 @@
       <p id="bkFirst"></p><p id="bkSecond" style="margin-top:4px"></p>
       <form class="row" id="bkForm" style="margin-top:16px"><div style="flex:1 1 320px"><label for="bkFolder">Folder for the second copy</label><input id="bkFolder" style="width:100%" placeholder="G:\My Drive" autocomplete="off" spellcheck="false"></div><button>Save folder</button><button type="button" class="ghost" id="bkNow">Back up now</button></form>
       <p class="dim" style="margin-top:10px">Backups hold people's contact details, so use a private folder that isn't shared. Leave it empty to keep copies on this PC only.</p>
-    </div></div>
-    <div class="panel hidden" id="mlPanel"><h3 class="panel-h">Email</h3><div class="panel-b">
-      <p id="mlMode"></p><p id="mlState" style="margin-top:4px"></p>
-      <div class="act" style="max-width:320px"><button type="button" class="ghost" id="glOpen"></button></div>
-      <form class="row" id="mlForm" style="margin-top:16px">
-        <div style="flex:1 1 200px"><label for="mlName">Sender name</label><input id="mlName" style="width:100%" maxlength="80" required></div>
-        <div style="flex:1 1 200px"><label for="mlLegal">Business name</label><input id="mlLegal" style="width:100%" maxlength="120" required></div>
-        <div style="flex:1 1 320px"><label for="mlAddr">Postal address</label><input id="mlAddr" style="width:100%" maxlength="300" required></div>
-        <div style="flex:1 1 100%"><label for="mlSig">Signature, one detail on each line</label><textarea id="mlSig" rows="5" style="width:100%" maxlength="400" placeholder="Thank you,&#10;Your name&#10;Your role&#10;Phone number&#10;Website"></textarea></div>
-        <div style="flex:1 1 45%"><label for="mlServ">What you offer, one on each line</label><textarea id="mlServ" rows="6" style="width:100%" maxlength="2000" placeholder="Websites&#10;Google search (SEO)"></textarea></div>
-        <div style="flex:1 1 45%"><label for="mlVoice">Messages you wrote, so Claude can copy your style</label><textarea id="mlVoice" rows="6" style="width:100%" maxlength="8000" placeholder="Paste 3 to 5 messages. Take out names and phone numbers first."></textarea></div>
-        <div style="flex:1 1 100%"><label for="mlProof">Work you have really done, one on each line. Claude may mention it, so write only what is true</label><textarea id="mlProof" rows="5" style="width:100%" maxlength="4000" placeholder="Name of client, what you did, what changed"></textarea></div>
-        <div style="flex:1 1 320px"><label for="mlBook">Your booking page, where people pick a time to talk</label><input id="mlBook" style="width:100%" maxlength="300" placeholder="https://" spellcheck="false" autocomplete="off"></div>
-        <div style="flex:1 1 240px"><label for="mlTest">Send test emails to</label><input id="mlTest" type="email" style="width:100%" required></div>
-        <button>Save</button><button type="button" class="ghost" id="mlCheck">Check connection</button><button type="button" class="ghost" id="mlSend">Send me a test email</button></form>
-      <div id="mlChecks" role="status" style="margin-top:12px"></div>
     </div></div>
   </section>
 
@@ -277,6 +281,31 @@
     </div>
     <div class="split"><div id="rpList"></div><section id="rp" aria-label="Conversation"><p class="dim">Choose a reply on the left.</p></section></div>
     <div id="rpResults" class="hidden"></div>
+  </section>
+
+  <!-- ============ EMAIL SETTINGS (owner) ============ -->
+  <section class="view hidden" id="v-mail-settings">
+    <div class="panel hidden" id="mlPanel"><h3 class="panel-h">Email</h3><div class="panel-b">
+      <p id="mlMode"></p><p id="mlState" style="margin-top:4px"></p>
+      <div class="act" style="max-width:320px"><button type="button" class="ghost" id="glOpen"></button></div>
+      <form class="row" id="mlForm" style="margin-top:16px">
+        <div style="flex:1 1 200px"><label for="mlName">Sender name</label><input id="mlName" style="width:100%" maxlength="80" required></div>
+        <div style="flex:1 1 200px"><label for="mlLegal">Business name</label><input id="mlLegal" style="width:100%" maxlength="120" required></div>
+        <div style="flex:1 1 320px"><label for="mlAddr">Postal address</label><input id="mlAddr" style="width:100%" maxlength="300" required></div>
+        <div style="flex:1 1 100%"><label for="mlSig">Signature, one detail on each line</label><textarea id="mlSig" rows="5" style="width:100%" maxlength="400" placeholder="Thank you,&#10;Your name&#10;Your role&#10;Phone number&#10;Website"></textarea></div>
+        <div style="flex:1 1 45%"><label for="mlServ">What you offer, one on each line</label><textarea id="mlServ" rows="6" style="width:100%" maxlength="2000" placeholder="Websites&#10;Google search (SEO)"></textarea></div>
+        <div style="flex:1 1 45%"><label for="mlVoice">Messages you wrote, so Claude can copy your style</label><textarea id="mlVoice" rows="6" style="width:100%" maxlength="8000" placeholder="Paste 3 to 5 messages. Take out names and phone numbers first."></textarea></div>
+        <div style="flex:1 1 100%"><label for="mlProof">Work you have really done, one on each line. Claude may mention it, so write only what is true</label><textarea id="mlProof" rows="5" style="width:100%" maxlength="4000" placeholder="Name of client, what you did, what changed"></textarea></div>
+        <div style="flex:1 1 320px"><label for="mlBook">Your booking page, where people pick a time to talk</label><input id="mlBook" style="width:100%" maxlength="300" placeholder="https://" spellcheck="false" autocomplete="off"></div>
+        <div style="flex:1 1 240px"><label for="mlTest">Send test emails to</label><input id="mlTest" type="email" style="width:100%" required></div>
+        <button>Save</button><button type="button" class="ghost" id="mlCheck">Check connection</button><button type="button" class="ghost" id="mlSend">Send me a test email</button></form>
+      <div id="mlChecks" role="status" style="margin-top:12px"></div>
+    </div></div>
+  </section>
+
+  <!-- ============ POSTER ============ -->
+  <section class="view hidden" id="v-poster">
+    <div class="panel"><h3 class="panel-h">Social media posts will live here</h3><div class="panel-b"><p>Poster isn't built yet. Leader and Mailer work as before.</p></div></div>
   </section>
 
   <!-- ============ SEARCH ============ -->
@@ -397,31 +426,46 @@ function loadEnd(){ _loads=Math.max(0,_loads-1); if(_loads)return; const b=$('#l
 async function api(url,opts){ loadStart(); try{ return await (await fetch(url,opts)).json(); } finally{ loadEnd(); } }
 
 // ---------- routing ----------
-const VIEWS=['dashboard','leads','emails','replies','scrape','backlinks','people'];
+const VIEWS=['dashboard','leads','scrape','backlinks','emails','replies','mail-settings','poster','people'];
+const OWNER_VIEWS=['backlinks','people','mail-settings'];
+const TOOLS={leader:['dashboard','leads','scrape','backlinks'],mailer:['emails','replies','mail-settings'],poster:['poster']}; // People belongs to no tool
+let TOOL='', railOpen=true; const LAST={}; // LAST: the screen each tool was left on
 let ME={}; const isOwner=()=>ME.role==='owner';
-const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
+const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies','mail-settings':'Email settings',poster:'Poster',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
 function route(){
-  let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&(v==='backlinks'||v==='people'))) v='dashboard';
+  let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&OWNER_VIEWS.includes(v))) v='dashboard';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v));
-  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  TOOL=Object.keys(TOOLS).find(t=>TOOLS[t].includes(v))||''; if(TOOL) LAST[TOOL]=v;
+  $$('aside a').forEach(a=>{ const on=a.dataset.v===v; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  paintRails();
   $('#viewTitle').textContent=TITLES[v];
   ['#regradeBtn','#exportBtn'].forEach(b=>$(b).classList.toggle('hidden',v!=='dashboard'&&v!=='leads'));
   if(v==='dashboard') loadDash();
   if(v==='leads') loadLeads();
   if(v==='emails') loadEmails(); else emSave();
   if(v==='replies') loadReplies();
+  if(v==='mail-settings') loadMail();
   if(v==='scrape') loadSchedules();
   if(v==='backlinks') loadBacklinks();
   if(v==='people') loadPeople();
 }
 window.addEventListener('hashchange',route);
+function paintRails(){
+  $$('#rail [data-tool]').forEach(b=>{ const on=b.dataset.tool===TOOL; b.classList.toggle('on',on); b.setAttribute('aria-expanded',on&&railOpen); });
+  $('#rail2').classList.toggle('hidden',!TOOL||!railOpen); if(!TOOL) return;
+  $('#toolName').textContent=cap(TOOL); $('.live').classList.toggle('hidden',TOOL!=='leader');
+  $$('#nav a').forEach(a=>a.classList.toggle('hidden',!TOOLS[TOOL].includes(a.dataset.v)));
+}
+// another tool: open it where it was left. The open tool: hide or show its screens.
+$('#rail').onclick=e=>{ const t=e.target.closest('[data-tool]')?.dataset.tool; if(!t) return;
+  if(t===TOOL){ railOpen=!railOpen; paintRails(); } else { railOpen=true; location.hash='#'+(LAST[t]||TOOLS[t][0]); } };
 
 // ---------- dashboard ----------
 let STATS=null;
 const pct = n => STATS&&STATS.total?`${Math.round(100*n/STATS.total)}% of leads`:'';
 function showTotal(){ $('#nav-leads').textContent = STATS.total?STATS.total.toLocaleString():''; }
 async function loadDash(){
-  if(isOwner()){ loadBackup(); loadMail(); }
+  if(isOwner()) loadBackup();
   STATS = await api('/api/gmaps/stats'); showTotal();
   const g=STATS.grade||{}, pr=STATS.priority||{}, p1=pr.P1||0;
   $('#dashCards').innerHTML = `<div class="first"><b class="nums">${p1.toLocaleString()}</b><span>${p1===1?'business':'businesses'} to contact first</span><button id="openFirst">${p1?'Open the list':'Find businesses'}</button></div>
@@ -596,7 +640,7 @@ async function emApi(path,body){
   catch{ return {failed:true,error:'Something went wrong. Check that the app is still running, then try again.'}; }
 }
 async function loadSending(){
-  const s=await emApi('/sending'); if(s.failed) return; SEND=s; $('#nav-replies').textContent=s.replies||'';
+  const s=await emApi('/sending'); if(s.failed) return; SEND=s; $('#nav-replies').textContent=$('#toolReplies').textContent=s.replies||''; $('#toolReplies').title=s.replies?'Replies waiting':'';
   $('#emState').textContent=s.paused?'Sending is paused. '+(s.pausedReason||''):s.live?`Real sending is on: ${s.sent} of ${s.cap} sent today`:'Test mode: emails go to the owner only';
   $('#emState').style.color=s.paused||s.live?'var(--warn)':'';
   $('#emPause').textContent=s.paused?'Resume sending':'Pause sending'; $('#emPause').disabled=s.paused&&!isOwner(); $('#emPause').title=s.paused&&!isOwner()?'Only the owner can resume sending':'';

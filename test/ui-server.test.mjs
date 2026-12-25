@@ -64,3 +64,18 @@ test('choosing a second folder saves a copy there', async () => {
   assert.equal((await post('/api/backup/now'))[1].first.ok, true);
   assert.equal((await (await fetch(base + '/api/backup', { headers: h })).json()).folder, drive);
 });
+test('every screen sits in one tool and can be opened from the rails', async () => {
+  const page = await (await fetch(base + '/', { headers: await login() })).text();
+  const list = (name) => new Function('return ' + page.match(new RegExp(`const ${name}=(.+?);`))[1])();
+  const tools = list('TOOLS'), views = list('VIEWS'), ownerOnly = list('OWNER_VIEWS');
+  assert.deepEqual(Object.keys(tools), ['leader', 'mailer', 'poster']);
+  assert.deepEqual([...Object.values(tools).flat(), 'people'].sort(), [...views].sort());
+  for (const t of Object.keys(tools)) assert.match(page, new RegExp(`<button[^>]+data-tool="${t}"`));
+  for (const v of views) {
+    assert.match(page, new RegExp(`<section class="view[^"]*" id="v-${v}"`));
+    const menu = page.match(new RegExp(`<a href="#${v}"[^>]*>`))[0];
+    assert.equal(menu.includes('owner-only'), ownerOnly.includes(v), v);
+  }
+  assert.deepEqual(ownerOnly, ['backlinks', 'people', 'mail-settings']);
+  assert.ok(page.indexOf('id="mlPanel"') > page.indexOf('id="v-mail-settings"'), 'email settings are in Mailer');
+});
