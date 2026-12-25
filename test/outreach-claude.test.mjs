@@ -92,12 +92,13 @@ test('the home page and its most useful pages are read as plain text', async () 
 });
 test('the connector speaks to Claude over its own input and output', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'conn-')), file = path.join(dir, 'leads.db'), db = new DatabaseSync(file); const q = initGmaps(db); initOutreach(db); seedLead({ db }, { name: 'Ten Clinic' }); db.close();
-  const c = spawn(process.execPath, ['claude-connector.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DB_FILE: file } }); t.after(() => c.kill()); let out = ''; c.stdout.on('data', d => { out += d; });
+  const c = spawn(process.execPath, ['claude-connector.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DB_FILE: file, POSTER_OFFLINE: '1' } }); t.after(() => c.kill()); let out = ''; c.stdout.on('data', d => { out += d; });
   const ask = async (id, method, params) => { c.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); for (let i = 0; i < 120 && c.exitCode === null; i++) { const hit = out.split('\n').filter(Boolean).map(l => JSON.parse(l)).find(m => m.id === id); if (hit) return hit; await new Promise(r => setTimeout(r, 25)); } throw new Error('no answer'); };
   assert.equal((await ask(0, 'server/discover', {})).error.code, -32601); // newer clients then use the handshake below
   assert.equal((await ask(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).result.protocolVersion, '2025-06-18'); c.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\nnot json\n');
-  assert.equal((await ask(2, 'tools/list')).result.tools.length, 5); const r = (await ask(3, 'tools/call', { name: 'businesses_to_write', arguments: {} })).result; assert.match(r.content[0].text, /Ten Clinic/); assert.ok(!r.isError);
+  assert.equal((await ask(2, 'tools/list')).result.tools.length, 8); const r = (await ask(3, 'tools/call', { name: 'businesses_to_write', arguments: {} })).result; assert.match(r.content[0].text, /Ten Clinic/); assert.ok(!r.isError);
   assert.equal((await ask(4, 'tools/call', { name: 'read_business', arguments: { id: 'x' } })).result.isError, true); assert.equal((await ask(5, 'tools/call', { name: 'approve', arguments: {} })).error.code, -32602);
+  const p = (await ask(6, 'tools/call', { name: 'poster_round', arguments: { kind: 'round' } })).result; assert.match(p.content[0].text, /rules|nothing_to_do/); assert.ok(!p.isError);
   const done = new Promise(r => c.once('exit', r)); c.stdin.end(); await done; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); // closes with the Claude app
 });
 

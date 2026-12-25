@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Meeticulous — What's new</title>
+    <link>https://meeticulous.com/changelog</link>
+    <atom:link href="https://meeticulous.com/changelog/rss.xml" rel="self" type="application/rss+xml" />
+    <description>Every feature, improvement and fix shipped to Meeticulous.</description>
+    <language>en-in</language>
+    <lastBuildDate>Thu, 24 Dec 2026 06:30:00 GMT</lastBuildDate>
+    <item>
+      <title>v1.4.0 · Dhanush — Member passes, new pages and fairer late cancellations</title>
+      <link>https://meeticulous.com/changelog/1.4.0</link>
+      <guid isPermaLink="true">https://meeticulous.com/changelog/1.4.0</guid>
+      <pubDate>Thu, 24 Dec 2026 06:30:00 GMT</pubDate>
+      <category>New</category><category>Improved</category><category>Fixed</category><category>Security</category>
+      <description>&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;A guest’s memberships now appear as member passes in folders: Free, Monthly, Yearly and Past.&lt;/li&gt;&lt;li&gt;Hosts can choose a pass style for their membership and a colour for each tier.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned the homepage opening, the About page and the booking software page.&lt;/li&gt;&lt;li&gt;Redesigned seven comparison pages: Calendly, Cal.com, Acuity, Setmore, SimplyBook.me, TidyCal and Zoho Bookings.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixed&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed festival greetings and three other kinds of email to hosts and guests never being sent.&lt;/li&gt;&lt;li&gt;Fixed membership tiers that nobody can join yet showing a price and an Unlock button.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Security&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Your account now belongs to whoever proves its email or phone; hosts are signed out on other devices once at their next Google or LinkedIn sign-in.&lt;/li&gt;&lt;li&gt;Product downloads are now checked against the paid order.&lt;/li&gt;&lt;/ul&gt;</description>
+    </item>
+<item>
+      <title>v1.3.5 · Dhanush — New menus, reviews on every listing and clearer cookie choices</title>
+      <link>https://meeticulous.com/changelog/1.3.5</link>
+      <guid isPermaLink="true">https://meeticulous.com/changelog/1.3.5</guid>
+      <pubDate>Wed, 23 Dec 2026 06:30:00 GMT</pubDate>
+      <category>New</category><category>Improved</category><category>Fixed</category><category>Security</category>
+      <description>&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Added reviews to service, product and course pages, including reviews from enrolled course buyers.&lt;/li&gt;&lt;li&gt;Added search to the Community, with topics and an audience filter in the new top bar.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Redesigned the Your page editor, with a live preview, LinkedIn connect and sheets that fit phones.&lt;/li&gt;&lt;li&gt;Redesigned the homepage, and the Memberships page in the dashboard.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixed&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed the GST calculator offering old rates; it now uses 0%, 5%, 18% and 40%.&lt;/li&gt;&lt;li&gt;Fixed public pages disagreeing on reminder times, the free WhatsApp reminder period and GST invoices.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Security&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Google Analytics, Meta, Clarity and PostHog now load only after you allow them in the cookie choices.&lt;/li&gt;&lt;li&gt;Updated the privacy page to describe how those choices work.&lt;/li&gt;&lt;/ul&gt;</description>
+    </item>
+<item>
+      <title>v1.2.0 · Chakra — Booking widget, badges and redesigned emails</title>
+      <link>https://meeticulous.com/changelog/1.2.0</link>
+      <guid isPermaLink="true">https://meeticulous.com/changelog/1.2.0</guid>
+      <pubDate>Tue, 08 Dec 2026 06:30:00 GMT</pubDate>
+      <category>New</category><category>Improved</category><category>Fixed</category><category>Security</category>
+      <description>&lt;h3&gt;New&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Added an inline booking widget: paste one snippet, or install the WordPress plugin, to show your booking page on your own site.&lt;/li&gt;&lt;li&gt;Added badges for a business email, tenure, a featured testimonial and five-star reviews, with a Grow › Badges tab that shows your progress.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Improved&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;All emails now share one design, with Help, Privacy, Terms and Refunds links in the footer.&lt;/li&gt;&lt;li&gt;Improved the product checkout: pick your state from a searchable list, see your billing address on the GST invoice, and see the Platform Fee and its GST on separate lines.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Fixed&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Fixed new sign-ups failing at account creation.&lt;/li&gt;&lt;li&gt;Fixed the review dialog not opening for guests on mobile.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Security&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Tightened access to phone numbers and the checks on billing and payouts.&lt;/li&gt;&lt;li&gt;Authenticator apps now show “Meeticulous” as the issuer for admin two-factor codes.&lt;/li&gt;&lt;/ul&gt;</description>
+    </item>
+</channel></rss>
