@@ -6,12 +6,12 @@ import { addNote, gather, offered } from '../poster/sources.mjs';
 
 const file = (n) => fs.readFileSync(new URL(`./fixtures/poster/${n}`, import.meta.url), 'utf8');
 const PRS = JSON.parse(file('prs.json')), RELEASES = JSON.parse(file('releases.json')), DAY = 86_400_000;
-const NAMES = ['Merged PRs', 'Product updates', 'RBI'];
+const NAMES = ['Merged PRs', 'Product updates', 'RBI', 'Business news'];
 // answers like the real sites do; `over` replaces one of them
 function world(over = {}) {
   const w = makeWorld({ now: Date.parse('2026-12-25T06:30:00Z') }), calls = [];
   const get = async (u, o) => {
-    calls.push(u); const which = u.includes('api.github.com') ? (u.includes('base=main') ? 'releases' : 'prs') : u.includes('rbi.org.in') ? 'rbi' : 'changelog';
+    calls.push(u); const which = u.includes('api.github.com') ? (u.includes('base=main') ? 'releases' : 'prs') : u.includes('rbi.org.in') ? 'rbi' : u.includes('meeticulous.com') ? 'changelog' : 'news';
     if (over[which]) return over[which](u, o);
     if (which === 'prs') return Response.json(u.endsWith('page=1') ? PRS : []);
     return which === 'releases' ? Response.json(RELEASES) : new Response(file(which + '.xml'));
@@ -49,7 +49,7 @@ test('changelog lines become ideas, without Security, once', async () => {
   assert.doesNotMatch(JSON.stringify(log), /proves its email|checked against the paid order|load only after/);
 });
 test('old changes do not flood the first round', async () => {
-  const w = world(); await w.run(); const product = () => w.offered().filter(i => i.source !== 'rbi');
+  const w = world(); await w.run(); const product = () => w.offered().filter(i => !['rbi', 'news'].includes(i.source));
   assert.equal(product().length, 10); assert.ok(product().every(i => i.happened_at >= w.clock.now() - 14 * DAY));
   w.clock.add(20 * DAY); assert.equal(product().length, 0); assert.equal(w.offered().length, 0);
 });
@@ -63,11 +63,21 @@ test('RBI items are read in India time, without the daily market notices', async
   assert.equal(rbi.length, 3); assert.ok(!rbi.some(i => /Auction/.test(i.title)));
   const pay = rbi.find(i => /Customer Protection/.test(i.title)); assert.equal(pay.happened_at, Date.parse('2026-12-24T16:50:00+05:30')); assert.equal(pay.link, 'https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13807&Mode=0'); assert.doesNotMatch(pay.body, /<|&nbsp;/);
 });
+test('business news keeps recent headlines on our subjects, once', async () => {
+  const w = world(); await w.run(); await w.run(); const news = w.offered().filter(i => i.source === 'news');
+  assert.deepEqual(news.map(i => i.title), ['WhatsApp Business users report disruptions as SIM binding rolls out', 'UPI payments above ₹2,000: Govt gives no date for merchant fee rollout']);
+  assert.equal(news[1].link, 'https://www.business-standard.com/finance/upi-fee-1.html'); assert.equal(news[1].happened_at, Date.parse('2026-12-24T09:44:45+05:30')); assert.doesNotMatch(news[1].body, /<|&nbsp;/);
+  w.clock.add(8 * DAY); assert.ok(!w.offered().some(i => i.source === 'news'));
+});
+test('one news site failing keeps the headlines of the other', async () => {
+  const w = world({ news: (u) => u.includes('medianama') ? new Response('', { status: 403 }) : new Response(file('news.xml')) });
+  assert.deepEqual(await w.run(), { failed: ['Business news'] }); assert.ok(w.offered().some(i => i.source === 'news'));
+});
 test('one source failing leaves the others', async () => {
   const page = () => new Response('<html>Sorry</html>'), hang = (u, o) => new Promise((_, no) => { const t = setTimeout(() => {}, 5000); o.signal.addEventListener('abort', () => { clearTimeout(t); no(o.signal.reason); }); });
-  for (const [over, name, source] of [[{ prs: () => new Response('{"message":"rate limit"}', { status: 403 }) }, NAMES[0], 'pr'], [{ releases: () => Response.json({ message: 'odd' }) }, NAMES[0], 'pr'], [{ changelog: hang }, NAMES[1], 'changelog'], [{ rbi: page }, NAMES[2], 'rbi'], [{ rbi: () => { throw new Error('offline'); } }, NAMES[2], 'rbi']]) {
+  for (const [over, name, source] of [[{ prs: () => new Response('{"message":"rate limit"}', { status: 403 }) }, NAMES[0], 'pr'], [{ releases: () => Response.json({ message: 'odd' }) }, NAMES[0], 'pr'], [{ changelog: hang }, NAMES[1], 'changelog'], [{ rbi: page }, NAMES[2], 'rbi'], [{ rbi: () => { throw new Error('offline'); } }, NAMES[2], 'rbi'], [{ news: page }, NAMES[3], 'news']]) {
     const w = world(over); assert.deepEqual(await w.run({ limit: 80 }), { failed: [name] }, name);
-    const saved = new Set(w.all().map(i => i.source)); assert.ok(!saved.has(source)); assert.equal(saved.size, 2);
+    const saved = new Set(w.all().map(i => i.source)); assert.ok(!saved.has(source)); assert.equal(saved.size, 3);
   }
 });
 test('a huge answer is cut off', async () => { const w = world({ changelog: () => new Response('<item>' + 'x'.repeat(4_000_000)) }); assert.deepEqual((await w.run()).failed, ['Product updates']); });

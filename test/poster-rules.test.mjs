@@ -45,4 +45,12 @@ test('set-up can run twice and a changed setting survives', () => {
   assert.match(s.brandRules, /Never attack a competitor/); assert.match(s.facts, /₹1,199/);
   assert.deepEqual(O.db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'poster_%' ORDER BY name`).all().map(r => r.name), ['poster_ideas', 'poster_posts', 'poster_rounds']);
 });
+test('a database from before business news keeps its ideas and can take news', () => {
+  const { O } = makeWorld(), { db } = O, now = O.db.prepare(`SELECT sql FROM sqlite_master WHERE name='poster_ideas'`).get().sql;
+  db.exec('DROP TABLE poster_ideas'); db.exec(now.replace(",'news'", '')); // the table as it was
+  const add = (source, ref) => db.prepare(`INSERT INTO poster_ideas (id,source,ref,title,body,link,happened_at,state,note,added_by,created_at) VALUES (?,?,?,'t','b','l',1,'used',1,2,3)`).run(ref.length, source, ref);
+  add('rbi', 'seven77'); assert.throws(() => add('news', 'x')); const before = db.prepare('SELECT * FROM poster_ideas').all();
+  initPoster(O); initPoster(O); assert.deepEqual(db.prepare('SELECT * FROM poster_ideas').all(), before);
+  add('news', 'x'); assert.throws(() => add('other', 'xy')); assert.throws(() => db.prepare(`INSERT INTO poster_ideas (source,ref,title,state,created_at) VALUES ('rbi','seven77','t','new',1)`).run(), /UNIQUE/);
+});
 test('a hyphen does not hide a commission claim', () => { for (const t of ['We are a zero-commission platform', '0%-commission bookings', '0 % commission']) assert.ok(problems({ text: t, kind: 'tip' }, Date.now()).some(p => p.code === 'commission'), t); });

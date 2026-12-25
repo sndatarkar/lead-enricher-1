@@ -306,7 +306,7 @@ Poster plans a day of X posts for two accounts, the founder's and the brand's. T
 6. Click **Open in X**, check that X shows the right account, and post. Then click **Mark as posted**.
 7. Two days later, type the results under **Posted**. Claude learns from them, from your edits and from what you skipped.
 
-Each round reads the product's changelog, merged changes and RBI press releases, and gives Claude three questions to search the web for. A round saves at most 3 drafts, and may save none. Rounds run from 9 AM to 10 PM, India time, at least 90 minutes apart. **Allow a round now** lets one run outside that. A news draft leaves the screen if it is not posted within three days.
+Each round reads the product's changelog, merged changes, RBI press releases and business news (Business Standard and MediaNama), and gives Claude three questions to search the web for. A round saves at most 3 drafts, and may save none. Rounds run from 9 AM to 10 PM, India time, at least 90 minutes apart. **Allow a round now** lets one run outside that. A news draft leaves the screen if it is not posted within three days.
 
 The app refuses a post that is too long for X, claims "0% commission" without saying it is for appointments on Pro, or repeats an earlier post.
 

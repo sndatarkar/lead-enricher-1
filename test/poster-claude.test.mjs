@@ -18,7 +18,7 @@ function world(start = at('09:00')) {
 
 test('three rounds waking together run once', async () => {
   const w = world(at('15:05')), all = await Promise.all([w.round(), w.round(), w.round()]); assert.equal(all.filter(r => r.rules).length, 1); assert.equal(all.filter(r => /./.test(r.nothing_to_do || '')).length, 2);
-  assert.equal(w.reads(), 5, 'only the first one reads the feeds'); assert.deepEqual(all.find(r => r.rules).failed_sources, ['Merged PRs', 'Product updates', 'RBI']);
+  assert.equal(w.reads(), 7, 'only the first one reads the feeds'); assert.deepEqual(all.find(r => r.rules).failed_sources, ['Merged PRs', 'Product updates', 'RBI', 'Business news']);
 });
 test('rounds keep India hours and the gap, and one extra can be allowed', async () => {
   const w = world(at('08:59')), idle = async () => assert.ok((await w.round()).nothing_to_do), runs = async () => assert.ok((await w.round()).rules);
@@ -47,7 +47,7 @@ test('each round of the day asks its own three questions', async () => {
 });
 test('a post cannot be saved without an open round', async () => {
   const w = world(); assert.match((await w.joke(undefined)).error, /poster_round/); const { round } = await w.round(); assert.match((await w.call('finish_round', { round })).error, /reason/i);
-  assert.equal((await w.call('finish_round', { round, reason: 'Nothing fitted' })).error, undefined); assert.match((await w.joke(round)).error, /poster_round/); assert.deepEqual([lastRound(w.O).reason, lastRound(w.O).saved, lastRound(w.O).failed.length], ['Nothing fitted', 0, 3]);
+  assert.equal((await w.call('finish_round', { round, reason: 'Nothing fitted' })).error, undefined); assert.match((await w.joke(round)).error, /poster_round/); assert.deepEqual([lastRound(w.O).reason, lastRound(w.O).saved, lastRound(w.O).failed.length], ['Nothing fitted', 0, 4]);
   w.clock.add(2 * HOUR); const b = (await w.round()).round; w.clock.add(61 * MIN); assert.match((await w.joke(b)).error, /poster_round/);
 });
 test('ideas Claude passed on are not offered again, but a note of yours is', async () => {

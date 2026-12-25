@@ -3,7 +3,7 @@ import { DEFAULTS } from './rules.mjs';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS poster_ideas (
-  id INTEGER PRIMARY KEY, source TEXT NOT NULL CHECK (source IN ('box','changelog','pr','rbi')),
+  id INTEGER PRIMARY KEY, source TEXT NOT NULL CHECK (source IN ('box','changelog','pr','rbi','news')),
   ref TEXT UNIQUE,            -- where it came from, so it is saved once. Empty for the box
   title TEXT NOT NULL, body TEXT, link TEXT, happened_at INTEGER,
   state TEXT NOT NULL CHECK (state IN ('waiting','new','used','passed')), -- waiting: merged but not released
@@ -26,5 +26,14 @@ CREATE TABLE IF NOT EXISTS poster_posts (
 CREATE INDEX IF NOT EXISTS idx_poster_posts_status ON poster_posts(status);
 `;
 
-export function initPoster(O) { O.db.exec(SCHEMA); }
+export function initPoster(O) {
+  const { db } = O, old = () => db.prepare(`SELECT 1 FROM sqlite_master WHERE name='poster_ideas' AND sql NOT LIKE '%''news''%'`).get();
+  if (!old()) return db.exec(SCHEMA);
+  // SQLite can't change a CHECK, so a table from before business news is copied into a new one
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (old()) { db.exec('ALTER TABLE poster_ideas RENAME TO poster_ideas_old'); db.exec(SCHEMA); db.exec('INSERT INTO poster_ideas SELECT * FROM poster_ideas_old; DROP TABLE poster_ideas_old'); }
+    db.exec('COMMIT');
+  } catch (e) { if (db.isTransaction) db.exec('ROLLBACK'); throw e; }
+}
 export const settings = (O) => ({ ...DEFAULTS, ...O.getSetting('poster', {}) });
