@@ -504,17 +504,19 @@ $('#rail').onclick=e=>{ const t=e.target.closest('[data-tool]')?.dataset.tool; i
 
 // ---------- poster ----------
 const PO_KIND={story:'Story',joke:'Joke',question:'Question',tip:'Tip',numbers:'Numbers',product:'Product change',news:'News',research:'Research'}, PO_LANE={planned:'Planned',search:'Search',pr:'Merged PR',any:'Best one left'}, PO_NO=['not true','not funny','not us','too late'];
-const PO={byId:new Map(), open:{}, ticks:{}, err:{}, many:new Set(), days:[], accounts:{}}; // open: cards being edited, skipped or posted. Kept here so a refresh never loses typing
+const PO={byId:new Map(), open:{}, ticks:{}, err:{}, many:new Map(), days:[], accounts:{}}; // open: cards being edited, skipped or posted. Kept here so a refresh never loses typing
 const poDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 const poTime=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
 const poView=()=>(location.hash||'').slice(1);
 async function poPost(path,body){ try{ return await api('/api/poster'+path,{method:'POST',body:JSON.stringify(body||{})}); }catch{ return {error:"Leader-One isn't answering. Check that it is running."}; } }
 
+const poTicks=p=>{ let t=PO.ticks[p.id]; if(t?.version!==p.version){ t=PO.ticks[p.id]=new Set(); t.version=p.version; } return t; }; // changed words need checking again
 function poCard(p){
   const id=p.id, o=PO.open[id], own=isOwner(), draft=p.status==='draft', ready=p.status==='approved', b=(act,label,cls='ghost')=>`<button type="button" class="${cls}" data-po="${act}">${label}</button>`;
-  const ticks=PO.ticks[id]||(PO.ticks[id]=new Set()), all=p.confirm.every((_,i)=>ticks.has(i));
+  const ticks=poTicks(p), all=p.confirm.every((_,i)=>ticks.has(i));
   const src=p.source?`<span>${p.source.name?esc(p.source.name)+', ':''}${/^\d/.test(p.source.date||'')?poDay(p.source.date)+' '+esc(p.source.date.slice(0,4)):esc(p.source.date||'undated')} ${link(p.source.url,'Open source')}</span>`:'';
   let h=`<div class="po-who"><b>${cap(p.voice)}</b><span>${PO_KIND[p.kind]}</span>${src}${draft&&p.expiresAt?`<span>Post before ${poTime(p.expiresAt)}</span>`:''}${ready?`<span>Post from ${esc(PO.accounts[p.voice]||'')}${p.place?' at '+p.place:''}</span>`:''}${p.postedAt?`<span>${poTime(p.postedAt)} ${p.url?link(p.url,'Open on X'):''}</span>`:''}</div>`;
+  if(o?.theirs) h+=`<div class="po-side"><p>It now says:</p><p class="po-text">${esc(o.theirs)}</p></div>`;
   if(o?.mode==='edit') h+=`<label>The post<textarea data-f="text">${esc(o.text)}</textarea></label><label>First reply, for a link<input data-f="firstReply" style="width:100%" value="${esc(o.firstReply)}"></label>`;
   else h+=`<p class="po-text">${esc(p.text)}</p>`;
   if(o?.mode!=='edit'&&!p.postedAt){
@@ -539,13 +541,13 @@ const poList=(sel,list,none)=>{ $(sel).innerHTML=list.map(poCard).join('')||`<p 
 const poKeep=list=>{ PO.byId=new Map(list.map(p=>[p.id,p])); };
 
 async function loadPoster(){
-  const v=poView(); let j; try{ j=await api('/api/poster/'+({'poster-week':'week','poster-posted':'posted'}[v]||'today')); }catch{ return toast("Leader-One isn't answering"); }
-  if(v!==poView()||j.error) return; PO.last=j; paintPoster();
+  const v=poView(); let j; try{ j=await api('/api/poster/'+({'poster-week':'week','poster-posted':'posted'}[v]||'today')); }catch{ toast("Leader-One isn't answering"); if(PO.lastView===v) paintPoster(); return; }
+  if(v!==poView()||j.error) return; PO.last=j; PO.lastView=v; paintPoster();
 }
 function paintPoster(){
-  const v=poView(), j=PO.last;
+  const v=poView(), j=PO.last; if(j.accounts) PO.accounts=j.accounts;
   if(v==='poster-week'){
-    PO.days=j.days.map(d=>d.day); poKeep([...j.days.flatMap(d=>d.posts),...j.spares]); PO.many=new Set([...PO.many].filter(i=>PO.byId.get(i)?.status==='draft'));
+    PO.days=j.days.map(d=>d.day); poKeep([...j.days.flatMap(d=>d.posts),...j.spares]); PO.many=new Map([...PO.many].filter(([i,seen])=>PO.byId.get(i)?.status==='draft'&&PO.byId.get(i).version===seen));
     $('#poWeek').innerHTML=j.days.map(d=>`<h3 class="po-h">${poDay(d.day)}</h3><div class="po-list">${d.posts.map(poCard).join('')||'<p class="dim">Nothing planned.</p>'}</div>`).join('')+`<h3 class="po-h">Spares</h3><div class="po-list">${j.spares.map(poCard).join('')||'<p class="dim">No spares.</p>'}</div>`;
     poMany(); return;
   }
@@ -553,7 +555,7 @@ function paintPoster(){
     poKeep(j.posts); $('#poSummary').innerHTML=j.summary.length?`<div class="panel" style="margin-bottom:20px"><h3 class="panel-h">What does best</h3><div class="tbl-wrap"><table><thead><tr><th>Account</th><th>Kind</th><th>Posts</th><th>Usual views</th></tr></thead><tbody>${j.summary.map(r=>`<tr><td>${cap(r.voice)}</td><td>${PO_KIND[r.kind]}</td><td class="nums">${r.count}</td><td class="nums">${r.views.toLocaleString('en-IN')}</td></tr>`).join('')}</tbody></table></div></div>`:'<p class="dim" style="margin-bottom:16px">Kinds of post are compared here once a kind has five results.</p>';
     poList('#poPosted',j.posts,'Nothing posted yet.'); return;
   }
-  PO.accounts=j.accounts; poKeep([...j.drafts,...j.ready]); $('#nav-poster').textContent=j.drafts.length||'';
+  poKeep([...j.drafts,...j.ready]); $('#nav-poster').textContent=j.drafts.length||'';
   $('#poWeekly').textContent=`${j.notesThisWeek} true ${j.notesThisWeek===1?'thing':'things'} added in the last 7 days. The Sunday plan needs about ten.`;
   $('#poNotes').innerHTML=j.notes.map(n=>`<li><span>${esc(n.text)}</span>${n.canRemove?`<button type="button" class="copy" data-unnote="${n.id}">Remove</button>`:''}</li>`).join('');
   $('#poPlaces').innerHTML=['founder','brand'].map(w=>`<div class="panel"><h3 class="panel-h">${cap(w)} <span class="dim nums" style="font-size:16px;font-weight:400">${j.counts[w].posted} of ${j.counts[w].limit} posted</span></h3><div class="panel-b">${j.places[w].map(x=>`<div class="po-place"><span class="nums">${x.time||''}</span><span class="dim">${w==='brand'&&x.lane==='search'?'Research':PO_LANE[x.lane]||''}</span>${x.post?`<span title="${esc(x.post.text)}">${x.post.status==='posted'?'<span class="st st-done">Posted</span> ':''}${esc(x.post.text)}</span>`:'<span class="dim">Empty</span>'}</div>`).join('')}</div></div>`).join('');
@@ -567,23 +569,27 @@ $('main').addEventListener('click',async e=>{
   const card=e.target.closest('.po-card'), act=e.target.closest('[data-po]')?.dataset.po; if(!card||!act) return;
   const id=+card.dataset.id, p=PO.byId.get(id), o=PO.open[id]; if(!p) return; delete PO.err[id];
   const open=(x)=>{ PO.open[id]=x; paintPoster(); $(`.po-card[data-id="${id}"] [data-f]`)?.focus(); };
-  if(act==='edit') return open({mode:'edit',text:p.text,firstReply:p.firstReply||'',seen:p.text});
+  if(act==='edit') return open({mode:'edit',text:p.text,firstReply:p.firstReply||'',seen:p.version});
   if(act==='skip') return open({mode:'skip'}); if(act==='posted') return open({mode:'posted',url:''});
   if(act==='numbers') return open({mode:'results',views:p.views??'',likes:p.likes??'',replies:p.replies??'',saves:p.saves??''});
   if(act==='close'){ delete PO.open[id]; return paintPoster(); }
-  const [path,body]={ save:['save',o], no:['skip',{reason:e.target.dataset.why}], approve:['approve',{confirmed:[...PO.ticks[id]],seen:p.text}], back:['back'], done:['posted',{url:o?.url,place:p.place}], results:['results',o] }[act];
+  const [path,body]={ save:['save',o], no:['skip',{reason:e.target.dataset.why}], approve:['approve',{confirmed:[...poTicks(p)],seen:p.version}], back:['back'], done:['posted',{url:o?.url,place:p.place}], results:['results',o] }[act];
   e.target.disabled=true; const r=await poPost(`/posts/${id}/${path}`,body);
-  if(r.error) PO.err[id]=r.error; else { delete PO.open[id]; if(act==='save') delete PO.ticks[id]; toast(r.warning||{save:'Saved',no:'Skipped',approve:'Approved',back:'Back in drafts',done:'Marked as posted',results:'Saved'}[act]); }
-  await loadPoster();
+  if(r.error) PO.err[id]=r.error; else { delete PO.open[id]; toast(r.warning||{save:'Saved',no:'Skipped',approve:'Approved',back:'Back in drafts',done:'Marked as posted',results:'Saved'}[act]); }
+  await loadPoster(); if(!r.error) return;
+  const p2=PO.byId.get(id), o2=PO.open[id];
+  if(!p2){ delete PO.open[id]; poGone(r.error,o2?.mode==='edit'?o2.text:''); } // skipped, posted or expired meanwhile: keep what was typed
+  else if(o2?.mode==='edit'&&p2.version!==o2.seen){ o2.seen=p2.version; o2.theirs=p2.text+(p2.firstReply?`\n\nFirst reply: ${p2.firstReply}`:''); PO.err[id]='Someone changed this post while you were writing. Saving again replaces their words.'; paintPoster(); }
 });
+const poGone=(why,typed)=>{ $('#poGone')?.remove(); $('#v-'+poView()).insertAdjacentHTML('afterbegin',`<article class="po-card" id="poGone" style="margin-bottom:20px"><p class="po-err" role="alert">${esc(why)}</p>${typed?`<p class="dim">You had written:</p><p class="po-text">${esc(typed)}</p>`:''}<div class="row">${typed?`<button type="button" data-copy="${esc(typed)}">Copy</button>`:''}<button type="button" class="ghost" onclick="this.closest('article').remove()">Close</button></div></article>`); $('#poGone').scrollIntoView({block:'center'}); };
 $('main').addEventListener('input',e=>{ const id=e.target.closest('.po-card')?.dataset.id, f=e.target.dataset.f; if(id&&f&&PO.open[id]) PO.open[id][f]=e.target.value; });
 $('main').addEventListener('change',async e=>{
   const id=+e.target.closest('.po-card')?.dataset.id; if(!id) return; const d=e.target.dataset;
-  if(d.tick!==undefined){ PO.ticks[id][e.target.checked?'add':'delete'](+d.tick); const p=PO.byId.get(id), all=p.confirm.every((_,i)=>PO.ticks[id].has(i)), b=e.target.closest('.po-card').querySelector('[data-po=approve]'); if(b){ b.disabled=!all; b.textContent=all?'Approve':'Approve once checked'; } }
-  if(d.many!==undefined){ PO.many[e.target.checked?'add':'delete'](id); poMany(); }
+  if(d.tick!==undefined){ const p=PO.byId.get(id); poTicks(p)[e.target.checked?'add':'delete'](+d.tick); const all=p.confirm.every((_,i)=>PO.ticks[id].has(i)), b=e.target.closest('.po-card').querySelector('[data-po=approve]'); if(b){ b.disabled=!all; b.textContent=all?'Approve':'Approve once checked'; } }
+  if(d.many!==undefined){ if(e.target.checked) PO.many.set(id,PO.byId.get(id).version); else PO.many.delete(id); poMany(); }
   if(d.move!==undefined){ const r=await poPost(`/posts/${id}/day`,{day:e.target.value}); if(r.error) PO.err[id]=r.error; loadPoster(); }
 });
-$('#poMany').onclick=async()=>{ const r=await poPost('/approve-many',{ids:[...PO.many]}); PO.many.clear(); toast(r.error||`${r.approved} approved${r.left?`, ${r.left} need another look`:''}`); loadPoster(); };
+$('#poMany').onclick=async()=>{ const r=await poPost('/approve-many',{posts:[...PO.many].map(([id,seen])=>({id,seen}))}); PO.many.clear(); toast(r.error||`${r.approved} approved${r.left?`, ${r.left} left to look at again`:''}`); loadPoster(); };
 $('#poBox').onsubmit=async e=>{ e.preventDefault(); const r=await poPost('/ideas',{text:$('#poNote').value}); if(r.error) return toast(r.error); $('#poNote').value=''; toast('Added'); loadPoster(); };
 $('#poNotes').onclick=async e=>{ const id=e.target.dataset.unnote; if(!id) return; const r=await poPost(`/ideas/${id}/remove`); toast(r.error||'Removed'); loadPoster(); };
 $('#v-poster').addEventListener('click',async e=>{ const kind=e.target.dataset.extra; if(!kind) return; const r=await poPost('/extra',{kind}); $('#poExtra').innerHTML=r.error?esc(r.error):`Allowed once. Now open Claude and send: ${copyable(kind==='week'?'Run the Poster weekly plan in Leader-One':'Run a Poster round in Leader-One')}`; });

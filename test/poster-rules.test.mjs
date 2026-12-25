@@ -45,3 +45,4 @@ test('set-up can run twice and a changed setting survives', () => {
   assert.match(s.brandRules, /Never attack a competitor/); assert.match(s.facts, /₹1,199/);
   assert.deepEqual(O.db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'poster_%' ORDER BY name`).all().map(r => r.name), ['poster_ideas', 'poster_posts', 'poster_rounds']);
 });
+test('a hyphen does not hide a commission claim', () => { for (const t of ['We are a zero-commission platform', '0%-commission bookings', '0 % commission']) assert.ok(problems({ text: t, kind: 'tip' }, Date.now()).some(p => p.code === 'commission'), t); });

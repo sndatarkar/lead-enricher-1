@@ -44,9 +44,11 @@ test('editing keeps the words, clears the ticks and shows warnings', () => {
   assert.equal(approve(w.O, id, { confirmed: [0] }, OWNER, w.now()).error, undefined, 'a hashtag is only a warning'); assert.ok(editPost(w.O, id, { text: 'late' }, GITA, w.now()).error, 'approved words stay as approved');
 });
 test('nobody approves or overwrites words they have not seen', () => {
-  const w = world(), id = w.ok(), seen = w.row(id).text; editPost(w.O, id, { text: 'Gita was here', seen }, GITA, w.now());
+  const w = world(), id = w.ok(), version = () => [...week(w.O, w.now()).spares].find(p => p.id === id).version, seen = version(); editPost(w.O, id, { text: 'Gita was here', seen }, GITA, w.now());
   assert.match(approve(w.O, id, { seen }, OWNER, w.now()).error, /changed/i); assert.match(editPost(w.O, id, { text: 'mine', seen }, OWNER, w.now()).error, /changed/i); assert.equal(w.row(id).text, 'Gita was here');
-  assert.equal(approve(w.O, id, { seen: 'Gita was here' }, OWNER, w.now()).error, undefined);
+  const two = version(); editPost(w.O, id, { text: 'Gita was here', firstReply: 'https://a.in/new', seen: two }, GITA, w.now());
+  assert.match(approve(w.O, id, { seen: two }, OWNER, w.now()).error, /changed/i, 'a new first reply counts'); assert.match(editPost(w.O, id, { text: 'mine', firstReply: 'https://a.in/old', seen: two }, OWNER, w.now()).error, /changed/i); assert.equal(w.row(id).first_reply, 'https://a.in/new');
+  assert.equal(approve(w.O, id, { seen: version() }, OWNER, w.now()).error, undefined);
 });
 test('approving twice is harmless, and going back or skipping works from the right place only', () => {
   const w = world(), id = w.ok(), other = { ...OWNER, id: 9 }; assert.equal(approve(w.O, id, {}, OWNER, w.now()).ok, true); assert.equal(approve(w.O, id, {}, other, w.now()).ok, true); assert.equal(w.row(id).approved_by, 1);
@@ -91,7 +93,8 @@ test('a sixth post is saved with a warning, and links are checked', () => {
   const shown = today(w.O, w.now()).places.founder; assert.equal(shown.filter(p => p.post).length, 6);
 });
 test('approveMany leaves posts with facts to check', () => {
-  const w = world(), a = w.ok(), b = w.ok(), c = w.ok({ confirm: ['True?'] }); assert.deepEqual(approveMany(w.O, [a, b, c, 'x'], OWNER, w.now()), { approved: 2, left: 2 }); assert.equal(w.row(c).status, 'draft');
+  const w = world(), a = w.ok(), b = w.ok(), c = w.ok({ confirm: ['True?'] }), d = w.ok(), shown = week(w.O, w.now()).spares.map(p => ({ id: p.id, seen: p.version })); editPost(w.O, d, { text: 'changed since' }, GITA, w.now());
+  assert.deepEqual(approveMany(w.O, [...shown, { id: a }, 'x', null], OWNER, w.now()), { approved: 2, left: 5 }); assert.deepEqual([a, b, d].map(i => w.row(i).status), ['approved', 'approved', 'draft']); assert.equal(w.row(c).status, 'draft');
 });
 test('the week shows planned posts by day, and a post can move', () => {
   const w = world(), a = w.ok({ day: '2026-12-26' }), b = w.ready(), old = w.ok({ day: '2026-12-24' }); w.ok(NEWS); let k = week(w.O, w.now());
@@ -112,3 +115,16 @@ test('lessons hold results, edits by a person and skips', () => {
   const b = w.ok(); skip(w.O, b, 'not funny', OWNER); const l = lessons(w.O);
   assert.deepEqual(l.results.map(r => [r.text, r.views, r.likes]), [['shorter', 50, 2]]); assert.deepEqual(l.person_changed, [{ voice: 'founder', you_wrote: before, person_changed_it_to: 'shorter' }]); assert.deepEqual(l.skipped.map(s => [s.text, s.reason]), [[w.row(b).text, 'not funny']]);
 });
+test('a regular feature may carry its name every week', () => {
+  const w = world(); for (const name of ['What we broke this week:', 'India asks Google']) { w.ok({ text: `${name}\n\nthe first thing` }); w.ok({ text: `${name}\n\nthe second thing` }); assert.match(w.add({ text: `${name}\n\nand once more the same long line` }).error ?? 'ok', /ok/); assert.match(w.add({ text: `${name}\n\nand once more the same long line` }).error, /already says/); w.db.exec('DELETE FROM poster_posts'); }
+});
+test('a change the brand has used is still offered to the founder', () => {
+  const w = world(), a = w.idea('changelog', 'Reminders go out sooner'), b = w.idea('pr', 'feat: a calendar'), used = () => Object.fromEntries(offered(w.O, w.now()).map(i => [i.id, i.used_by]));
+  const post = w.ok({ voice: 'brand', kind: 'product', idea_ids: [a] }); assert.deepEqual(used(), { [a]: 'brand', [b]: null });
+  w.ok({ kind: 'story', idea_ids: [a] }); assert.deepEqual(used(), { [b]: null });
+  const c = w.idea('changelog', 'Another change'); const joke = w.ok({ voice: 'brand', kind: 'product', idea_ids: [c] }); skip(w.O, joke, 'not funny', OWNER); assert.equal(used()[c], null, 'a better version may be tried');
+  const again = w.ok({ voice: 'brand', kind: 'product', idea_ids: [c] }); skip(w.O, again, 'not us', OWNER); assert.equal(used()[c], 'brand');
+  for (let i = 0; i < 12; i++) w.idea('changelog', 'New line ' + i); assert.equal(used()[c], 'brand', 'new lines do not push it out'); assert.ok(post);
+});
+test('editing a post that is gone says so', () => { const w = world(), a = w.ok(), b = w.ready(); skip(w.O, a, 'not us', OWNER); assert.match(editPost(w.O, a, { text: 'x' }, GITA, w.now()).error, /no longer a draft/); assert.match(editPost(w.O, b, { text: 'x' }, GITA, w.now()).error, /back to draft/); });
+test('Week also says which account to post from', () => { const w = world(); assert.deepEqual(week(w.O, w.now()).accounts, today(w.O, w.now()).accounts); });

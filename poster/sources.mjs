@@ -11,8 +11,9 @@ const PULLS = 'https://api.github.com/repos/sndatarkar/meeticulous/pulls?state=c
 
 // not for the public: switched off, internal work, or about security, sign-in and admin pages
 const OFF = /\b(ships?|switch(ed)?|turned)\s+off\b|\(off\)/i;
-const INTERNAL = /^(docs|chore|ci|test|build|refactor|style|release|content)\b/i;
+const INTERNAL = /^(docs|chore|ci|test|build|refactor|style|release|content|internal|tests)\b/i;
 const PRIVATE = /^\w+\((security|auth|login|sign-?in|admin|crm|db|tracking|seo|ci|analytics)\b[^)]*\)/i;
+const SECRET = /\b(security|vulnerab\w*|xss|csrf|exploit\w*|injection|log-?in|sign(ing|ed)?[- ]?in|passwords?|passkeys?|two-factor|2fa|otp|auth|authenticat\w*|authori[sz]\w*|tokens?|leak\w*|admins?)\b/i; // anywhere in the title. Losing a harmless one is the cheap mistake
 const MARKET = /auction|treasury bill|money market|reserve money|government (stock|securit)/i; // RBI's daily notices to banks
 
 async function read(get, url, limit) {
@@ -65,7 +66,7 @@ export async function gather(O, { get = fetch, now, limit = 12_000 }) {
     for (const p of prs) {
       if (!p.merged_at || !p.base?.ref?.startsWith('release/')) continue;
       const title = String(p.title || ''), body = String(p.body || ''), note = body.match(/^\s*Community:\s*(\S.*)$/im)?.[1].trim();
-      const out = OFF.test(title) || INTERNAL.test(title) || PRIVATE.test(title) || /^SKIP\b/i.test(note || '');
+      const out = OFF.test(title) || INTERNAL.test(title) || PRIVATE.test(title) || SECRET.test(title) || /^SKIP\b/i.test(note || '');
       save.run('pr', `pr:${p.number}`, title, note || body.slice(0, 1500), p.html_url, Date.parse(p.merged_at), out ? 'passed' : 'waiting', note ? 1 : 0, t);
     }
     // a change is live once a later release into main names it
@@ -89,15 +90,20 @@ export async function gather(O, { get = fetch, now, limit = 12_000 }) {
   return { failed };
 }
 
+// which voices are done with an idea: they have a post about it, or a person said no to one. A draft that only wasn't funny may be tried again
+const USED_BY = `(SELECT group_concat(DISTINCT p.voice) FROM poster_posts p, json_each(p.ideas_json) j WHERE j.value=poster_ideas.id AND (p.status NOT IN ('skipped','expired') OR p.skip_reason IN ('not true','not us','too late')))`;
+
 // what a round may write about: the box first, then product changes, then RBI
 export function offered(O, now) {
-  const all = (sql, ...a) => O.db.prepare(`SELECT * FROM poster_ideas WHERE ${sql}`).all(...a), since = now - PRODUCT_DAYS * DAY;
+  const all = (sql, ...a) => O.db.prepare(`SELECT *, ${USED_BY} used_by FROM poster_ideas WHERE ${sql}`).all(...a), since = now - PRODUCT_DAYS * DAY;
   const prs = all(`source='pr' AND state='new' AND happened_at>=? ORDER BY note DESC, happened_at DESC, id LIMIT ?`, since, PRODUCT_IDEAS / 2);
   return [
     ...all(`source='box' AND state='new' ORDER BY id DESC LIMIT 30`),
     // a true thing may be told twice, so it comes back for a week after its first use
     ...all(`source='box' AND state='used' AND created_at>=? AND (SELECT COUNT(*) FROM poster_posts p, json_each(p.ideas_json) j WHERE j.value=poster_ideas.id AND p.status NOT IN ('skipped','expired'))<2 ORDER BY id DESC LIMIT 10`, now - 7 * DAY),
     ...prs, ...all(`source='changelog' AND state='new' AND happened_at>=? ORDER BY happened_at DESC, id LIMIT ?`, since, PRODUCT_IDEAS - prs.length),
+    // the brand announces a change, and the founder may tell the story behind it later
+    ...all(`source IN ('pr','changelog') AND state='used' AND happened_at>=? AND ifnull(${USED_BY},'') NOT LIKE '%,%' ORDER BY happened_at DESC, id LIMIT 5`, since),
     ...all(`source='rbi' AND state='new' AND happened_at>=? ORDER BY happened_at DESC LIMIT ?`, now - RBI_DAYS * DAY, RBI_IDEAS),
   ];
 }

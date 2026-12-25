@@ -30,7 +30,7 @@ export function problems({ text, kind, sourceUrl, sourceDate }, now) {
   if (n > MAX) add('long', `This is ${n} characters. X allows ${MAX}.`);
   if (/(?<![\p{L}\p{N}_&])[#＃]\p{N}*[\p{L}_]/u.test(t)) add('hashtag', 'Take out the hashtag.');
   if (/[\u2014\u2015]/.test(t)) add('dash', 'Take out the long dash.');
-  if (/(?<![\d.])(?:0|zero)\s*(?:%|percent|per cent)?\s*commission/i.test(t) && !/on appointments with pro\b/i.test(t)) add('commission', 'Say "0% commission on appointments with Pro". Other sales still have a commission.');
+  if (/(?<![\d.])(?:0|zero)[\s-]*(?:%|percent|per cent)?[\s-]*commission/i.test(t) && !/on appointments with pro\b/i.test(t)) add('commission', 'Say "0% commission on appointments with Pro". Other sales still have a commission.');
   if (kind === 'news' || kind === 'research') {
     if (!isLink(sourceUrl)) add('source', 'Add the link to the source.');
     if (kind === 'news' && !(isDay(sourceDate) && sourceDate <= today && sourceDate >= istDay(now - NEWS_DAYS * DAY))) add('date', `News needs its published date, from the last ${NEWS_DAYS} days.`);

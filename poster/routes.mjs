@@ -31,7 +31,7 @@ export function makePosterRoutes({ O, readBody, now = Date.now }) {
     if (at === 'GET /settings') return json(res, 200, settings(O));
     if (at === 'POST /settings') return answer(saveSettings(O, await body(), user));
     if (at === 'POST /ideas') return answer(addNote(O, (await body()).text, user, t));
-    if (at === 'POST /approve-many') return answer(approveMany(O, (await body()).ids, user, t));
+    if (at === 'POST /approve-many') return answer(approveMany(O, (await body()).posts, user, t));
     if (at === 'POST /extra') return answer(allowExtra(O, (await body()).kind));
     const note = req.method === 'POST' && p.match(/^\/ideas\/(\d+)\/remove$/); if (note) return answer(removeNote(O, note[1], user));
     const [, id, what] = (req.method === 'POST' && p.match(/^\/posts\/(\d+)\/(save|approve|skip|back|day|posted|results)$/)) || [];

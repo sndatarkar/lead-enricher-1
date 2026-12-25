@@ -80,3 +80,9 @@ test('every screen sits in one tool and can be opened from the rails', async () 
   assert.ok(page.indexOf('id="mlPanel"') > page.indexOf('id="v-mail-settings"'), 'email settings are in Mailer');
   assert.deepEqual(tools.poster, ['poster', 'poster-week', 'poster-posted', 'poster-settings']); assert.doesNotMatch(page, /Coming soon|isn't built yet/);
 });
+test('a post that changed loses its ticks', async () => {
+  const page = await (await fetch(base + '/', { headers: await login() })).text(), src = page.replace(/\r/g, '').match(/\/\/ -+ poster -+\n([\s\S]*?)\nconst poList=/)[1];
+  const { PO, poCard } = new Function('isOwner', 'esc', 'cap', 'copyable', 'link', 'location', src + ';return {PO,poCard}')(() => true, String, String, String, String, { hash: '#poster' });
+  const post = { id: 1, voice: 'brand', kind: 'tip', status: 'draft', text: 'a', version: 'v1', confirm: ['True?'], warnings: [], length: 1 };
+  poCard(post); PO.ticks[1].add(0); assert.match(poCard(post), /checked>/); assert.doesNotMatch(poCard({ ...post, text: 'b', version: 'v2' }), /checked>/); assert.match(poCard({ ...post, version: 'v2' }), /Approve once checked/);
+});

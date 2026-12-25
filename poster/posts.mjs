@@ -1,4 +1,5 @@
 // poster/posts.mjs — a post's life: drafted by Claude, checked and approved by a person, posted by hand, then its results.
+import { createHash } from 'node:crypto';
 import { settings } from './db.mjs';
 import { BLOCKING, isDay, isLink, istDay, problems, sentences, xLength } from './rules.mjs';
 
@@ -8,12 +9,16 @@ export const REASONS = ['not true', 'not funny', 'not us', 'too late'];
 // a change about these always needs a person to check the facts, and so does a mistake that affected users
 const CAREFUL = /\b(pay\w*|paid|money|refund\w*|fees?|charg\w*|invoic\w*|pric\w*|gst|tax\w*|commission|privacy|personal)\b/i, MISTAKE = /^fix\b|^Fixed in /;
 
+const REGULAR = new Set(['india asks google', 'what we broke this week', 'the monthly receipt']); // these names may come back every week
+
 const line = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const lines = (v) => String(v ?? '').replace(/\r\n?/g, '\n').trim();
 const find = (O, id) => O.db.prepare('SELECT * FROM poster_posts WHERE id=?').get(Number(id) || 0);
 const GONE = { error: "Can't find that post." };
+// what a person saw: the words and the first reply. It changes when either does
+const version = (r) => createHash('sha256').update(JSON.stringify([r.text, r.first_reply])).digest('hex').slice(0, 12);
 const source = (r) => ({ text: r.text, kind: r.kind, sourceUrl: r.source_url, sourceDate: r.source_date });
-const show = (r, now) => r && { id: r.id, voice: r.voice, lane: r.lane, kind: r.kind, text: r.text, length: xLength(r.text), status: r.status, edited: !!r.edited, day: r.for_day,
+const show = (r, now) => r && { id: r.id, voice: r.voice, lane: r.lane, kind: r.kind, text: r.text, length: xLength(r.text), version: version(r), status: r.status, edited: !!r.edited, day: r.for_day,
   source: r.source_url && { name: r.source_name, url: r.source_url, date: r.source_date }, confirm: JSON.parse(r.confirm_json), picture: r.picture, firstReply: r.first_reply, expiresAt: r.expires_at,
   warnings: r.status === 'draft' ? problems(source(r), now) : [], postedAt: r.posted_at, url: r.post_url, views: r.views, likes: r.likes, replies: r.replies, saves: r.saves,
   due: r.status === 'posted' && !r.results_at && now - r.posted_at >= RESULTS_AFTER };
@@ -46,7 +51,7 @@ export function addDraft(O, d, { roundId = null, now }) {
   if (!confirm.length && careful) return { error: 'This is about money, privacy or a mistake. Add a Confirm line with the fact a person must check.' };
   if (!confirm.length && old) return { error: 'The source is undated or over a year old. Add a Confirm line with the fact a person must check.' };
   const said = new Set(O.db.prepare('SELECT text, original FROM poster_posts').all().flatMap(p => [...sentences(p.text), ...sentences(p.original)])); // ponytail: reads every post, fine for years at ten a day
-  const again = sentences(text).find(s => s.split(' ').length >= 4 && said.has(s)); if (again) return { error: `Another post already says: "${again}". Say it differently.` };
+  const again = sentences(text).find(s => s.split(' ').length >= 4 && !REGULAR.has(s) && said.has(s)); if (again) return { error: `Another post already says: "${again}". Say it differently.` };
 
   O.db.exec('BEGIN IMMEDIATE');
   try {
@@ -74,25 +79,25 @@ const CHANGED = { error: 'Someone changed this post. Look at it again.' };
 export function editPost(O, id, { text, firstReply, seen }, user, now) {
   const p = find(O, id), t = lines(text), reply = firstReply === undefined ? p?.first_reply : lines(firstReply) || null;
   if (!p) return GONE; if (!t) return { error: 'Write something first.' }; if (t.length > 4000 || (reply || '').length > 1000) return { error: 'This is too long to save.' };
-  if (p.status !== 'draft') return { error: 'Move it back to draft first.' };
-  if (seen !== undefined && seen !== p.text) return CHANGED;
-  if (!O.db.prepare(`UPDATE poster_posts SET text=?, first_reply=?, edited=? WHERE id=? AND status='draft' AND text=?`).run(t, reply, Number(t !== p.original), p.id, p.text).changes) return CHANGED;
+  if (p.status !== 'draft') return { error: p.status === 'approved' ? 'Move it back to draft first.' : 'This post is no longer a draft.' };
+  if (seen !== undefined && seen !== version(p)) return CHANGED;
+  if (!O.db.prepare(`UPDATE poster_posts SET text=?, first_reply=?, edited=? WHERE id=? AND status='draft' AND text=? AND first_reply IS ?`).run(t, reply, Number(t !== p.original), p.id, p.text, p.first_reply).changes) return CHANGED;
   log(O, user, 'post edited', id); return { ok: true, warnings: problems(source(find(O, id)), now) };
 }
 
 export function approve(O, id, { confirmed, seen } = {}, user, now) {
   expire(O, now); const p = find(O, id); if (!p) return GONE;
-  if (seen !== undefined && seen !== p.text) return CHANGED;
+  if (seen !== undefined && seen !== version(p)) return CHANGED;
   if (p.status === 'approved') return { ok: true };
   if (p.status === 'expired') return { error: 'This news has expired. News must be posted within three days.' };
   if (p.status !== 'draft') return { error: 'Only a draft can be approved.' };
   const stop = problems(source(p), now).find(x => BLOCKING.has(x.code)); if (stop) return { error: stop.message };
   const ticks = new Set(Array.isArray(confirmed) ? confirmed : []); if (!JSON.parse(p.confirm_json).every((_, i) => ticks.has(i))) return { error: 'Tick each fact once you have checked it.' };
-  if (!O.db.prepare(`UPDATE poster_posts SET status='approved', approved_by=? WHERE id=? AND status='draft' AND text=?`).run(user.id, p.id, p.text).changes) return CHANGED;
+  if (!O.db.prepare(`UPDATE poster_posts SET status='approved', approved_by=? WHERE id=? AND status='draft' AND text=? AND first_reply IS ?`).run(user.id, p.id, p.text, p.first_reply).changes) return CHANGED;
   log(O, user, 'post approved', id); return { ok: true };
 }
-export function approveMany(O, ids, user, now) {
-  const list = [...new Set(Array.isArray(ids) ? ids : [])].slice(0, 100), approved = list.filter(i => approve(O, i, {}, user, now).ok).length;
+export function approveMany(O, posts, user, now) { // [{ id, seen }]
+  const list = (Array.isArray(posts) ? posts : []).slice(0, 100), approved = list.filter(p => p?.seen && approve(O, p.id, { seen: p.seen }, user, now).ok).length;
   return { approved, left: list.length - approved };
 }
 
@@ -144,7 +149,7 @@ export function today(O, now) {
   }
   return { day, accounts: s.accounts, places,
     counts: Object.fromEntries(VOICES.map((v, i) => [v, { posted: out[i].length, limit: s.limits[v] }])),
-    drafts: O.db.prepare(`SELECT * FROM poster_posts WHERE status='draft' AND (lane<>'planned' OR for_day<=?) ORDER BY id DESC`).all(day).map(r => show(r, now)),
+    drafts: O.db.prepare(`SELECT * FROM poster_posts WHERE status='draft' AND (lane<>'planned' OR for_day<=? OR round_id IN (SELECT id FROM poster_rounds WHERE kind='round')) ORDER BY id DESC`).all(day).map(r => show(r, now)),
     ready: approved.map(r => ({ ...show(r, now), place: placeOf.get(r.id) ?? null })) };
 }
 
@@ -152,7 +157,7 @@ export function week(O, now) {
   expire(O, now);
   const day = istDay(now), rows = O.db.prepare(`SELECT * FROM poster_posts WHERE lane='planned' AND status IN ('draft','approved') ORDER BY id`).all().map(r => show(r, now)), ahead = rows.filter(r => r.day >= day && r.day);
   const days = [...new Set([...Array.from({ length: 8 }, (_, i) => istDay(now + i * DAY)), ...ahead.map(r => r.day)])].sort();
-  return { days: days.map(d => ({ day: d, posts: ahead.filter(r => r.day === d) })), spares: rows.filter(r => !ahead.includes(r)) };
+  return { accounts: settings(O).accounts, days: days.map(d => ({ day: d, posts: ahead.filter(r => r.day === d) })), spares: rows.filter(r => !ahead.includes(r)) };
 }
 
 export function posted(O, now) {

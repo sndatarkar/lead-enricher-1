@@ -81,3 +81,8 @@ test('a note is kept as typed and offered first', async () => {
   const { id } = addNote(w.O, '  A client felt ₹5,000.\nFor a week.  ', me, w.clock.now()); assert.equal(w.offered()[0].id, id); assert.equal(w.offered()[0].title, 'A client felt ₹5,000.\nFor a week.');
   for (const bad of ['', '  ', null, 'x'.repeat(1001)]) assert.ok(addNote(w.O, bad, me, w.clock.now()).error); assert.ok(addNote(w.O, 'x'.repeat(1000), me, w.clock.now()).id);
 });
+test('a change about security, sign-in or inside work is not offered, wherever the title says so', async () => {
+  const titles = ['fix: close an XSS security hole in comments', 'fix(payments): stop anyone reading another guest invoice (security)', 'feat: sign in with a passkey', 'feat(host): two-factor login for hosts', 'fix(host-admin): table sort', 'internal: move jobs', 'tests: more', 'fix: reset password email', 'feat: hosts can pin a review', 'fix: design of the author card'];
+  const prs = titles.map((title, i) => ({ ...PRS[0], number: 5000 + i, title, body: '', merged_at: '2026-12-24T06:00:00Z', updated_at: '2026-12-24T06:00:00Z', base: { ref: 'release/2026-12' } }));
+  const w = world({ prs: () => Response.json(prs) }); await w.run(); assert.deepEqual(titles.filter((_, i) => w.state(`pr:${5000 + i}`) !== 'passed'), titles.slice(-2));
+});

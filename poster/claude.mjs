@@ -10,6 +10,9 @@ const MIN = 60_000, DAY = 86_400_000, OPEN = 9 * 60, CLOSE = 22 * 60, GAP = 90 *
 const LIFE = { round: 60 * MIN, week: 180 * MIN }; // how long a round stays open for saving
 const minuteOfDay = (now) => { const [h, m] = new Date(now + 330 * MIN).toISOString().slice(11, 16).split(':'); return h * 60 + Number(m); };
 
+// the box is full of true numbers and dates, so only what looks like a phone number goes: +…, an Indian mobile, or a landline with its 0
+const hide = (s) => hidePeople(s, (n) => n.startsWith('+') || /(?<!\d)(?:91[\s-]*|0)?[6-9](?:[\s().-]*\d){9}(?!\d)/.test(n) || /(?<!\d)0\d{2,4}[\s-]*\d{6,8}(?!\d)/.test(n));
+
 const RULES = (week) => `You draft posts for X. A person checks, approves and posts every one.
 
 HOW TO WORK
@@ -34,6 +37,7 @@ TWO VOICES. Never the same wording, and never the same subject on one day.
 IDEAS
 - Ideas from "box" are true things typed by our own people. Use them first.
 - A PR and a changelog line about the same change are one idea. Put both ids in idea_ids.
+- "used_by" names the voices that already have a post from an idea. Write it for the other voice. Only an idea from the box may be used twice by one voice.
 - A product post says what changed for a host or guest. No code, names of people, PR numbers, internal numbers or internal detail.
 - Regular features to try: "India asks Google" once a week, from the box. "What we broke this week" once a week, from fixes. "The monthly receipt" on the 1st, only with numbers from the box.
 
@@ -93,7 +97,7 @@ export function makePosterTools({ O, get = fetch, now = Date.now }) {
   }
   const openRound = (id) => { const r = one('SELECT * FROM poster_rounds WHERE id=?', Number(id) || 0); return r && !r.finished_at && now() - r.started_at < LIFE[r.kind] ? r : null; };
   const CLOSED = { error: 'This round is not open. Start one with poster_round.' };
-  const clean = (o) => JSON.parse(JSON.stringify(o), (k, v) => typeof v === 'string' ? hidePeople(v) : v);
+  const clean = (o) => JSON.parse(JSON.stringify(o), (k, v) => typeof v === 'string' ? hide(v) : v);
 
   const run = {
     async poster_round({ kind }) {
@@ -105,7 +109,7 @@ export function makePosterTools({ O, get = fetch, now = Date.now }) {
       const onDay = db.prepare(`SELECT COUNT(*) n FROM poster_posts WHERE voice=? AND for_day=? AND lane='planned' AND status IN ('draft','approved')`);
       return {
         round: id, rules: RULES(week), today: plan.day, accounts: s.accounts,
-        ideas: offered(O, t).map(i => ({ id: i.id, from: i.source, text: hidePeople(i.title), detail: i.body ? hidePeople(i.body) : undefined, link: i.link ?? undefined, date: istDay(i.happened_at), used_once: i.state === 'used' || undefined })),
+        ideas: offered(O, t).map(i => ({ id: i.id, from: i.source, text: hide(i.title), detail: i.body ? hide(i.body) : undefined, link: i.link ?? undefined, date: istDay(i.happened_at), used_by: i.used_by?.split(',') })),
         search_for: week ? [] : s.searches.slice(3 * k, 3 * k + 3),
         ...(week ? { days: Array.from({ length: 7 }, (_, i) => istDay(t + (i + 1) * DAY)).map(day => ({ day, already: Object.fromEntries(VOICES.map(v => [v, onDay.get(v, day).n])) })) }
           : { places_open_today: Object.fromEntries(VOICES.map(v => [v, plan.places[v].filter(x => x.time && !x.post && later(x)).map(x => `${x.time} ${x.lane}`)])) }),

@@ -38,10 +38,10 @@ function textOf(html) {
 }
 
 // Phone numbers have 10 digits or more, or follow a word such as "Call"
-export const hidePeople = (s) => String(s || '')
+export const hidePeople = (s, isPhone = (n) => n.replace(/\D/g, '').length >= 10) => String(s || '')
   .replace(/[\w.+-]+\s?(?:@|\[at\]|\(at\))\s?[\w-]+(?:\.[\w-]+)+/gi, '[email]')
   .replace(/\b(ph|phone|tel|telephone|call|mob|mobile|whatsapp|contact)\b([^\w\n]{0,6}(?:us|no|number|at|on)?[^\w\n]{0,6})\+?\d[\d \t()/-]{5,}\d/gi, '$1$2[phone]')
-  .replace(/\+?\(?\d[\d \t().-]{7,}\d/g, (n) => (n.replace(/\D/g, '').length >= 10 ? '[phone]' : n));
+  .replace(/\+?\(?\d[\d \t().-]{7,}\d/g, (n) => (isPhone(n) ? '[phone]' : n));
 
 // '' when nothing useful could be read, so nobody has to guess what the website says
 export async function readSite(website, { get = fetch, lookup = dns.lookup } = {}) {
