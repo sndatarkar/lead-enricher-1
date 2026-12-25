@@ -95,6 +95,8 @@ export function offered(O, now) {
   const prs = all(`source='pr' AND state='new' AND happened_at>=? ORDER BY note DESC, happened_at DESC, id LIMIT ?`, since, PRODUCT_IDEAS / 2);
   return [
     ...all(`source='box' AND state='new' ORDER BY id DESC LIMIT 30`),
+    // a true thing may be told twice, so it comes back for a week after its first use
+    ...all(`source='box' AND state='used' AND created_at>=? AND (SELECT COUNT(*) FROM poster_posts p, json_each(p.ideas_json) j WHERE j.value=poster_ideas.id AND p.status NOT IN ('skipped','expired'))<2 ORDER BY id DESC LIMIT 10`, now - 7 * DAY),
     ...prs, ...all(`source='changelog' AND state='new' AND happened_at>=? ORDER BY happened_at DESC, id LIMIT ?`, since, PRODUCT_IDEAS - prs.length),
     ...all(`source='rbi' AND state='new' AND happened_at>=? ORDER BY happened_at DESC LIMIT ?`, now - RBI_DAYS * DAY, RBI_IDEAS),
   ];
