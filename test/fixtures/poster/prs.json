@@ -1,0 +1,100 @@
+[
+ {
+  "number": 967,
+  "title": "feat(badges): rarity comes from how many hosts hold the badge",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/967",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "feat/badge-rarity"
+  },
+  "merged_at": "2026-12-25T02:51:49Z",
+  "updated_at": "2026-12-25T02:51:51Z",
+  "body": "What changed, in short.\n\n## Community\n\nCommunity: Badge rarity is now real. Common, Rare or Legendary depends on how many hosts have the badge."
+ },
+ {
+  "number": 964,
+  "title": "fix(profile): stop telling visitors a host is pending verification",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/964",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "fix/unverified-line"
+  },
+  "merged_at": "2026-12-25T02:44:58Z",
+  "updated_at": "2026-12-25T02:45:00Z",
+  "body": "What changed, in short.\n\n## Community\n\nCommunity: SKIP"
+ },
+ {
+  "number": 941,
+  "title": "feat(storage): product files up to 100 MB through Cloudflare R2 (switch off)",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/941",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "feat/r2-product-files"
+  },
+  "merged_at": "2026-12-24T12:07:59Z",
+  "updated_at": "2026-12-24T12:08:02Z",
+  "body": "What changed, in short."
+ },
+ {
+  "number": 926,
+  "title": "fix(storage): full file clean-up on account deletion, honest analytics prune",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/926",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "fix/storage-faults"
+  },
+  "merged_at": "2026-12-24T12:02:06Z",
+  "updated_at": "2026-12-24T12:02:09Z",
+  "body": "What changed, in short."
+ },
+ {
+  "number": 916,
+  "title": "fix(community): no price or Unlock on a locked post when nobody can join its tier",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/916",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "fix/locked-card-closed-tiers"
+  },
+  "merged_at": "2026-12-24T02:25:31Z",
+  "updated_at": "2026-12-24T02:25:34Z",
+  "body": "What changed, in short.\n\n## Community\n\nCommunity: SKIP"
+ },
+ {
+  "number": 912,
+  "title": "fix(booking): check the slot before charging the reschedule fee, and never charge it twice",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/912",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "fix/reschedule-fee-double-charge"
+  },
+  "merged_at": "2026-12-24T03:01:53Z",
+  "updated_at": "2026-12-24T03:01:55Z",
+  "body": "What changed, in short.\n\n## Community\n\nCommunity: SKIP"
+ },
+ {
+  "number": 893,
+  "title": "feat(community): new card for members-only posts",
+  "html_url": "https://github.com/sndatarkar/meeticulous/pull/893",
+  "base": {
+   "ref": "release/2026-12"
+  },
+  "head": {
+   "ref": "feat/gated-feed-card-redesign"
+  },
+  "merged_at": "2026-12-23T18:34:35Z",
+  "updated_at": "2026-12-23T18:34:38Z",
+  "body": "What changed, in short.\n\n## Community\n\nCommunity: Members-only posts now show what's inside before you join: how long the read is, how many photos and replies, and the price."
+ }
+]

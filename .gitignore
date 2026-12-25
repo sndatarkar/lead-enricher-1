@@ -36,3 +36,6 @@ watchdog.stop
 services/laya/.venv/
 __pycache__/
 *.pyc
+
+# trimmed public feeds used by the Poster tests
+!test/fixtures/poster/*.json
