@@ -17,7 +17,7 @@ import { parseCSV, renderAdminHTML } from './admin-template.mjs';
 import { initGmaps } from './gmaps/db.mjs';
 import { initOutreach } from './outreach/db.mjs';
 import { backupNow, makeBackups, needsUpgradeBackup, isLocalRequest } from './outreach/backup.mjs';
-import { makeAuth, canAccess, sessionCookie } from './outreach/auth.mjs';
+import { makeAuth, canAccess, isProspects, sessionCookie } from './outreach/auth.mjs';
 import { loadSecrets } from './outreach/secrets.mjs';
 import { makeMailer } from './outreach/mailer.mjs';
 import { pollInbox } from './outreach/inbox.mjs';
@@ -25,6 +25,11 @@ import { makeWorker, makeMailLoop } from './outreach/worker.mjs';
 import { makeRoutes } from './outreach/routes.mjs';
 import { initPoster } from './poster/db.mjs';
 import { makePosterRoutes } from './poster/routes.mjs';
+import { initProspects } from './prospects/db.mjs';
+import { makeProspectRoutes } from './prospects/routes.mjs';
+import { makeReader } from './prospects/reader.mjs';
+import { makeChecker } from './prospects/check.mjs';
+import { expire, makeFinder } from './prospects/contacts.mjs';
 import { loginPage, setupPage } from './outreach/pages.mjs';
 import { provider, dockerReady } from './gmaps/provider.mjs';
 import { runJob, createJob, coverageReport } from './gmaps/runner.mjs';
@@ -147,7 +152,7 @@ const allRows   = db.prepare(`SELECT * FROM sources
 
 // ---------- google maps source (own tables in the same db; sources untouched) ----------
 const G = initGmaps(db);
-const O = MAIN ? initOutreach(db) : null; if (O) initPoster(O);
+const O = MAIN ? initOutreach(db) : null; if (O) { initPoster(O); initProspects(O); }
 const backups = MAIN ? makeBackups({ db, O, dir: BACKUP_DIR, appDir: __dirname }) : null;
 const auth = MAIN ? makeAuth(O) : null;
 const secrets = () => loadSecrets(ENV_FILE);
@@ -155,6 +160,10 @@ const mailer = MAIN ? makeMailer(secrets) : null;
 const mailLoop = MAIN ? makeMailLoop({ mailer, worker: makeWorker({ O, mailer }), poll: () => pollInbox({ O, mailer }) }) : null;
 const outreachRoutes = MAIN ? makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody }) : null;
 const posterRoutes = MAIN ? makePosterRoutes({ O, readBody }) : null;
+const webReader = MAIN ? makeReader() : null; // one for the whole app, so its pauses hold for every visit to a website
+const checker = MAIN ? makeChecker({ O, reader: webReader }) : null;
+const checkNow = () => { if (process.env.CHECKS_OFF !== '1') checker.run().catch(e => console.error('Website checks:', e.message)); }; // CHECKS_OFF is for tests
+const prospectRoutes = MAIN ? makeProspectRoutes({ O, readBody, checkNow, finder: makeFinder({ O, reader: webReader }) }) : null;
 const gmapsRunning = new Set();
 const gmapsStop = new Set();
 // hard concurrency cap — the box OOMs past ~2 parallel scrapers. Enforced HERE
@@ -741,14 +750,15 @@ const server = http.createServer(async (req, res) => {
       return send(res, 401, 'application/json', JSON.stringify({ error: 'Sign in first.' }));
     }
     // ---- signed in: every route below is checked against the role ----
-    if (!canAccess(user, req.method, url.pathname)) return send(res, 403, 'application/json', JSON.stringify({ error: 'Only the owner can do this.' }));
-    if (req.method === 'GET' && url.pathname === '/api/me') return send(res, 200, 'application/json', JSON.stringify({ name: user.name, username: user.username, role: user.role }));
+    if (!canAccess(user, req.method, url.pathname)) return send(res, 403, 'application/json', JSON.stringify({ error: isProspects(url.pathname) ? 'Ask the owner to give you access to Prospects.' : 'Only the owner can do this.' }));
+    if (req.method === 'GET' && url.pathname === '/api/me') return send(res, 200, 'application/json', JSON.stringify({ name: user.name, username: user.username, role: user.role, prospects: user.prospects }));
     if (req.method === 'POST' && url.pathname === '/api/logout') {
       auth.logout(req.headers.cookie);
       res.writeHead(200, { 'Set-Cookie': sessionCookie(''), 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
     }
     if (url.pathname.startsWith('/api/outreach/') && await outreachRoutes(req, res, url, user)) return;
     if (url.pathname.startsWith('/api/poster/') && await posterRoutes(req, res, url, user)) return;
+    if (isProspects(url.pathname)) return await prospectRoutes(req, res, url, user);
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
     }
@@ -851,6 +861,10 @@ function startWork() {
 
   // replies, then approved emails. Does nothing until the mailbox is in .env. MAIL_OFF is for tests.
   if (process.env.MAIL_OFF !== '1') { mailLoop.run(); setInterval(() => mailLoop.run(), 60_000); }
+
+  // Prospects: website checks, and details nobody answered to for six months
+  checkNow(); setInterval(checkNow, 60_000);
+  const tidyUp = () => { try { expire(O); } catch (e) { console.error('Deleting old contact details:', e.message); } }; tidyUp(); setInterval(tidyUp, 3600_000);
 
   // Carry on with searches a restart cut short. They are remembered until started, and wait
   // for Docker: without it every remaining step would be marked as failed.

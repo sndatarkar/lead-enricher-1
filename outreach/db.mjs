@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, user_id INTEGER, ac
 CREATE TABLE IF NOT EXISTS api_usage (id INTEGER PRIMARY KEY, purpose TEXT, model TEXT, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, ts INTEGER NOT NULL);
 `;
 
+// Someone who said no to Prospects stays blocked, whatever part of the app asks
+const KEEP_BLOCKS = ['DELETE', 'UPDATE'].map(what => `CREATE TRIGGER IF NOT EXISTS dnc_no_${what.toLowerCase()} BEFORE ${what} ON dnc WHEN OLD.domain IS NOT NULL OR OLD.email_hash IS NOT NULL
+  BEGIN SELECT RAISE(ABORT, 'an entry on the do-not-contact list stays there'); END;`).join('\n');
+
 // SQLite can't change a list of allowed values, so the table is copied into a new one. All or nothing.
 const KNOWS_ALL = (db) => db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'`).get().sql.includes(`'followup3'`);
 function allowFollowup3(db) {
@@ -58,6 +62,11 @@ export function initOutreach(db, now = Date.now) {
   db.exec('PRAGMA busy_timeout=3000'); // the app and the Claude connector share this file
   db.exec(SCHEMA);
   // columns added after a table first shipped
+  const has = (table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column);
+  if (!has('users', 'prospects')) db.exec('ALTER TABLE users ADD COLUMN prospects INTEGER NOT NULL DEFAULT 0'); // may open Prospects
+  if (!has('dnc', 'domain')) db.exec('ALTER TABLE dnc ADD COLUMN domain TEXT COLLATE NOCASE');
+  if (!has('dnc', 'email_hash')) db.exec('ALTER TABLE dnc ADD COLUMN email_hash TEXT');
+  db.exec(KEEP_BLOCKS);
   if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'bounced_at')) db.exec('ALTER TABLE messages ADD COLUMN bounced_at INTEGER');
   allowFollowup3(db);
   if (!db.prepare('PRAGMA table_info(replies)').all().some(c => c.name === 'test')) db.exec('ALTER TABLE replies ADD COLUMN test INTEGER NOT NULL DEFAULT 0');

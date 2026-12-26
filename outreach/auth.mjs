@@ -20,7 +20,7 @@ const tokenIn = (header) => (String(header || '').match(new RegExp(`(?:^|;\\s*)$
 
 export function makeAuth(O, { now = Date.now } = {}) {
   const { db } = O;
-  const publicUser = (u) => u && { id: u.id, username: u.username, name: u.name, role: u.role, active: !!u.active };
+  const publicUser = (u) => u && { id: u.id, username: u.username, name: u.name, role: u.role, active: !!u.active, prospects: !!u.prospects };
   const byId = (id) => db.prepare('SELECT * FROM users WHERE id=?').get(Number(id) || 0);
   const byName = (n) => db.prepare('SELECT * FROM users WHERE username=?').get(n);
   const endSessions = (id) => db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);
@@ -77,6 +77,13 @@ export function makeAuth(O, { now = Date.now } = {}) {
       O.log({ userId: actor.id, action: active ? 'user turned on' : 'user turned off', detail: { username: u.username } });
       return { user: publicUser(byId(u.id)) };
     },
+    // who may open Prospects. Named one by one, owners too.
+    setProspects(actor, id, on) {
+      const no = managed(actor, id); if (no) return no;
+      const u = byId(id); db.prepare('UPDATE users SET prospects=? WHERE id=?').run(on ? 1 : 0, u.id);
+      O.log({ userId: actor.id, action: on ? 'prospects access given' : 'prospects access taken away', detail: { username: u.username } });
+      return { user: publicUser(byId(u.id)) };
+    },
     listUsers: () => db.prepare('SELECT * FROM users ORDER BY id').all().map(publicUser),
     login(username, password) {
       const k = String(username || '').trim().toLowerCase().slice(0, 60);
@@ -108,7 +115,9 @@ const ENGINEER = [
   ['GET', /^\/api\/outreach\/(sending|emails|messages\/\d+|replies|replies\/\d+|results)$/], ['POST', /^\/api\/outreach\/(pause|dnc|drafts|followups|preview)$/], ['POST', /^\/api\/outreach\/messages\/\d+\/(approve|undo|settle|save|skip|never)$/], ['POST', /^\/api\/outreach\/replies\/\d+\/(send|label)$/],
   ['GET', /^\/api\/poster\/(today|week|posted)$/], ['POST', /^\/api\/poster\/(ideas|ideas\/\d+\/remove|posts\/\d+\/(save|posted|results))$/],
 ];
+export const isProspects = (path) => /^\/api\/prospects(\/|$)/.test(path);
 export function canAccess(user, method, path) {
+  if (isProspects(path)) return !!user?.prospects; // by name, whatever the role
   if (user?.role === 'owner') return true;
   return user?.role === 'gtm_engineer' && ENGINEER.some(([m, re]) => m === method && re.test(path));
 }

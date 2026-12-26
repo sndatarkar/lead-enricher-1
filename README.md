@@ -134,6 +134,7 @@ It makes the app's folder private to your Windows account and starts Leader-One 
 | Add notes for posts, edit drafts, post, type results | ✅ | ✅ |
 | Approve posts, change Poster settings | ✅ | – |
 | Export, re-grade, backlinks, backups, people | ✅ | – |
+| Prospects | Only if given access | Only if given access |
 
 Forgot a password? The owner sets a new one under **People**. If the owner is locked out, stop the app and run this in its folder, with your own username:
 
@@ -316,6 +317,30 @@ Claude never gets anything about your leads here. Don't type private things abou
 
 ---
 
+## 🎯 Find Calendly users with Prospects
+
+Prospects finds independent professionals in India who use Calendly and could use Meeticulous. It helps you prepare one personal email at a time. **It never sends anything.** You copy each email and send it from your own mailbox.
+
+1. **Give access.** The owner opens **People** and clicks **Give access** next to each person who may use Prospects, themselves included. Nobody else sees it.
+2. **Import.** In Semrush, export **Backlinks** or **Referring Domains** for `calendly.com` as Excel or CSV. In **Prospects > Import**, choose the file, check the columns, read what will be added, and click **Import**. If you have both exports, import Backlinks first, because a website is imported only once. A list made by hand works too, with its decisions, reasons and groups.
+3. **Wait for the checks.** The app reads each website's homepage and up to five more pages, one request every five seconds, about 400 websites an hour. It follows the website's rules for programs and stops when a website says no. Those are marked **Check by hand**.
+4. **Review.** Each website shows what was found, with the words and the page they came from. Nothing found means **Unknown**. Choose **Fits**, **Maybe**, **Not a fit** or **Do not contact**, and a group.
+5. **Find the email.** After **Fits**, click **Find published email**. The app looks only at the website's contact page, about page and footer. You choose the right address.
+6. **Write.** Fill in the four details, choose a template and click **Write draft**. Edit it, then **Approve**, **Copy email**, send it from your mailbox, and click **Mark as sent**.
+7. **Say what they answered.** **They replied** ends the emails. **They said no** blocks them for good and deletes their details.
+
+Fill in who the emails come from in **Prospects > Settings** first. The templates are there too.
+
+**Limits:** 20 new people a day. Three emails for a person in group A or B, two in C or D, 3 and then 7 working days apart.
+
+**Privacy:** contact details are deleted after six months without a reply, or at once with **Delete this person**. Only the website and a coded copy of the address stay, so nobody writes to them again. Backups keep deleted details until the last 7 daily copies are replaced. Every view, copy, edit and deletion is listed in **Prospects > Settings**.
+
+Mailer and Prospects share one do-not-contact list. An entry made in Prospects can't be taken off it.
+
+Don't load these files in **Leader > Backlinks**. That screen collects emails and phone numbers straight away.
+
+---
+
 ## 🗺 What's coming
 
 > [!NOTE]
@@ -326,6 +351,8 @@ Claude never gets anything about your leads here. Don't type private things abou
 - [x] Replies and opt-outs in one screen
 - [x] Follow-up emails
 - [x] Social media posts, drafted by Claude and approved by a person
+- [x] Prospects: Calendly users in India, reviewed and written to one at a time ([design](docs/superpowers/specs/2026-12-26-prospects-design.md))
+- [ ] A Meeticulous mailbox, so approved prospect emails can be sent from the app
 - [ ] A call list for businesses without an email address
 
 **Working on the project?** Start with the [task overview](../../issues/3), which explains every task and who does it.

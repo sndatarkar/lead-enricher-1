@@ -41,10 +41,11 @@ export function backupIfDue(db, dir, now = Date.now()) {
   return fs.existsSync(path.join(dir, fileFor(now))) ? null : backupNow(db, dir, now);
 }
 
-// true for a database from before the outreach tables existed
+// true for a database from before the outreach tables, the last follow-up or Prospects
 export function needsUpgradeBackup(db) {
   const has = (t) => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t);
-  return has('gmaps_leads') && (!has('messages') || !db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'`).get().sql.includes(`'followup3'`));
+  return has('gmaps_leads') && (!has('messages') || !db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'`).get().sql.includes(`'followup3'`)
+    || !db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'prospects'));
 }
 
 const isDir = async (p) => { try { return (await fsp.stat(p)).isDirectory(); } catch { return false; } };

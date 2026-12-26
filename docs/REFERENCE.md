@@ -140,6 +140,20 @@ gmaps/
   export.mjs    CSV/JSON, sales vs raw columns
   fixtures/     sample gosom output for tests
 
+prospects/      Calendly users in India, from Semrush exports (design: docs/superpowers/specs/2026-12-26-prospects-design.md)
+  website.mjs   which website an address belongs to; personal Calendly page or not
+  import.mjs    rows of an export -> one prospect per website, or the reason it was skipped
+  reader.mjs    opens web pages: robots.txt, one request per 5 s per website, no private addresses, stop signs
+  findings.mjs  Calendly, rupee prices, India, payment, person or team, each with a quote; hides contact details
+  check.mjs     the background job, up to 5 websites at once, results kept 30 days
+  review.mjs    the list, one website, and a person's decision
+  contacts.mjs  a published email, looked for and saved only after "Fits"
+  emails.mjs    templates, draft -> approved -> copied -> sent, limits and due dates. Sends nothing
+  letter.mjs    the Meeticulous email layout; starters.mjs the templates it comes with
+  remove.mjs    "Do not contact", "Delete this person" and the six-month deletion
+  db.mjs        its tables, and the triggers that refuse blocked websites and contact details before "Fits"
+  routes.mjs    /api/prospects/*, only for people with users.prospects=1
+
 test/           node --test unit tests for every gmaps module
 ```
 
@@ -161,6 +175,14 @@ test/           node --test unit tests for every gmaps module
 | GET | `/api/gmaps/leads?job_id=N` | leads for a job |
 | GET | `/api/gmaps/export.csv?job_id=N[&raw=1]` | CSV export |
 | GET | `/api/gmaps/export.json?job_id=N[&raw=1]` | JSON export |
+| GET | `/api/prospects?decision=&group=&city=&reviewer=&check=&q=&offset=` | 100 websites, filters and counts. Never contact details |
+| GET | `/api/prospects/:id` | one website with proof, contact details and emails. Logged |
+| POST | `/api/prospects/:id/{decide,recheck,find-email,email,details,draft,reply,delete}` | one step for one website |
+| POST | `/api/prospects/emails/:id/{save,approve,back,copy,sent,preview}` | one step for one email |
+| GET | `/api/prospects/{emails,settings,log}` | what is due, sender and templates, who did what |
+| POST | `/api/prospects/{checks,settings,templates}` | pause checks, save the sender, add a template |
+| POST | `/api/prospects/import/preview` | `{rows[]}` → counts and examples, saves nothing |
+| POST | `/api/prospects/import` | `{rows[], file}` → `{rows, added, skipped}`, at most 100,000 rows |
 
 Progress streams over SSE (`gmaps_progress`, `gmaps_done`, `gmaps_error`).
 

@@ -1,7 +1,9 @@
 // outreach/text.mjs — its own file, so the Claude connector starts without loading the mail libraries.
+// A to Z only: some letters, such as İ, grow longer in lower case, and every position after them would be wrong
+export const smaller = (s) => s.replace(/[A-Z]+/g, x => x.toLowerCase());
 // HTML to plain text in one pass, so no crafted email can make it slow. Quoted parts get "> ".
 export function htmlToText(html) {
-  const src = String(html || '').slice(0, 500_000), low = src.toLowerCase();
+  const src = String(html || '').slice(0, 500_000), low = smaller(src);
   let out = '', i = 0, quoted = 0;
   const line = () => { out += '\n' + (quoted > 0 ? '> ' : ''); };
   while (i < src.length) {

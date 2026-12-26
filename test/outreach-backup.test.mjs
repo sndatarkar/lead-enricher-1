@@ -56,6 +56,7 @@ test('an upgrade backup is needed only for an older database that holds data', (
   const old = new DatabaseSync(':memory:'); assert.equal(needsUpgradeBackup(old), false);
   old.exec('CREATE TABLE gmaps_leads (key TEXT)'); assert.equal(needsUpgradeBackup(old), true);
   assert.equal(needsUpgradeBackup(makeWorld().db), false);
+  const before = makeWorld().db; before.exec('ALTER TABLE users DROP COLUMN prospects'); assert.equal(needsUpgradeBackup(before), true, 'from before Prospects');
 });
 
 test('choosing a folder puts a copy there at once, in its own subfolder', async (t) => {

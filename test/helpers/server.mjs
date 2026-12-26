@@ -14,7 +14,7 @@ const freePort = () => new Promise((ok) => { const s = net.createServer().listen
 export async function startApp({ seed = () => {}, env = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leader-app-')), file = path.join(dir, 'leads.db'), port = await freePort();
   const db = new DatabaseSync(file); initGmaps(db); seed(db); db.close();
-  const child = spawn(process.execPath, ['server.mjs'], { cwd: root, env: { ...process.env, MAIL_OFF: '1', ENV_FILE: path.join(dir, '.env'), ...env, PORT: String(port), DB_FILE: file } });
+  const child = spawn(process.execPath, ['server.mjs'], { cwd: root, env: { ...process.env, MAIL_OFF: '1', CHECKS_OFF: '1', ENV_FILE: path.join(dir, '.env'), ...env, PORT: String(port), DB_FILE: file } });
   let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
   const base = `http://127.0.0.1:${port}`;
   const app = { dir, file, port, base, output: () => out,
