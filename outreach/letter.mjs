@@ -9,7 +9,7 @@ const STRIP = [ORANGE, '#FFB800', '#E8186D', '#008A7B'];
 const FONT = 'font-family:Poppins,Arial,Helvetica,sans-serif;', TEXT = `${FONT}font-size:16px;line-height:26px;color:${INK};`;
 // Apple Mail and some others load it. Gmail doesn't load fonts, so there it shows as Arial unless Poppins is on the device.
 export const POPPINS = '<!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet"><!--<![endif]-->';
-const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+export const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 
 // Inside the email rather than on a website, so they show without "display images"
 const picture = (name) => ({ filename: `${name}.png`, cid: `${name}@letter`, contentType: 'image/png', contentDisposition: 'inline', content: fs.readFileSync(new URL(`./brand/${name}.png`, import.meta.url)) });
@@ -17,16 +17,16 @@ const picture = (name) => ({ filename: `${name}.png`, cid: `${name}@letter`, con
 const PICTURES = [picture('logo'), picture('seal')];
 
 const esc = (s) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`).replace(/&#38;/g, '&amp;').replace(/&#60;/g, '&lt;').replace(/&#62;/g, '&gt;');
-const lines = (s) => esc(s).replace(/\n/g, '<br>');
+export const lines = (s) => esc(s).replace(/\n/g, '<br>');
 // Web addresses can be tapped. [words](https://...) shows only the words; the plain text puts the address after them.
 const NAMED = /\[([^\][\n]{1,80})\]\((https:\/\/[^\s<>"'`()]+)\)/g;
 const URL_IN_TEXT = new RegExp(`${NAMED.source}|(https:\\/\\/[^\\s<>"'\`]*[^\\s<>"'\`.,;:!?)\\]])`, 'g');
-function linked(s) {
+export function linked(s, color = LINK) {
   let out = '', at = 0;
-  for (const m of s.matchAll(URL_IN_TEXT)) { out += lines(s.slice(at, m.index)) + `<a href="${esc(m[2] || m[3])}" style="color:${LINK};text-decoration:underline">${esc(m[1] || m[3])}</a>`; at = m.index + m[0].length; }
+  for (const m of s.matchAll(URL_IN_TEXT)) { out += lines(s.slice(at, m.index)) + `<a href="${esc(m[2] || m[3])}" style="color:${color};text-decoration:underline">${esc(m[1] || m[3])}</a>`; at = m.index + m[0].length; }
   return out + lines(s.slice(at));
 }
-const row = (style, inside) => `<tr><td align="left" style="${style}">${inside}</td></tr>`;
+export const row = (style, inside) => `<tr><td align="left" style="${style}">${inside}</td></tr>`;
 const img = (name, w, h, alt) => `<img src="cid:${name}@letter" width="${w}" height="${h}" alt="${esc(alt)}" style="display:block;border:0">`;
 const bar = (color, w, h) => `<td width="${w}" height="${h}" style="background:${color};font-size:0;line-height:${h}px">&nbsp;</td>`;
 

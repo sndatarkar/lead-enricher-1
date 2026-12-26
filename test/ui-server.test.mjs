@@ -68,17 +68,28 @@ test('every screen sits in one tool and can be opened from the rails', async () 
   const page = await (await fetch(base + '/', { headers: await login() })).text();
   const list = (name) => new Function('return ' + page.match(new RegExp(`const ${name}=(.+?);`))[1])();
   const tools = list('TOOLS'), views = list('VIEWS'), ownerOnly = list('OWNER_VIEWS');
-  assert.deepEqual(Object.keys(tools), ['leader', 'mailer', 'poster']);
+  assert.deepEqual(Object.keys(tools), ['leader', 'mailer', 'poster', 'prospects']);
   assert.deepEqual([...Object.values(tools).flat(), 'people'].sort(), [...views].sort());
   for (const t of Object.keys(tools)) assert.match(page, new RegExp(`<button[^>]+data-tool="${t}"`));
   for (const v of views) {
     assert.match(page, new RegExp(`<section class="view[^"]*" id="v-${v}"`));
     const menu = page.match(new RegExp(`<a href="#${v}"[^>]*>`))[0];
-    assert.equal(menu.includes('owner-only'), ownerOnly.includes(v), v);
+    assert.equal(menu.includes('owner-only'), ownerOnly.includes(v), v); assert.equal(menu.includes('named-only'), tools.prospects.includes(v), v);
   }
   assert.deepEqual(ownerOnly, ['backlinks', 'people', 'mail-settings', 'poster-settings']);
   assert.ok(page.indexOf('id="mlPanel"') > page.indexOf('id="v-mail-settings"'), 'email settings are in Mailer');
   assert.deepEqual(tools.poster, ['poster', 'poster-week', 'poster-posted', 'poster-settings']); assert.doesNotMatch(page, /Coming soon|isn't built yet/);
+});
+test('Semrush columns are matched by name, and only matched cells are sent', async () => {
+  const page = await (await fetch(base + '/', { headers: await login() })).text(), src = page.replace(/\r/g, '').match(/\/\/ -+ prospects -+\n([\s\S]*?)\nconst prShow=/)[1];
+  const { prGuess, prRows, prSheets } = new Function(src + ';return {prGuess,prRows,prSheets}')();
+  const links = ['Page ascore', 'Source title', 'Source url', 'Target url', 'Anchor', 'Nofollow', 'First seen', 'Last seen'], none = { status: -1, note: -1, group: -1 }, domains = ['Domain ascore', 'Domain', 'Backlinks', 'IP Address', 'Country', 'First seen', 'Last seen'];
+  assert.deepEqual(prGuess(links), { site: 2, target: 3, anchor: 4, country: -1, seen: 7, ...none }); assert.deepEqual(prGuess(domains), { site: 1, target: -1, anchor: -1, country: 4, seen: 6, ...none }); assert.equal(prGuess(['Name', 'Domain ascore']).site, -1);
+  assert.deepEqual(prGuess(['Website', 'Status', 'What we found', 'Calendly link?', 'Likely group', 'Link last seen by Semrush', 'Why it was picked']), { site: 0, target: -1, anchor: -1, country: -1, seen: 5, status: 1, note: 2, group: 4 }, 'a list made by hand');
+  assert.deepEqual(prSheets({ SheetNames: ['Shortlist', 'Not a fit', 'Options'], Workbook: { Sheets: [{ Hidden: 0 }, {}, { Hidden: 1 }] } }), ['Shortlist', 'Not a fit']); assert.deepEqual(prSheets({ SheetNames: ['Sheet1'] }), ['Sheet1']);
+  assert.deepEqual(prRows([['9', 'Asha, private', 'https://asha.example/a', 'https://calendly.com/asha', 'Book', 'false', 'x', 46357]], prGuess(links)), [{ source_url: 'https://asha.example/a', target_url: 'https://calendly.com/asha', anchor: 'Book', last_seen: 46357 }]);
+  assert.deepEqual(prRows([['9', 'asha.example', '3', '1.2.3.4', 'IN', 'x', '2026-12-01']], prGuess(domains)), [{ domain: 'asha.example', country: 'IN', last_seen: '2026-12-01' }]);
+  assert.deepEqual(prRows([['https://asha.example', 'Abroad']], { ...prGuess(['Website', 'Why not']), status: 'Not a fit' }), [{ source_url: 'https://asha.example', note: 'Abroad', status: 'Not a fit' }], 'one decision for a whole sheet');
 });
 test('a post that changed loses its ticks', async () => {
   const page = await (await fetch(base + '/', { headers: await login() })).text(), src = page.replace(/\r/g, '').match(/\/\/ -+ poster -+\n([\s\S]*?)\nconst poList=/)[1];

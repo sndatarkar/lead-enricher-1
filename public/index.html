@@ -20,7 +20,7 @@
   h2,h3 { margin:0; line-height:1.15; } p { margin:0; }
   a { color:var(--gold); text-decoration:none; } a:hover { text-decoration:underline; }
   :focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
-  .hidden, body:not(.owner) .owner-only { display:none !important; }
+  .hidden, body:not(.owner) .owner-only, body:not(.named) .named-only { display:none !important; }
   .dim { color:var(--soft); }
   .nums { font-variant-numeric:tabular-nums; }
 
@@ -157,11 +157,18 @@
   .po-place { display:grid; grid-template-columns:54px 92px minmax(0,1fr); gap:10px; padding:7px 0; border-top:1px solid var(--line); } .po-place:first-child { border:0; } .po-place > :last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .po-nums label { display:block; margin:0; color:var(--soft); } .po-nums input { width:110px; margin-top:4px; }
 
+  /* prospects */
+  #v-prospects { padding:0; overflow:hidden; display:flex; flex-direction:column; } #v-prospects .split { grid-template-columns:330px minmax(0,1fr); } #v-prospects .filters { padding:12px 26px; gap:8px; } #v-prospects .filters input { width:150px; } #v-prospects .filters select { width:138px; } #ppChecks { padding:8px 13px; }
+  #ppList { overflow:auto; border-right:1px solid var(--line); } #ppList .ghost { margin:14px 20px; } #pp { overflow:auto; padding:22px 26px 50px; } #pp h2 { font-size:25px; font-weight:700; font-stretch:106%; overflow-wrap:anywhere; } #pp h3 { font-size:17px; font-weight:600; margin:24px 0 8px; }
+  #pp .em-cols > div > h3:first-child { margin-top:0; } #pp label { margin:14px 0 5px; } #pp input,#pp textarea,#pp select { width:100%; } #pp textarea { min-height:80px; resize:vertical; line-height:1.5; } #pp #ppBody { min-height:330px; } #pp .act { flex-wrap:wrap; } #pp .act > * { flex:0 1 auto; }
+  .pp-sign { padding:9px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; } .pp-sign blockquote { margin:6px 0; padding:2px 0 2px 12px; border-left:3px solid var(--gold); color:var(--soft); } .pp-pick { display:flex; gap:12px; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  #ppFrame { width:100%; height:520px; border:0; border-radius:8px; background:#fff; color-scheme:light; margin-top:12px; } .pt { padding:14px 20px; border-top:1px solid var(--line); } .pt summary { cursor:pointer; font-weight:600; } .pt input,.pt textarea,.pt select { width:100%; } .pt label { margin-top:12px; } .pt textarea { min-height:240px; resize:vertical; line-height:1.5; }
+
   /* search form */
   .gm-form { display:grid; grid-template-columns:1fr 1fr; gap:18px; } .gm-form .full { grid-column:1/-1; } .gm-form input,.gm-form textarea { width:100%; } .gm-form textarea { min-height:190px; resize:vertical; }
   .row { display:flex; gap:12px; align-items:end; flex-wrap:wrap; }
   .statrow { display:flex; gap:12px 34px; flex-wrap:wrap; } .statrow b { display:block; font-size:27px; line-height:1.15; font-weight:600; } .statrow span { color:var(--soft); }
-  #drop { display:block; width:100%; padding:36px; border:2px dashed var(--edge); border-radius:8px; background:transparent; color:var(--text); font-weight:400; } #drop:hover,#drop.hot { border-color:var(--gold); background:var(--panel); }
+  .drop { display:block; width:100%; padding:36px; border:2px dashed var(--edge); border-radius:8px; background:transparent; color:var(--text); font-weight:400; } .drop:hover,.drop.hot { border-color:var(--gold); background:var(--panel); }
 
   dialog { background:var(--panel); color:var(--text); border:1px solid var(--edge); border-radius:8px; padding:24px; width:min(420px,92vw); } dialog::backdrop { background:rgba(20,8,14,.7); } dialog h3 { font-size:20px; font-weight:600; } dialog.wide { width:min(600px,94vw); } dialog ul { margin:6px 0 16px; padding-left:22px; } dialog li { margin:4px 0; }
   .gl-item { display:flex; gap:10px; margin:7px 0; } .gl-item b { flex:none; width:20px; color:var(--ok); } .gl-item.no b,.gl-item.no .dim { color:var(--err); } .gl-item span { display:block; }
@@ -169,7 +176,7 @@
   .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); font-weight:600; padding:11px 18px; border-radius:6px; z-index:30; opacity:0; pointer-events:none; transition:opacity .15s; } .toast.on { opacity:1; }
   #loadbar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--gold); z-index:50; opacity:0; transition:width .2s; } #loadbar.on { opacity:1; }
 
-  @media (max-width:1240px) { .em-cols { grid-template-columns:1fr; } }
+  @media (max-width:1240px) { .em-cols { grid-template-columns:1fr; } #ppSide.first { order:-1; } }
   @media (max-width:1080px) { .split { grid-template-columns:minmax(0,1fr) 370px; } .summary { grid-template-columns:1fr; } }
   @media (max-width:860px) {
     body { flex-direction:column; } main { flex:1; height:auto; min-height:0; width:100%; }
@@ -178,6 +185,7 @@
     .topbar { padding:14px 16px; } .topbar h2 { font-size:26px; } .view { padding:16px 16px 50px; } .grid2,.gm-form { grid-template-columns:1fr; } .facts { grid-template-columns:1fr 1fr; gap:18px 0; } .facts div:nth-child(3) { border:0; }
     .filters { padding:12px 16px; } .filters input { width:100%; } .split { grid-template-columns:1fr; } .lead { padding:12px 16px; gap:12px; }
     #lead { display:none; } #lead.open { display:block; position:fixed; inset:0; z-index:20; border:0; padding:18px 16px 40px; } #back,.back { display:inline-block; }
+    #v-prospects .split { grid-template-columns:1fr; } #ppList { border:0; } #pp { display:none; } #pp.open { display:block; position:fixed; inset:0; z-index:20; background:var(--bg); padding:18px 16px 40px; } #v-prospects .filters input,#v-prospects .filters select { width:100%; max-width:none; }
     #v-replies .split { grid-template-columns:1fr; } #rpList { border:0; } #rp { display:none; } #rp.open { display:block; position:fixed; inset:0; z-index:20; background:var(--bg); padding:18px 16px 40px; } #rpResults { padding:16px; }
     #v-emails .split { grid-template-columns:1fr; } #emList { border:0; } .em-row { padding:12px 16px; } #em { display:none; } #em.open { display:block; position:fixed; inset:0; z-index:20; background:var(--bg); padding:18px 16px 40px; } #v-emails .filters input { width:100%; } .em-send { margin:0; } .em-cols { grid-template-columns:minmax(0,1fr); }
   }
@@ -193,6 +201,7 @@
   <button class="tool" data-tool="leader" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg><span>Leader</span></button>
   <button class="tool" data-tool="mailer" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg><span>Mailer</span><span class="badge nums" id="toolReplies"></span></button>
   <button class="tool" data-tool="poster" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M15.5 8.5h.01"/></svg><span>Poster</span></button>
+  <button class="tool named-only" data-tool="prospects" aria-controls="rail2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01"/></svg><span>Prospects</span></button>
   <div class="rail-foot">
     <a href="#people" data-v="people" class="tool owner-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 5.5a3.5 3.5 0 0 1 0 6.5M18 15c2.2.8 3.5 2.5 3.5 5"/></svg><span>People</span></a>
     <p id="meName"></p>
@@ -213,6 +222,10 @@
     <a href="#poster-week" data-v="poster-week"><span>Week</span></a>
     <a href="#poster-posted" data-v="poster-posted"><span>Posted</span></a>
     <a href="#poster-settings" data-v="poster-settings" class="owner-only"><span>Settings</span></a>
+    <a href="#prospects" data-v="prospects" class="named-only"><span>Review</span><span class="nums" id="nav-prospects"></span></a>
+    <a href="#prospects-emails" data-v="prospects-emails" class="named-only"><span>Emails</span><span class="nums" id="nav-pmail"></span></a>
+    <a href="#prospects-import" data-v="prospects-import" class="named-only"><span>Import</span></a>
+    <a href="#prospects-settings" data-v="prospects-settings" class="named-only"><span>Settings</span></a>
   </nav>
   <div class="live"><span class="live-dot" id="liveDot"></span><span id="liveTxt">Not searching</span></div>
 </aside>
@@ -407,21 +420,53 @@ Orthodontist</textarea></div>
 
   <!-- ============ BACKLINKS ============ -->
   <section class="view hidden" id="v-backlinks">
-    <button id="drop"><b style="font-size:20px;font-weight:600">Drop a Semrush export here, or click to choose one</b><br><span class="dim">Excel or CSV, with a “Source url” column</span></button>
+    <button id="drop" class="drop"><b style="font-size:20px;font-weight:600">Drop a Semrush export here, or click to choose one</b><br><span class="dim">Excel or CSV, with a “Source url” column</span></button>
     <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
     <div class="row" style="margin:18px 0;align-items:center"><button id="blStart" disabled>Find contact details</button><button class="ghost" id="blCsv" disabled>Export CSV</button><button class="ghost" id="blReset">Clear all</button><span class="dim" id="blSub">Choose a file to begin</span></div>
     <div class="panel tbl-wrap"><table id="blTbl"><thead><tr><th data-k="score">Score</th><th data-k="status">Status</th><th data-k="domain">Website</th><th data-k="intent">Type</th><th data-k="name">Name</th><th data-k="emails">Email</th><th data-k="phones">Phone</th><th data-k="ascore">Authority</th><th>Why</th></tr></thead><tbody id="blRows"></tbody></table></div>
   </section>
 
+  <!-- ============ PROSPECTS (people named by the owner) ============ -->
+  <section class="view hidden" id="v-prospects">
+    <div class="filters">
+      <input id="ppQ" type="search" placeholder="Find a website" aria-label="Find a website">
+      <select id="ppDecision" aria-label="Decision"></select><select id="ppGroup" aria-label="Group"></select><select id="ppCity" aria-label="City"></select><select id="ppReviewer" aria-label="Reviewer"></select><select id="ppCheck" aria-label="Website check"></select>
+      <span class="count" id="ppCount" role="status"></span><button class="ghost" id="ppChecks"></button>
+    </div>
+    <div class="split"><div id="ppList"></div><div id="pp"><p class="dim">Choose a website on the left.</p></div></div>
+  </section>
+  <section class="view hidden" id="v-prospects-emails">
+    <div class="row" style="align-items:center;margin-bottom:18px"><div class="quick" id="pmTabs"><button class="ghost" data-t="now">To do</button><button class="ghost" data-t="later">Due later</button><button class="ghost" data-t="done">Finished</button></div><span class="count" id="pmToday"></span></div>
+    <div class="panel tbl-wrap"><table><thead><tr><th>Website</th><th>Group</th><th>Email</th><th>Next step</th><th></th></tr></thead><tbody id="pmRows"></tbody></table></div>
+  </section>
+  <section class="view hidden" id="v-prospects-settings">
+    <form class="panel" id="psForm"><h3 class="panel-h">Who the emails come from</h3><div class="panel-b"><p class="dim" style="margin-bottom:14px">The business name, address and a line on how to stop emails are added to every email.</p><div class="gm-form">
+      <div><label for="psName">Sender name</label><input id="psName" maxlength="80" required></div><div><label for="psBiz">Business name</label><input id="psBiz" maxlength="120" required></div>
+      <div><label for="psSign">Signature, one detail on each line</label><textarea id="psSign" maxlength="400" style="min-height:110px"></textarea></div><div><label for="psAddr">Postal address</label><textarea id="psAddr" maxlength="300" required style="min-height:110px"></textarea></div>
+      <div class="full"><button>Save</button></div></div></div></form>
+    <div class="panel"><h3 class="panel-h">Email templates</h3><div class="panel-b"><p class="dim">Fields: <span id="psFields"></span>. A draft can't be written while a field is empty.</p></div><div id="psTemplates"></div></div>
+    <div class="panel"><h3 class="panel-h">Who did what</h3><div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Website</th></tr></thead><tbody id="psLog"></tbody></table></div></div>
+  </section>
+  <section class="view hidden" id="v-prospects-import">
+    <button id="prDrop" class="drop"><b style="font-size:20px;font-weight:600">Drop a Semrush export here, or click to choose one</b><br><span class="dim">Backlinks or Referring Domains, as Excel or CSV</span></button>
+    <input type="file" id="prFile" accept=".xlsx,.xls,.csv" hidden>
+    <p id="prErr" class="po-err" role="alert" style="margin-top:14px"></p>
+    <div id="prStep" class="hidden">
+      <div class="panel"><h3 class="panel-h">Match the columns</h3><div class="panel-b"><div id="prSheetBox" class="hidden" style="margin-bottom:14px"><label for="prSheet">Sheet</label><select id="prSheet"></select></div><p class="dim" id="prName" style="margin-bottom:14px"></p><div class="gm-form" id="prCols"></div></div></div>
+      <div class="panel" aria-live="polite"><h3 class="panel-h">What will be imported</h3><div class="panel-b" id="prPlan"></div></div>
+      <div class="row" style="margin-top:20px"><button id="prGo" disabled>Import</button><button class="ghost" id="prCancel">Cancel</button></div>
+    </div>
+  </section>
+
   <!-- ============ PEOPLE (owner) ============ -->
   <section class="view hidden" id="v-people">
-    <div class="panel"><h3 class="panel-h">Who can sign in</h3><div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Login</th><th></th></tr></thead><tbody id="peopleRows"></tbody></table></div></div>
+    <div class="panel"><h3 class="panel-h">Who can sign in</h3><div class="tbl-wrap" style="margin-top:6px"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Login</th><th>Prospects</th><th></th></tr></thead><tbody id="peopleRows"></tbody></table></div></div>
     <form class="panel" id="addPerson"><h3 class="panel-h">Add a person</h3><div class="panel-b"><div class="gm-form">
       <div><label for="pName">Name</label><input id="pName" required autocomplete="off"></div>
       <div><label for="pRole">Role</label><select id="pRole" style="width:100%"><option value="gtm_engineer">GTM Engineer</option><option value="owner">Owner</option></select></div>
       <div><label for="pUser">Username</label><input id="pUser" required autocomplete="off" autocapitalize="none" spellcheck="false"></div>
       <div><label for="pPass">Password, at least 10 characters</label><input id="pPass" type="password" required minlength="10" autocomplete="new-password"></div>
-      <p class="full dim">A GTM Engineer can search, work on leads and update statuses. Only an owner can export, re-grade, or see backlinks, backups and people.</p>
+      <p class="full dim">A GTM Engineer can search, work on leads and update statuses. Only an owner can export, re-grade, or see backlinks, backups and people. Prospects opens only for the people you allow in the list above, owners included.</p>
       <div class="full"><button>Add person</button></div>
     </div></div></form>
   </section>
@@ -467,14 +512,14 @@ function loadEnd(){ _loads=Math.max(0,_loads-1); if(_loads)return; const b=$('#l
 async function api(url,opts){ loadStart(); try{ return await (await fetch(url,opts)).json(); } finally{ loadEnd(); } }
 
 // ---------- routing ----------
-const VIEWS=['dashboard','leads','scrape','backlinks','emails','replies','mail-settings','poster','poster-week','poster-posted','poster-settings','people'];
+const VIEWS=['dashboard','leads','scrape','backlinks','emails','replies','mail-settings','poster','poster-week','poster-posted','poster-settings','prospects','prospects-emails','prospects-import','prospects-settings','people'];
 const OWNER_VIEWS=['backlinks','people','mail-settings','poster-settings'];
-const TOOLS={leader:['dashboard','leads','scrape','backlinks'],mailer:['emails','replies','mail-settings'],poster:['poster','poster-week','poster-posted','poster-settings']}; // People belongs to no tool
+const TOOLS={leader:['dashboard','leads','scrape','backlinks'],mailer:['emails','replies','mail-settings'],poster:['poster','poster-week','poster-posted','poster-settings'],prospects:['prospects','prospects-emails','prospects-import','prospects-settings']}; // People belongs to no tool
 let TOOL='', railOpen=true; const LAST={}; // LAST: the screen each tool was left on
 let ME={}; const isOwner=()=>ME.role==='owner';
-const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies','mail-settings':'Email settings',poster:'Today','poster-week':'Week','poster-posted':'Posted','poster-settings':'Poster settings',scrape:'Search Google Maps',backlinks:'Backlinks',people:'People'};
+const TITLES={dashboard:'Dashboard',leads:'Leads',emails:'Emails',replies:'Replies','mail-settings':'Email settings',poster:'Today','poster-week':'Week','poster-posted':'Posted','poster-settings':'Poster settings',scrape:'Search Google Maps',backlinks:'Backlinks',prospects:'Review websites','prospects-emails':'Prospect emails','prospects-import':'Import websites','prospects-settings':'Prospects settings',people:'People'};
 function route(){
-  let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&OWNER_VIEWS.includes(v))) v='dashboard';
+  let v=(location.hash||'#dashboard').slice(1); if(!VIEWS.includes(v)||(!isOwner()&&OWNER_VIEWS.includes(v))||(!ME.prospects&&TOOLS.prospects.includes(v))) v='dashboard';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hidden',x!==v));
   TOOL=Object.keys(TOOLS).find(t=>TOOLS[t].includes(v))||''; if(TOOL) LAST[TOOL]=v;
   $$('aside a').forEach(a=>{ const on=a.dataset.v===v; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
@@ -489,6 +534,7 @@ function route(){
   if(v==='scrape') loadSchedules();
   if(v==='backlinks') loadBacklinks();
   if(v==='people') loadPeople();
+  if(v==='prospects') loadProspects(); if(v==='prospects-emails') loadPmail(); if(v==='prospects-settings') loadPsettings();
   if(v==='poster-settings') loadPoSettings(); else if(v.startsWith('poster')) loadPoster();
 }
 window.addEventListener('hashchange',route);
@@ -1056,15 +1102,201 @@ $('#blStart').onclick=()=>{ fetch('/api/start',{method:'POST'}); setLive(true); 
 $('#blCsv').onclick=()=>location.href='/api/export.csv';
 $('#blReset').onclick=async()=>{ if(!confirm('Delete all backlink data?'))return; await fetch('/api/reset',{method:'POST'}); BL=[];blByKey.clear();blRender(); $('#blStart').disabled=true; };
 
+// ---------- prospects ----------
+const PR_COLS=[['site','Website address','Source url, or Domain'],['target','Page they link to','Target url'],['anchor','Link text','Anchor'],['country','Country',''],['seen','Last seen',''],['status','Decision','Status'],['note','Reason','What we found, or Why not'],['group','Group','Likely group']];
+const PR_NAMES={site:/^(source|referring page) ?(url|page)?$|^((referring|root) )?domain$|^website( address| url)?$/,target:/^target (url|page)$/,anchor:/^anchor( text)?$/,country:/^country$/,seen:/\blast seen\b/,status:/^(status|decision)$/,note:/^(what we found|why not|notes?|reason)$/,group:/^(likely )?group$/};
+const prGuess=head=>Object.fromEntries(Object.entries(PR_NAMES).map(([k,re])=>[k,head.findIndex(h=>re.test(String(h??'').trim().toLowerCase()))]));
+const prSheets=wb=>wb.SheetNames.filter((_,i)=>!wb.Workbook?.Sheets?.[i]?.Hidden);
+// only the matched cells leave this page
+function prRows(grid,col){ return grid.map(r=>{ const o={}, put=(k,i)=>{ if(i>=0&&r[i]!=='') o[k]=r[i]; }, site=col.site>=0?String(r[col.site]??''):'';
+  if(site) o[site.includes('/')?'source_url':'domain']=site; put('target_url',col.target); put('anchor',col.anchor); put('country',col.country); put('last_seen',col.seen); put('note',col.note); put('group',col.group); if(typeof col.status==='string') o.status=col.status; else put('status',col.status); return o; }); }
+const prShow=(sel,on)=>$(sel).classList.toggle('hidden',!on);
+const PR_WHY={notBooking:"The link doesn't go to someone's own Calendly page",already:'Already imported',dnc:'On the do-not-contact list',platform:'Social network or shared platform',repeated:'Same website again in this file',invalid:'No usable website address'};
+const PR={book:null,head:[],grid:[],col:{},file:'',turn:0}; // turn: an answer about earlier columns is ignored
+async function prPost(path,body){ try{ return await api('/api/prospects'+path,{method:'POST',body:JSON.stringify(body)}); }catch{ return {error:"Leader-One isn't answering. Check that it is running."}; } }
+const prErr=t=>{ $('#prErr').textContent=t||''; };
+function prClose(){ PR.turn++; PR.grid=[]; PR.book=null; $('#prFile').value=''; prShow('#prStep',false); }
+async function prOpen(f){
+  prClose(); prErr(''); let names=[];
+  try{
+    // CSV as text, so names in Hindi and dates arrive as they are written
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(new TextDecoder().decode(await f.arrayBuffer()),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+    PR.book=wb; PR.file=f.name; names=prSheets(wb); prSheet(names[0]);
+  }catch{ prErr(window.XLSX?"Couldn't read that file. Export it from Semrush again as Excel or CSV.":"The part that reads spreadsheets didn't load. Check the internet connection and reload the page."); return; }
+  if(names.length<2&&!PR.grid.length){ prClose(); prErr('That file has no rows.'); return; }
+  $('#prSheet').innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join(''); prShow('#prSheetBox',names.length>1);
+  prMatch(); prShow('#prStep',true);
+}
+// one sheet at a time, so a person decides which list goes in
+function prSheet(name){
+  const grid=XLSX.utils.sheet_to_json(PR.book.Sheets[name],{header:1,blankrows:false,defval:''}).filter(r=>r.some(c=>c!==''));
+  PR.head=(grid[0]||[]).map(h=>String(h??'').trim()); PR.grid=grid.slice(1); PR.col=prGuess(PR.head); if(PR.col.status<0&&/not a fit/i.test(name)) PR.col.status='Not a fit';
+}
+function prMatch(){
+  $('#prName').textContent=`${PR.file}, ${PR.grid.length.toLocaleString('en-IN')} rows`;
+  $('#prCols').innerHTML=PR_COLS.map(([k,label,hint])=>`<div><label for="pr-${k}">${label}${hint?` <span class="dim">(${hint})</span>`:''}</label><select id="pr-${k}" data-col="${k}" style="width:100%"><option value="-1">${k==='site'?'Choose a column':'Not in this file'}</option>${PR.head.map((h,i)=>`<option value="${i}" ${i===PR.col[k]?'selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('')}${k==='status'?['Maybe','Not a fit'].map(d=>`<option value="all:${d}" ${PR.col[k]===d?'selected':''}>${d}, for the whole sheet</option>`).join(''):''}</select><p class="dim" id="prEg-${k}" style="margin-top:4px;overflow-wrap:anywhere"></p></div>`).join('');
+  prPlan();
+}
+async function prPlan(){
+  const turn=++PR.turn, go=$('#prGo'), plan=$('#prPlan'); go.disabled=true; go.textContent='Import'; prErr('');
+  PR_COLS.forEach(([k])=>{ const i=PR.col[k], eg=i>=0?PR.grid.find(r=>String(r[i]??'')!=='')?.[i]:''; $('#prEg-'+k).textContent=eg===''||eg==null?'':'For example: '+(k==='seen'&&typeof eg==='number'?new Date((eg-25569)*864e5).toISOString().slice(0,10):String(eg).slice(0,90)); });
+  if(PR.col.site<0){ plan.innerHTML='<p>Choose the column that holds the website address.</p>'; return; }
+  plan.innerHTML='<p class="dim">Counting…</p>';
+  const r=await prPost('/import/preview',{rows:prRows(PR.grid,PR.col)}); if(turn!==PR.turn) return;
+  if(r.error){ plan.innerHTML=`<p class="po-err">${esc(r.error)}</p>`; return; }
+  const eg=k=>(r.examples[k]||[]).map(esc).join('<br>'), line=(name,n,k)=>`<tr><td style="white-space:normal">${name}</td><td class="nums">${n.toLocaleString('en-IN')}</td><td class="why" style="overflow-wrap:anywhere">${eg(k)}</td></tr>`;
+  plan.innerHTML=(PR.col.target<0?'<p class="po-warn" style="margin-bottom:12px">This file has no page they link to, so the app can\'t tell yet who has their own Calendly page. Every website is kept until it is checked.</p>':'')
+    +`<div class="tbl-wrap"><table><thead><tr><th>Rows</th><th>Count</th><th>Examples</th></tr></thead><tbody>${line('<b>New websites</b>',r.added,'added')}${Object.entries(PR_WHY).filter(([k])=>r.skipped[k]).map(([k,name])=>line('Skipped: '+name,r.skipped[k],k)).join('')}</tbody></table></div>`+(r.decided?`<p style="margin-top:12px">Decisions kept from the file: ${r.decided.maybe} Maybe, ${r.decided.no} Not a fit.</p>`:'')+(r.blocking?`<p style="margin-top:12px">${r.blocking===1?'One website goes':r.blocking+' websites go'} on the do-not-contact list for good.</p>`:'');
+  const n=(x,verb)=>`${verb} ${x.toLocaleString('en-IN')} ${x===1?'website':'websites'}`; go.textContent=r.added?n(r.added,'Import'):r.blocking?n(r.blocking,'Block'):'Nothing new to import'; go.disabled=!r.added&&!r.blocking;
+}
+$('#prCols').onchange=e=>{ const k=e.target.dataset.col; if(k){ const x=e.target.value; PR.col[k]=x.startsWith('all:')?x.slice(4):Number(x); prPlan(); } };
+$('#prSheet').onchange=e=>{ prSheet(e.target.value); prMatch(); };
+$('#prCancel').onclick=()=>{ prClose(); prErr(''); };
+$('#prGo').onclick=async()=>{ $('#prGo').disabled=true; const r=await prPost('/import',{file:PR.file,rows:prRows(PR.grid,PR.col)}); if(r.error){ prErr(r.error); $('#prGo').disabled=false; return; } prClose(); toast(r.added?`Imported ${r.added.toLocaleString('en-IN')} ${r.added===1?'website':'websites'}`:'Added to the do-not-contact list'); location.hash='#prospects'; };
+$('#prDrop').onclick=()=>$('#prFile').click(); $('#prFile').onchange=e=>e.target.files[0]&&prOpen(e.target.files[0]);
+['dragover','dragenter','dragleave','drop'].forEach(ev=>$('#prDrop').addEventListener(ev,e=>{ e.preventDefault(); $('#prDrop').classList.toggle('hot',ev==='dragover'||ev==='dragenter'); if(ev==='drop'&&e.dataTransfer.files[0]) prOpen(e.dataTransfer.files[0]); }));
+
+// ---------- prospects: review ----------
+const PP_D={new:'To review',fits:'Fits',maybe:'Maybe',no:'Not a fit',blocked:'Do not contact'}, PP_CLS={fits:'st-done',maybe:'st-running',no:'st-stopped',blocked:'st-error'};
+const PP_G={A:'Takes payment by hand',B:'Established expert',C:'Happy with Calendly',D:'Sells more than sessions'}, PP_C={waiting:'Waiting to be checked',done:'Checked',by_hand:'Check by hand'};
+const PP_K={calendly:'Uses Calendly',price:'Prices in rupees',india:'In India',payment:'How clients pay',people:'One person or a team'};
+const PP={id:0,typed:0,mail:null,d:null,rows:[],total:0,turn:0,timer:0,found:null}; // found: published emails waiting for a person to confirm one
+const ppDay=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'});
+const ppGet=async path=>{ try{ return await api('/api/prospects'+path); }catch{ return {error:"Leader-One isn't answering. Check that it is running."}; } };
+const ppOpts=(all,o,now)=>`<option value="">${all}</option>`+o.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(now)?'selected':''}>${esc(l)}</option>`).join('');
+const ppQuery=()=>{ const q=new URLSearchParams(); for(const [k,s] of [['q','#ppQ'],['decision','#ppDecision'],['group','#ppGroup'],['city','#ppCity'],['reviewer','#ppReviewer'],['check','#ppCheck']]) if($(s).value) q.set(k,$(s).value.trim()); return q; };
+const ppRow=r=>`<button class="em-row${r.id===PP.id?' on':''}" data-id="${r.id}" aria-current="${r.id===PP.id}"><strong>${esc(r.website)}</strong><span class="dim">${esc([PP_D[r.decision],r.group&&'Group '+r.group,r.city].filter(Boolean).join(', '))}</span><span class="dim">${r.check_status==='done'?(r.signs===3?'Looks like a fit':`${r.signs} of 3 signs found`):r.check_status==='waiting'&&['no','blocked'].includes(r.decision)?'Not checked':PP_C[r.check_status]}</span></button>`;
+async function loadProspects(more=false){
+  const turn=++PP.turn, q=ppQuery(); if(more) q.set('offset',PP.rows.length); const j=await ppGet('?'+q); if(turn!==PP.turn) return; if(j.error){ $('#ppList').innerHTML=`<p class="empty">${esc(j.error)}</p>`; return; }
+  PP.rows=more?[...PP.rows,...j.rows]:j.rows; PP.total=j.total; const keep=(s,all,o)=>{ $(s).innerHTML=ppOpts(all,o,$(s).value); };
+  keep('#ppDecision','Any decision',Object.entries(PP_D).map(([k,l])=>[k,`${l} (${j.counts[k]})`])); keep('#ppGroup','Any group',Object.entries(PP_G).map(([k,l])=>[k,`${k}: ${l}`])); keep('#ppCity','Any city',j.cities.map(c=>[c,c])); keep('#ppReviewer','Any reviewer',j.reviewers.map(r=>[r.id,r.name])); keep('#ppCheck','Any check',Object.entries(PP_C));
+  $('#nav-prospects').textContent=j.counts.new||''; $('#ppCount').textContent=`${j.total.toLocaleString('en-IN')} ${j.total===1?'website':'websites'}${j.checks.waiting?`, ${j.checks.waiting.toLocaleString('en-IN')} waiting to be checked`:''}`;
+  $('#ppChecks').textContent=j.checks.on?'Pause checks':'Resume checks'; $('#ppChecks').dataset.on=j.checks.on?'1':''; $('#ppChecks').classList.toggle('hidden',!j.checks.waiting&&j.checks.on);
+  $('#ppList').innerHTML=PP.rows.map(ppRow).join('')+(PP.rows.length<PP.total?'<button class="ghost" id="ppMore">Show more</button>':'')||(ppQuery().size?'<p class="empty">No websites match. Try fewer filters.</p>':'<p class="empty">No websites yet. <a href="#prospects-import">Import a Semrush export</a>.</p>');
+}
+const ppUnsaved=()=>{ const d=PP.d; return !!d&&!!$('#ppForm')&&($('#ppNote').value!==(d.note||'')||$('#ppCityIn').value!==(d.city||'')||$('#ppG').value!==(d.group||'')); };
+async function ppOpen(id){ if(ppUnsaved()&&!confirm(`Your note, city or group for ${PP.d.website} is not saved. Leave it?`)) return; if(!await ppKeep()) return; const d=await ppGet('/'+id); if(d.error){ toast(d.error); return; } PP.id=d.id; PP.d=d; PP.found=null; ppPaint(); $$('#ppList .em-row').forEach(b=>{ const on=b.dataset.id===String(d.id); b.classList.toggle('on',on); b.setAttribute('aria-current',on); }); $('#pp').classList.add('open'); $('#pp').scrollTop=0; }
+function ppClear(){ PP.id=0; PP.d=null; PP.found=null; $('#pp').classList.remove('open'); $('#pp').innerHTML='<p class="dim">Choose a website on the left.</p>'; }
+// after a change: the same website again. The decision form is painted only when it changed, so a half-written note stays
+async function ppAgain(whole){ if(!whole&&!await ppKeep()) return; const d=await ppGet('/'+PP.id); if(d.error){ toast(d.error); return; } if(d.id!==PP.id) return; PP.d=d; whole?ppPaint():ppSide(); }
+async function ppDo(path,body,done){ const r=await prPost(path,body||{}); if(r.error){ if(!r.confirm) toast(r.error); return r; } if(done) toast(done); return r; }
+function ppPaint(){
+  const d=PP.d, c=d.check, sign=([k,l])=>{ const f=d.findings[k]; return `<div class="pp-sign"><b style="font-weight:600">${l}:</b> ${f.length?esc([...new Set(f.map(x=>x.value))].join(', ')):'<span class="dim">Unknown</span>'}${f.map(x=>`<blockquote>${esc(x.quote)} ${link(x.page_url,'Open page')}</blockquote>`).join('')}</div>`; };
+  $('#pp').innerHTML=`<button class="ghost small back" id="ppBack">Back to the list</button><h2>${link(d.url,esc(d.website))}</h2>
+    <p class="dim">${esc([PP_D[d.decision],d.group&&`Group ${d.group}`,d.city,d.reviewer&&`Reviewed by ${d.reviewer}`].filter(Boolean).join(', '))}</p>
+    <p style="margin-top:10px" class="${c.status==='by_hand'?'po-warn':''}">${c.status==='waiting'?(['no','blocked'].includes(d.decision)?'Not checked, because it is not a fit.':'Waiting to be checked.'):c.status==='by_hand'?`Check by hand. ${esc(c.note)}`:`Checked on ${ppDay(c.at)}.`} ${c.again?'<button class="ghost small" id="ppRecheck">Check again</button>':''}</p>
+    ${d.suggested&&d.decision==='new'?'<p style="margin-top:10px"><b style="font-weight:600">This looks like a fit.</b> Calendly, prices in rupees and signs of India were all found. Read the proof, then decide.</p>':''}
+    <div class="em-cols" style="margin-top:20px"><div><h3>What the website shows</h3>${d.target_url?`<div class="pp-sign"><b style="font-weight:600">Links to, says Semrush:</b> ${link(d.target_url,esc(d.target_url))}</div>`:''}${Object.entries(PP_K).map(sign).join('')}
+      ${d.decision==='blocked'?'':`<form id="ppForm"><h3>Your decision</h3><label for="ppG">Group</label><select id="ppG">${ppOpts('Not chosen',Object.entries(PP_G).map(([k,l])=>[k,`${k}: ${l}`]),d.group||'')}</select>${d.suggestedGroup&&!d.group?`<p class="dim" style="margin-top:4px">Payment by hand was found, so this may be group ${d.suggestedGroup}.</p>`:''}
+      <label for="ppCityIn">City</label><input id="ppCityIn" maxlength="60" value="${esc(d.city)}"><label for="ppNote">Note</label><textarea id="ppNote" maxlength="1000">${esc(d.note)}</textarea><p class="dim" style="margin-top:4px">Emails and phone numbers are taken out of notes.</p>
+      <div class="act">${['fits','maybe','no','blocked'].map(k=>`<button type="submit" class="${d.decision===k?'':'ghost'}" value="${k}" aria-pressed="${d.decision===k}">${PP_D[k]}</button>`).join('')}</div></form>`}
+      <h3>Delete</h3><p class="dim">Removes everything about this person. A coded copy of their email and the website stay, so nobody writes to them again. Backups keep the details for up to 7 more days of use.</p><div class="act"><button class="ghost" id="ppDelete">Delete this person</button></div>
+    </div><div id="ppSide"></div></div>`;
+  $('#ppBack').onclick=()=>{ $('#pp').classList.remove('open'); $$('#ppList .em-row').find(b=>b.dataset.id===String(PP.id))?.focus(); };
+  if($('#ppRecheck')) $('#ppRecheck').onclick=async()=>{ if(!(await ppDo(`/${d.id}/recheck`,{},'It will be checked again')).error){ await ppAgain(true); loadProspects(); } };
+  if($('#ppForm')) $('#ppForm').onsubmit=e=>{ e.preventDefault(); ppDecide(e.submitter?.value||d.decision); };
+  $('#ppDelete').onclick=async()=>{ if(!confirm(`Delete everything about ${d.website}? This can't be undone, and nobody can write to them again.`)) return; if((await ppDo(`/${d.id}/delete`,{sure:true},'Deleted')).error) return; PP.mail=null; ppClear(); loadProspects(); };
+  ppSide();
+}
+async function ppDecide(decision){
+  if(decision!=='blocked'&&!await ppKeep()) return; const d=PP.d, b={decision,group:$('#ppG').value,city:$('#ppCityIn').value,note:$('#ppNote').value};
+  if(decision==='blocked'&&!confirm(`Never contact ${d.website}? Saved details are deleted, and this can't be undone.`)) return;
+  let r=await ppDo(`/${d.id}/decide`,b); if(r.confirm){ if(!confirm(`${r.error} Continue?`)) return; r=await ppDo(`/${d.id}/decide`,{...b,removeDetails:true}); } if(r.error) return;
+  toast(decision===d.decision?'Saved':PP_D[decision]); const next=PP.rows[PP.rows.findIndex(x=>x.id===d.id)+1]; await loadProspects();
+  if(decision==='fits'||decision===d.decision||!next) await ppAgain(true); else ppOpen(next.id); // on to the next one
+}
+
+// contact details and the email, only after "Fits"
+const PP_F=[['first_name','First name','Asha',60],['service','What they sell','career coaching',120],['price','Price','₹1,500',40],['payment_step','What clients do to pay','they pay by UPI and send you a screenshot',200]];
+// what is being typed is saved before anything else happens
+async function ppKeep(){ clearTimeout(PP.timer); if(PP.typed&&$('#ppDetails')){ const id=PP.typed; PP.typed=0; if((await ppDo(`/${id}/details`,Object.fromEntries(PP_F.map(([k])=>[k,$('#pp-'+k).value])))).error){ PP.typed=id; return false; } }
+  const m=PP.mail; if(!m||!$('#ppBody')) return true; PP.mail=null; const r=await ppDo(`/emails/${m}/save`,{subject:$('#ppSubj').value,body:$('#ppBody').value}); if(r.error&&!PP.mail) PP.mail=m; return !r.error; }
+async function ppPreview(){ const id=PP.id, body=$('#ppBody')?$('#ppBody').value:PP.d.emails.find(e=>e.id===PP.d.sequence.open_id)?.body; if(body==null) return; const r=await prPost(`/emails/${PP.d.sequence.open_id}/preview`,{body}); if(id===PP.id&&r.html&&$('#ppFrame')) $('#ppFrame').srcdoc=r.html.replace('margin:0;padding:0;','margin:0;padding:0 20px;'); }
+async function ppSide(){
+  const d=PP.d, s=d.sequence, c=d.contact, box=$('#ppSide'),  open=d.emails.find(e=>e.id===s.open_id), sent=d.emails.filter(e=>e.status==='sent'); PP.mail=null; PP.typed=0;
+  box.classList.toggle('first',d.decision==='fits'); // on a narrow screen the next step comes before the proof
+  if(d.decision!=='fits'){ box.innerHTML=d.decision==='blocked'?'<h3>Do not contact</h3><p>This person is never written to again.</p>':'<h3>Contact details</h3><p class="dim">Choose <b>Fits</b> first. Only then is a published email looked for.</p>'; return; }
+  let h='<h3>Contact details</h3>';
+  if(c) h+=`<div class="kv"><span>Email</span><span>${esc(c.email)}</span></div><div class="kv"><span>Found on</span><span>${link(c.source_url,esc(c.source_url.replace(/^https?:\/\//,'')))}</span></div><div class="kv"><span>Confirmed</span><span>${esc(c.confirmed_by)}, ${ppDay(c.found_at)}</span></div>
+    <form id="ppDetails">${PP_F.map(([k,l,eg,max])=>`<label for="pp-${k}">${l}</label><input id="pp-${k}" maxlength="${max}" autocomplete="off" value="${esc(c[k])}" placeholder="For example: ${esc(eg)}">`).join('')}<div class="act"><button class="ghost">Save details</button></div></form>`;
+  if(PP.found) h+=PP.found.found.length?`<p style="margin-top:14px">Published on their website. Choose the right one:</p>${PP.found.found.map((f,i)=>`<div class="pp-pick"><span>${esc(f.email)}<br><span class="dim">${f.where}, ${link(f.page_url,'open page')}</span></span><button class="small" data-email="${i}">Use this one</button></div>`).join('')}${PP.found.note?`<p class="po-warn" style="margin-top:8px">The search stopped early. ${esc(PP.found.note)}</p>`:''}`
+    :`<p style="margin-top:14px">${PP.found.hidden?'The website hides its email address from programs, so it was left alone.':'No email is published in the contact page, about page or footer.'}${PP.found.note?' '+esc(PP.found.note):''}</p>`;
+  if((!c||!sent.length&&!open?.copied_at)&&s.state!=='expired') h+=`<div class="act"><button class="${c?'ghost':''}" id="ppFind">${c?'Look again':'Find published email'}</button></div>`;
+  if(c||sent.length){
+    h+=`<h3>Email${s.max?` (${s.sent} of ${s.max} sent)`:''}</h3>${sent.map(e=>`<details class="pp-sign"><summary>Email ${e.number}, sent ${ppDay(e.sent_at)}</summary><p class="em-alt">${e.body?`<b style="font-weight:600">${esc(e.subject)}</b>\n\n${esc(e.body)}`:'The text was deleted.'}</p></details>`).join('')}`;
+    if(s.state==='replied') h+='<p style="margin-top:12px">They replied, so no more emails go out.</p><div class="act"><button class="ghost" data-said="undo">That was a mistake</button></div>';
+    else if(s.state==='expired') h+='<p style="margin-top:12px">Six months passed without a reply, so their details were deleted.</p>';
+    else if(s.state==='done') h+='<p style="margin-top:12px">That was the last email for this person.</p>';
+    else{
+      if(s.due_at) h+=`<p style="margin-top:12px">Email ${s.number} is ${s.due_at>Date.now()?`due on ${ppDay(s.due_at)}. You can write it now.`:'due.'}</p>`;
+      if(!c) h+='<p style="margin-top:12px">Find their email again to write the next one.</p>';
+      else if(!open||open.status==='draft') h+=`<label for="ppT">Template for email ${s.number}</label><div class="row" style="flex-wrap:nowrap"><select id="ppT"></select><button class="${open?'ghost':''}" id="ppDraft" style="flex:none">${open?'Start again':'Write draft'}</button></div>`;
+      if(open?.status==='draft') h+=`<form id="ppMail"><label for="ppSubj">Subject</label><input id="ppSubj" maxlength="300" value="${esc(open.subject)}"><label for="ppBody">Message</label><textarea id="ppBody" maxlength="10000">${esc(open.body)}</textarea><div class="act"><button>Approve</button></div></form>`;
+      if(open?.status==='approved') h+=`<p style="margin-top:12px">Approved. ${open.copied_at?'Copied, so mark it as sent once it left your mailbox.':'Copy it, send it from your mailbox, then mark it as sent.'}</p><div id="ppCopied"></div><div class="act"><button id="ppCopy">Copy email</button><button class="${open.copied_at?'':'ghost'}" id="ppSent">Mark as sent</button>${open.copied_at?'':'<button class="ghost" id="ppBackDraft">Back to draft</button>'}</div><p class="dim" style="margin-top:6px">Once copied, it counts as written. Make later changes in your mailbox.</p>`;
+      if(open) h+='<iframe id="ppFrame" title="How the email will look" sandbox=""></iframe>';
+      h+=`<p class="dim" style="margin-top:10px">${d.today} of ${d.cap} new people today.</p>`;
+    }
+    if((sent.length||open?.copied_at)&&!['replied','expired'].includes(s.state)) h+='<div class="act"><button class="ghost" data-said="replied">They replied</button><button class="ghost" data-said="no">They said no</button></div>';
+  }
+  box.innerHTML=h;
+  if($('#ppFind')) $('#ppFind').onclick=async e=>{ e.target.disabled=true; e.target.textContent='Reading their website, about 30 seconds'; const id=PP.id, r=await ppDo(`/${id}/find-email`); if(id!==PP.id) return; if(r.error){ e.target.disabled=false; e.target.textContent='Find published email'; return; } if(!await ppKeep()) return; PP.found=r; ppAgain(); };
+  $$('#ppSide [data-email]').forEach(b=>b.onclick=async()=>{ if(!await ppKeep()) return; if((await ppDo(`/${d.id}/email`,{email:PP.found.found[b.dataset.email].email},'Email saved')).error) return; PP.found=null; ppAgain(); });
+  const details=()=>Object.fromEntries(PP_F.map(([k])=>[k,$('#pp-'+k).value]));
+  if($('#ppDetails')){ $('#ppDetails').oninput=()=>{ PP.typed=d.id; }; $('#ppDetails').onsubmit=async e=>{ e.preventDefault(); PP.typed=d.id; if(await ppKeep()){ toast('Saved'); ppAgain(); } }; }
+  $$('#ppSide [data-said]').forEach(b=>b.onclick=async()=>{ const said=b.dataset.said; if(said!=='no'&&!await ppKeep()) return; if(ppUnsaved()&&!confirm('Your note, city or group is not saved. Leave it?')) return; if(said==='no'&&!confirm('Add this person to the do-not-contact list? Their details are deleted, and this can\'t be undone.')) return; if((await ppDo(`/${d.id}/reply`,{said},said==='no'?'They will not be contacted again':'Saved')).error) return; PP.mail=null; await ppAgain(true); loadProspects(); });
+  if($('#ppDraft')) $('#ppDraft').onclick=async()=>{ if(open&&!confirm('Replace this draft with the template? Your changes to it are lost.')) return; if((await ppDo(`/${d.id}/details`,details())).error) return; clearTimeout(PP.timer); PP.mail=null; PP.typed=0; if(!(await ppDo(`/${d.id}/draft`,{template:$('#ppT').value})).error) ppAgain(); };
+  if($('#ppMail')){ $('#ppMail').oninput=()=>{ PP.mail=open.id; clearTimeout(PP.timer); PP.timer=setTimeout(async()=>{ await ppKeep(); ppPreview(); },700); };
+    $('#ppMail').onsubmit=async e=>{ e.preventDefault(); PP.mail=open.id; if(await ppKeep()&&!(await ppDo(`/emails/${open.id}/approve`,{},'Approved')).error) ppAgain(); }; }
+  if($('#ppCopy')) $('#ppCopy').onclick=()=>ppCopy(open.id);
+  if($('#ppSent')) $('#ppSent').onclick=async()=>{ if(!(await ppDo(`/emails/${open.id}/sent`,{},'Marked as sent')).error) ppAgain(); };
+  if($('#ppBackDraft')) $('#ppBackDraft').onclick=async()=>{ if(!(await ppDo(`/emails/${open.id}/back`)).error) ppAgain(); };
+  if(open) ppPreview();
+  if($('#ppT')){ const t=(await ppGet('/settings')).templates?.filter(x=>x.number===s.number)||[]; if($('#ppT')) $('#ppT').innerHTML=t.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')||'<option value="">No template for this email yet</option>'; }
+}
+// the text goes to the clipboard with its layout; the address and subject are shown beside it
+async function ppCopy(id){
+  const r=await ppDo(`/emails/${id}/copy`); if(r.error) return; let ok=true;
+  try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([r.html],{type:'text/html'}),'text/plain':new Blob([r.text],{type:'text/plain'})})]); }catch{ try{ await navigator.clipboard.writeText(r.text); }catch{ ok=false; } }
+  toast(ok?'Email copied. Paste it in a new message.':"The browser didn't allow copying. Click on the page and try again."); $('#ppCopied').innerHTML=`<div class="kv"><span>To</span><span>${copyable(r.to)}</span></div><div class="kv"><span>Subject</span><span>${copyable(r.subject)}</span></div>`; $('#ppSent').classList.remove('ghost'); $('#ppBackDraft')?.remove(); $('#ppFind')?.remove(); PP.d.emails.find(e=>e.id===id).copied_at=Date.now();
+}
+$('#ppList').onclick=e=>{ if(e.target.id==='ppMore'){ loadProspects(true); return; } const b=e.target.closest('.em-row'); if(b) ppOpen(b.dataset.id); };
+['#ppDecision','#ppGroup','#ppCity','#ppReviewer','#ppCheck'].forEach(s=>$(s).onchange=()=>loadProspects()); let ppQT=0; $('#ppQ').oninput=()=>{ clearTimeout(ppQT); ppQT=setTimeout(loadProspects,200); };
+$('#ppChecks').onclick=async()=>{ await ppDo('/checks',{on:!$('#ppChecks').dataset.on}); loadProspects(); };
+setInterval(()=>{ if(!$('#v-prospects').classList.contains('hidden')&&!document.hidden&&PP.rows.length<=100&&/waiting/.test($('#ppCount').textContent)) loadProspects(); },20_000);
+window.addEventListener('beforeunload',e=>{ if(PP.mail||PP.typed){ ppKeep(); e.preventDefault(); } else if(ppUnsaved()) e.preventDefault(); });
+
+// ---------- prospects: emails and settings ----------
+let PMTAB='now'; const PM_S={write:'Write it',draft:'Finish the draft',approved:'Copy and send it',replied:'They replied',done:'All emails sent',expired:'Details deleted after six months'};
+async function loadPmail(){
+  const t=PMTAB, j=await ppGet('/emails?tab='+t); if(t!==PMTAB) return; if(j.error){ $('#pmRows').innerHTML=`<tr><td colspan="5">${esc(j.error)}</td></tr>`; return; }
+  $$('#pmTabs button').forEach(b=>{ const on=b.dataset.t===t; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.textContent=b.textContent.replace(/ \d+$/,'')+(j.counts[b.dataset.t]?' '+j.counts[b.dataset.t]:''); }); $('#nav-pmail').textContent=j.counts.now||''; $('#pmToday').textContent=`${j.today} of ${j.cap} new people today`;
+  $('#pmRows').innerHTML=j.rows.map(r=>`<tr><td>${esc(r.website)}</td><td>${esc(r.group||'Not chosen')}</td><td class="nums">${Math.min(r.number,r.max)} of ${r.max}</td><td>${r.state==='wait'?`Due ${ppDay(r.due_at)}`:PM_S[r.state]}</td><td><button class="ghost small" data-open="${r.id}">Open</button></td></tr>`).join('')||`<tr><td colspan="5" class="dim" style="padding:20px">${{now:'Nothing to do now. People show here once you choose Fits and save their email.',later:'No email is waiting for its day.',done:'Nobody is finished yet.'}[t]}</td></tr>`;
+}
+$('#pmTabs').onclick=e=>{ const b=e.target.closest('button'); if(b){ PMTAB=b.dataset.t; loadPmail(); } };
+$('#pmRows').onclick=e=>{ const id=e.target.dataset.open; if(id){ location.hash='#prospects'; ppOpen(id); } };
+const ptForm=t=>`<details class="pt" ${t.id?'':'id="ptNew"'}><summary>${t.id?`${esc(t.name)} <span class="dim" style="font-weight:400">(email ${t.number})</span>`:'Add a template'}</summary><form data-template="${t.id||''}"><div class="gm-form" style="margin-top:4px"><div><label>Name<input name="name" maxlength="80" required value="${esc(t.name)}"></label></div><div><label>For<select name="number">${[1,2,3].map(n=>`<option value="${n}" ${n===t.number?'selected':''}>Email ${n}</option>`).join('')}</select></label></div></div>
+  <label>Subject<input name="subject" maxlength="200" required value="${esc(t.subject)}"></label><label>Message<textarea name="body" maxlength="5000" required>${esc(t.body)}</textarea></label><div class="row" style="margin-top:12px"><button>${t.id?'Save template':'Add template'}</button>${t.id?'<button type="button" class="ghost" data-remove>Delete</button>':''}</div></form></details>`;
+async function loadPsettings(){
+  const [j,l]=await Promise.all([ppGet('/settings'),ppGet('/log')]); if(j.error){ toast(j.error); return; } const s=j.sender; $('#psName').value=s.senderName; $('#psBiz').value=s.business; $('#psAddr').value=s.address; $('#psSign').value=s.signature;
+  $('#psFields').textContent=j.fields.map(f=>`{{${f}}}`).join(', '); $('#psTemplates').innerHTML=[...j.templates,{number:1}].map(ptForm).join('');
+  $('#psLog').innerHTML=(l.rows||[]).map(r=>`<tr><td class="nums">${poTime(r.ts)}</td><td>${esc(r.name||'The app')}</td><td>${esc(cap(r.action.replace(/^prospects? /,'')))}</td><td>${esc(r.website)}</td></tr>`).join('')||'<tr><td colspan="4" class="dim" style="padding:20px">Nothing yet.</td></tr>';
+}
+$('#psForm').onsubmit=async e=>{ e.preventDefault(); await ppDo('/settings',{senderName:$('#psName').value,business:$('#psBiz').value,address:$('#psAddr').value,signature:$('#psSign').value},'Saved'); };
+$('#psTemplates').onsubmit=async e=>{ e.preventDefault(); const id=e.target.dataset.template; const b=Object.fromEntries(new FormData(e.target)), r=await ppDo(id?`/templates/${id}/save`:'/templates',b,id?'Template saved':'Template added'); if(r.error) return;
+  const t={...b,number:Number(b.number),id:id||r.id}, box=e.target.closest('details'); if(id){ box.outerHTML=ptForm(t); return; } box.insertAdjacentHTML('beforebegin',ptForm(t)); e.target.reset(); box.open=false; }; // the other forms stay as they are, with what was typed in them
+$('#psTemplates').onclick=async e=>{ if(!('remove' in e.target.dataset)) return; const id=e.target.closest('form').dataset.template; if(confirm('Delete this template?')&&!(await ppDo(`/templates/${id}/delete`,{},'Template deleted')).error) e.target.closest('details').remove(); };
+
 // ---------- people (owner) ----------
 let PEOPLE=[]; const ROLE={owner:'Owner',gtm_engineer:'GTM Engineer'};
 const postPeople=async(path,body)=>{ try{ const r=await fetch('/api/outreach/users'+path,{method:'POST',body:JSON.stringify(body)}), j=await r.json(); if(!r.ok){ toast(j.error); return null; } loadPeople(); return j; }catch{ toast('Not saved. Check that the app is still running, then try again.'); return null; } };
 async function loadPeople(){
   PEOPLE=(await api('/api/outreach/users')).users;
   $('#peopleRows').innerHTML=PEOPLE.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${ROLE[u.role]}</td><td><span class="st ${u.active?'st-done':'st-stopped'}">${u.active?'On':'Off'}</span></td>
+    <td>${u.prospects?'Allowed ':''}<button class="ghost small" data-pros="${u.id}" aria-label="${u.prospects?'Take away':'Give'} ${esc(u.name)} access to Prospects">${u.prospects?'Take away':'Give access'}</button></td>
     <td><button class="ghost small" data-pw="${u.id}">Set new password</button>${u.username===ME.username?'':` <button class="ghost small" data-act="${u.id}">${u.active?'Turn off login':'Turn on login'}</button>`}</td></tr>`).join('');
 }
-$('#peopleRows').onclick=e=>{ const a=e.target.dataset.act, w=e.target.dataset.pw, u=PEOPLE.find(x=>String(x.id)===(a||w)); if(!u) return;
+$('#peopleRows').onclick=async e=>{ const a=e.target.dataset.act, w=e.target.dataset.pw, p=e.target.dataset.pros, u=PEOPLE.find(x=>String(x.id)===(a||w||p)); if(!u) return;
+  if(p){ if(await postPeople('/'+u.id,{prospects:!u.prospects})&&u.username===ME.username) location.reload(); return; }
   if(a){ if(!u.active||confirm(`Turn off the login for ${u.name}? They will be signed out now.`)) postPeople('/'+u.id,{active:!u.active}); return; }
   $('#pwTitle').textContent=`Set a new password for ${u.name}`; $('#pwForm').dataset.id=u.id; $('#pwNew').value=''; $('#pwBox').showModal(); };
 $('#pwCancel').onclick=()=>$('#pwBox').close();
@@ -1075,7 +1307,7 @@ $('#signOut').onclick=async()=>{ await fetch('/api/logout',{method:'POST'}); loc
 
 // ---------- boot ----------
 (async function(){
-  ME=await (await fetch('/api/me')).json(); document.body.classList.toggle('owner',isOwner()); $('#meName').textContent=ME.name;
+  ME=await (await fetch('/api/me')).json(); document.body.classList.toggle('owner',isOwner()); document.body.classList.toggle('named',!!ME.prospects); $('#meName').textContent=ME.name;
   gmEstimate(); route(); loadSending();
   try{ const s=await (await fetch('/api/gmaps/stats')).json(); STATS=STATS||s; showTotal();
     $('#fJob').innerHTML='<option value="">Any</option>'+(s.jobs||[]).map(j=>`<option value="${j.id}">${esc(j.label||'Search')} (${j.id})</option>`).join('');

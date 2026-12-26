@@ -32,7 +32,7 @@ test('a wrong password shows a message and does not echo what was typed', async 
   assert.equal(r.status, 401); assert.equal(r.headers.get('set-cookie'), null); assert.match(html, /role=alert/); assert.ok(!html.includes('<b>x') && !html.includes('zzzzzz'));
 });
 test('each person is told who they are', async () => {
-  assert.deepEqual(await (await app.req('/api/me', { as: eng })).json(), { name: 'Gita Sample', username: 'gita', role: 'gtm_engineer' });
+  assert.deepEqual(await (await app.req('/api/me', { as: eng })).json(), { name: 'Gita Sample', username: 'gita', role: 'gtm_engineer', prospects: false });
 });
 test('GTM Engineer gets 403 on owner routes and can do daily work', async () => {
   for (const [m, p] of [['GET', '/api/gmaps/tw-export.csv'], ['GET', '/api/gmaps/export.csv'], ['POST', '/api/gmaps/tw-regrade-all'], ['GET', '/admin/lists'], ['GET', '/api/rows'], ['POST', '/api/reset'], ['GET', '/api/backup'], ['GET', '/api/outreach/users'], ['GET', '/api/outreach/settings'], ['GET', '/api/gmaps/%74w-export.csv']])

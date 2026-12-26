@@ -53,6 +53,7 @@ export function makeRoutes({ O, auth, secrets, mailer, mailLoop, readBody, now =
       const b = await body();
       if ('password' in b) return answer(auth.setPassword(user, one[1], b.password));
       if (typeof b.active === 'boolean') return answer(auth.setActive(user, one[1], b.active));
+      if (typeof b.prospects === 'boolean') return answer(auth.setProspects(user, one[1], b.prospects));
       return json(res, 400, { error: 'Nothing to change.' });
     }
     if (at === 'GET /sending') { const { paused, pausedReason, live } = sendingState(O); return json(res, 200, { replies: openReplies(O), paused, pausedReason, live, sent: sentToday(O, now()), cap: todaysCap(O, now()) }); }
