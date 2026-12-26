@@ -39,6 +39,22 @@ export function problems({ text, kind, sourceUrl, sourceDate }, now) {
   return out;
 }
 
+// the first word that needs a capital letter: at the start of a line or sentence, or "i" on its own. Bullets, links and names like iPhone are left alone
+const START = /(?:^|(?<!\.\.|\b(?:e\.g|i\.e|vs|etc|rs|no|approx))[.!?][ \t]+)["'“‘(]*(?!\S+(?:\.[a-z]{2}|:\/\/))([a-z][\p{L}'’]*)/gimu, ALONE = /(?<![\p{L}\p{N}.'’-])i(?=['’\s,!?;:]|\.(?!e)|$)/u;
+export function smallLetter(text) {
+  const t = String(text ?? ''), word = [...t.matchAll(START)].map(m => m[1]).find(w => /^[a-z]/.test(w) && !/^[a-z]\p{Lu}/u.test(w));
+  return word ?? t.match(ALONE)?.[0] ?? null;
+}
+
+// a founder's post that speaks of the brand, by name or as "we", must carry the brand's account name. "US" is the country
+export function brandTag(text, account) {
+  const t = String(text ?? ''), has = new RegExp(`${account}(?!\\w)`, 'i').test(t);
+  if (new RegExp(`^\\s*${account}(?!\\w)`, 'i').test(t)) return `Don't start with ${account}. X would treat the post as a reply and show it to fewer people.`;
+  if (/(?<![@\w./])meeticulous(?!\w|\.com)/i.test(t)) return `Write ${account} instead of the brand's name.`;
+  if (!has && /\b(?:[Ww]e|[Uu]s|[Oo]urs?|[Oo]urselves)\b/.test(t)) return `"We" or "our" means the brand here, so name ${account} once. If it means anyone else, say it another way.`;
+  return null;
+}
+
 // each sentence as plain lower-case words, so small changes in punctuation don't hide a repeat
 export const sentences = (text) => String(text ?? '').normalize('NFC').toLowerCase().split(/[.!?।\n]+/)
   .map(s => (s.match(/[\p{L}\p{M}\p{N}]+/gu) || []).join(' ')).filter(Boolean);

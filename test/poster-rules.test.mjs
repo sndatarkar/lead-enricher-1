@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { makeWorld } from './helpers/outreach.mjs';
 import { initPoster, settings } from '../poster/db.mjs';
-import { istDay, problems, sentences, xLength } from '../poster/rules.mjs';
+import { brandTag, istDay, problems, sentences, smallLetter, xLength } from '../poster/rules.mjs';
 
 const NOW = Date.parse('2026-12-25T06:30:00Z'); // 12:00 in India
 const codes = (p) => problems({ kind: 'joke', ...p }, NOW).map(x => x.code);
@@ -52,5 +52,14 @@ test('a database from before business news keeps its ideas and can take news', (
   add('rbi', 'seven77'); assert.throws(() => add('news', 'x')); const before = db.prepare('SELECT * FROM poster_ideas').all();
   initPoster(O); initPoster(O); assert.deepEqual(db.prepare('SELECT * FROM poster_ideas').all(), before);
   add('news', 'x'); assert.throws(() => add('other', 'xy')); assert.throws(() => db.prepare(`INSERT INTO poster_ideas (source,ref,title,state,created_at) VALUES ('rbi','seven77','t','new',1)`).run(), /UNIQUE/);
+});
+test('small letters at the start are found, and only there', () => {
+  for (const [t, word] of [['christmas morning', 'christmas'], ['One.\n\ntwo', 'two'], ['Fixed. to everyone', 'to'], ['"yes" they said', 'yes'], ['Now i know', 'i'], ["So i've paid", 'i']]) assert.equal(smallLetter(t), word, t);
+  for (const t of ['Christmas morning, me: gets a robot', 'Things:\n- several clients', 'iPhone users pay', 'https://a.in/b', 'meeticulous.com is live', 'Tools, e.g. calendars', 'Wait... what', 'Mine is "whatever you feel".', '6 to 24 hours: half', 'नाताळच्या सकाळी tool', 'I am in', 'Costs Rs. five, i.e. nothing', '', undefined]) assert.equal(smallLetter(t), null, t);
+});
+test('the brand is tagged when the founder speaks of it', () => {
+  const tag = (t) => brandTag(t, '@meeticulous');
+  assert.match(tag('I run Meeticulous'), /instead of/); assert.match(tag("We've fixed it"), /once/); assert.match(tag('Not our best week'), /once/); assert.match(tag('@meeticulous is live'), /reply/); assert.match(tag('We like @meeticulousapp'), /once/);
+  for (const t of ['We fixed it at @meeticulous.', 'I fixed it', 'A US client paid', 'Read meeticulous.com/pricing', 'A famous hour', '']) assert.equal(tag(t), null, t);
 });
 test('a hyphen does not hide a commission claim', () => { for (const t of ['We are a zero-commission platform', '0%-commission bookings', '0 % commission']) assert.ok(problems({ text: t, kind: 'tip' }, Date.now()).some(p => p.code === 'commission'), t); });

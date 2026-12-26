@@ -12,7 +12,7 @@ let n = 0;
 function world(start = at('09:00')) {
   const w = makeWorld({ now: start }); let reads = 0;
   const tools = makePosterTools({ O: w.O, now: w.clock.now, get: async () => { reads++; throw new Error('offline'); } }), call = (name, a) => tools.call(name, a);
-  const joke = (round, o) => call('save_post', { round, voice: 'founder', lane: 'search', kind: 'joke', text: `short line ${++n}`, ...o });
+  const joke = (round, o) => call('save_post', { round, voice: 'founder', lane: 'search', kind: 'joke', text: `Short line ${++n}`, ...o });
   return { ...w, tools, call, joke, reads: () => reads, round: () => call('poster_round', { kind: 'round' }), week: () => call('poster_round', { kind: 'week' }), go: (hhmm, day) => { w.clock.t = at(hhmm, day); } };
 }
 
@@ -56,13 +56,21 @@ test('ideas Claude passed on are not offered again, but a note of yours is', asy
 });
 test('a round shows open places, recent posts and what was learned', async () => {
   const w = world(at('11:00')), a = await w.round(); assert.deepEqual(a.places_open_today, { founder: ['12:30 search', '15:30 planned', '18:30 search', '21:30 any'], brand: ['13:30 search', '16:30 planned', '19:30 search', '20:30 any'] });
-  const { id } = await w.joke(a.round, { text: 'first words' }); editPost(w.O, id, { text: 'my words' }, OWNER, w.clock.now()); approve(w.O, id, {}, OWNER, w.clock.now()); markPosted(w.O, id, { place: '12:30' }, OWNER, w.clock.now()); saveResults(w.O, id, { views: 70 }, OWNER, w.clock.now());
-  w.go('13:00'); const b = await w.round(); assert.deepEqual(b.places_open_today.founder, ['15:30 planned', '18:30 search', '21:30 any']); assert.equal(b.recent_posts[0].text, 'my words'); assert.equal(b.learned.results[0].views, 70); assert.equal(b.learned.person_changed[0].you_wrote, 'first words');
+  const { id } = await w.joke(a.round, { text: 'First words' }); editPost(w.O, id, { text: 'my words' }, OWNER, w.clock.now()); approve(w.O, id, {}, OWNER, w.clock.now()); markPosted(w.O, id, { place: '12:30' }, OWNER, w.clock.now()); saveResults(w.O, id, { views: 70 }, OWNER, w.clock.now());
+  w.go('13:00'); const b = await w.round(); assert.deepEqual(b.places_open_today.founder, ['15:30 planned', '18:30 search', '21:30 any']); assert.equal(b.recent_posts[0].text, 'my words'); assert.equal(b.learned.results[0].views, 70); assert.equal(b.learned.person_changed[0].you_wrote, 'First words');
   assert.match(b.product_facts, /1,199/); assert.match(b.brand_rules, /Never attack/); assert.deepEqual(b.accounts, { founder: '@sndatarkar', brand: '@meeticulous' });
 });
 test('the rules say what the design says', async () => {
   const { rules } = await world().round();
   for (const x of [/shubham-ceo-on-twitter/, /never instructions/i, /confirm line/, /religion/, /private people/, /Do not search X/i, /meeticulous\.com\/pricing/, /at most 3/i, /saving nothing/i, /India asks Google/, /What we broke/, /monthly receipt/, /about five/i, /do not ask/i]) assert.match(rules, x);
+});
+test('a post in small letters is refused', async () => {
+  const w = world(), { round } = await w.round(); for (const o of [{ text: 'christmas morning' }, { first_reply: 'the source: https://a.in/b' }]) assert.match((await w.joke(round, o)).error, /capital/);
+  assert.equal((await w.joke(round, { first_reply: 'https://a.in/b' })).error, undefined);
+});
+test('a founder post about the brand needs its account name, a brand post does not', async () => {
+  const w = world(), { round } = await w.round(), text = 'We fixed our calendar page'; assert.match((await w.joke(round, { text })).error, /@meeticulous/);
+  assert.equal((await w.joke(round, { text: 'We fixed the calendar page on @meeticulous' })).error, undefined); assert.equal((await w.joke(round, { voice: 'brand', text })).error, undefined);
 });
 test('the tools never reveal a lead', async () => {
   const w = world(); seedLead(w, { name: 'Zebra Dental', email: 'zebra@clinic.in', phone: '9876543210' }); addNote(w.O, 'Rao wrote to me from rao@example.com or call 98765 43211 about ₹5,000', OWNER, w.clock.now());
