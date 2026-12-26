@@ -3,7 +3,7 @@
 import { hidePeople } from '../outreach/site.mjs';
 import { settings } from './db.mjs';
 import { addDraft, KINDS, LANES, lessons, REASONS, today, VOICES } from './posts.mjs';
-import { istDay } from './rules.mjs';
+import { istDay, smallLetter } from './rules.mjs';
 import { gather, offered } from './sources.mjs';
 
 const MIN = 60_000, DAY = 86_400_000, OPEN = 9 * 60, CLOSE = 22 * 60, GAP = 90 * MIN, WAITING = 15, DRAFTS = 3, WEEKLY = { founder: 21, brand: 14 };
@@ -49,6 +49,7 @@ TRUTH
 - Skip politics, religion, caste, tragedy, crime and private people.
 
 WRITING
+- Normal capitals in both voices and in first_reply: start every sentence and line with a capital letter, and write "I" and names (India, UPI, Google Calendar, December) properly. This replaces any lowercase style in the skill.
 - At most 280 characters. No hashtags or em dashes. No link in the post: put it in first_reply.
 - "learned" shows results, what a person changed in your posts, and what they skipped and why. Compare a post only with the same account's usual numbers, and change direction only when about five results agree.
 - Don't repeat "recent_posts".
@@ -124,6 +125,7 @@ export function makePosterTools({ O, get = fetch, now = Date.now }) {
       const week = r.kind === 'week', saved = one(`SELECT COUNT(*) n FROM poster_posts WHERE round_id=? AND (? OR voice=?)`, r.id, Number(!week), String(d.voice)).n, max = week ? WEEKLY[d.voice] : DRAFTS;
       if (week && d.lane !== 'planned') return { error: 'Posts in the weekly plan have the lane "planned".' };
       if (saved >= max) return { error: `This ${week ? `plan already has ${max} posts for the ${d.voice}` : `round already has ${max} drafts`}. Finish it.` };
+      const small = smallLetter(d.text) ?? smallLetter(d.first_reply); if (small) return { error: `Use normal capitals. "${small}" needs a capital letter. Check names too.` };
       const out = addDraft(O, d, { roundId: r.id, now: now() });
       return out.error ? out : { saved: true, id: out.id, note: 'It is under Poster in Leader-One. A person must approve it.' };
     },

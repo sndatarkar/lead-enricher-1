@@ -39,6 +39,13 @@ export function problems({ text, kind, sourceUrl, sourceDate }, now) {
   return out;
 }
 
+// the first word that needs a capital letter: at the start of a line or sentence, or "i" on its own. Bullets, links and names like iPhone are left alone
+const START = /(?:^|(?<!\.\.|\b(?:e\.g|i\.e|vs|etc|rs|no|approx))[.!?][ \t]+)["'“‘(]*(?!\S+(?:\.[a-z]{2}|:\/\/))([a-z][\p{L}'’]*)/gimu, ALONE = /(?<![\p{L}\p{N}.'’-])i(?=['’\s,!?;:]|\.(?!e)|$)/u;
+export function smallLetter(text) {
+  const t = String(text ?? ''), word = [...t.matchAll(START)].map(m => m[1]).find(w => /^[a-z]/.test(w) && !/^[a-z]\p{Lu}/u.test(w));
+  return word ?? t.match(ALONE)?.[0] ?? null;
+}
+
 // each sentence as plain lower-case words, so small changes in punctuation don't hide a repeat
 export const sentences = (text) => String(text ?? '').normalize('NFC').toLowerCase().split(/[.!?।\n]+/)
   .map(s => (s.match(/[\p{L}\p{M}\p{N}]+/gu) || []).join(' ')).filter(Boolean);
