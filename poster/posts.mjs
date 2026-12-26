@@ -9,7 +9,7 @@ export const REASONS = ['not true', 'not funny', 'not us', 'too late'];
 // a change about these always needs a person to check the facts, and so does a mistake that affected users
 const CAREFUL = /\b(pay\w*|paid|money|refund\w*|fees?|charg\w*|invoic\w*|pric\w*|gst|tax\w*|commission|privacy|personal)\b/i, MISTAKE = /^fix\b|^Fixed in /;
 
-const REGULAR = new Set(['india asks google', 'what we broke this week', 'the monthly receipt']); // these names may come back every week
+const REGULAR = new Set(['india asks google', 'what we broke this week', 'what we broke at meeticulous this week', 'the monthly receipt']); // these names may come back every week
 
 const line = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const lines = (v) => String(v ?? '').replace(/\r\n?/g, '\n').trim();

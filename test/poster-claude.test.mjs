@@ -68,6 +68,10 @@ test('a post in small letters is refused', async () => {
   const w = world(), { round } = await w.round(); for (const o of [{ text: 'christmas morning' }, { first_reply: 'the source: https://a.in/b' }]) assert.match((await w.joke(round, o)).error, /capital/);
   assert.equal((await w.joke(round, { first_reply: 'https://a.in/b' })).error, undefined);
 });
+test('a founder post about the brand needs its account name, a brand post does not', async () => {
+  const w = world(), { round } = await w.round(), text = 'We fixed our calendar page'; assert.match((await w.joke(round, { text })).error, /@meeticulous/);
+  assert.equal((await w.joke(round, { text: 'We fixed the calendar page on @meeticulous' })).error, undefined); assert.equal((await w.joke(round, { voice: 'brand', text })).error, undefined);
+});
 test('the tools never reveal a lead', async () => {
   const w = world(); seedLead(w, { name: 'Zebra Dental', email: 'zebra@clinic.in', phone: '9876543210' }); addNote(w.O, 'Rao wrote to me from rao@example.com or call 98765 43211 about ₹5,000', OWNER, w.clock.now());
   const r = await w.round(), all = JSON.stringify([w.tools.list, r, await w.joke(r.round), await w.call('finish_round', { round: r.round, reason: 'x' })]); assert.doesNotMatch(all, /Zebra|zebra@|9876543210|rao@example|43211/); assert.match(all, /₹5,000/);

@@ -3,7 +3,7 @@
 import { hidePeople } from '../outreach/site.mjs';
 import { settings } from './db.mjs';
 import { addDraft, KINDS, LANES, lessons, REASONS, today, VOICES } from './posts.mjs';
-import { istDay, smallLetter } from './rules.mjs';
+import { brandTag, istDay, smallLetter } from './rules.mjs';
 import { gather, offered } from './sources.mjs';
 
 const MIN = 60_000, DAY = 86_400_000, OPEN = 9 * 60, CLOSE = 22 * 60, GAP = 90 * MIN, WAITING = 15, DRAFTS = 3, WEEKLY = { founder: 21, brand: 14 };
@@ -31,6 +31,7 @@ ${week ? `- This is the plan for the next 7 days. Save at most ${WEEKLY.founder}
 
 TWO VOICES. Never the same wording, and never the same subject on one day.
 - Founder: Shubham, "I". Load the skill shubham-ceo-on-twitter and write in that voice. The number of drafts here replaces the number in the skill. If the skill can't be loaded, write no founder posts and say so in the reason.
+- When a founder's post speaks of Meeticulous, by name or as "we", "us" or "our", use the brand's account name from "accounts" in place of the name, once, where it reads naturally. Never as the first word, because X treats that as a reply.
 - Brand: Meeticulous, "we". Follow "brand_rules".
 - When a feature ships, the brand announces it. The founder may tell the story behind it on a later day.
 
@@ -126,6 +127,7 @@ export function makePosterTools({ O, get = fetch, now = Date.now }) {
       if (week && d.lane !== 'planned') return { error: 'Posts in the weekly plan have the lane "planned".' };
       if (saved >= max) return { error: `This ${week ? `plan already has ${max} posts for the ${d.voice}` : `round already has ${max} drafts`}. Finish it.` };
       const small = smallLetter(d.text) ?? smallLetter(d.first_reply); if (small) return { error: `Use normal capitals. "${small}" needs a capital letter. Check names too.` };
+      const tag = d.voice === 'founder' && brandTag(d.text, settings(O).accounts.brand); if (tag) return { error: tag };
       const out = addDraft(O, d, { roundId: r.id, now: now() });
       return out.error ? out : { saved: true, id: out.id, note: 'It is under Poster in Leader-One. A person must approve it.' };
     },
